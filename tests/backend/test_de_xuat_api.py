@@ -15,3 +15,17 @@ def test_meta_freshness_has_data_from(client, admin_headers, db):
                              WHERE total_requests > 0""").fetchone()[0]
     assert date.fromisoformat(str(body["data_from"])) == expected
     assert body["data_to"] == body["as_of"]
+
+
+def test_risk_summary_criteria_counts(client, admin_headers, courses):
+    """E3.04: số tiêu chí áp dụng được của từng môn; ngày 12/11: 8 môn 3/3, 27 môn 2/3, 3 môn 1/3."""
+    counts: dict[int, int] = {}
+    for c in courses:
+        body = client.get(f"{API}/admin/courses/{c['course_id']}/risk-summary", headers=admin_headers).json()
+        crit = body["criteria"]
+        assert crit["applicable"] == 1 + crit["attendance"]["applicable"] + crit["assignment"]["applicable"]
+        if not crit["attendance"]["applicable"]:
+            assert crit["attendance"]["reason"] in ("few_days", "none")
+        counts[crit["applicable"]] = counts.get(crit["applicable"], 0) + 1
+    if len(courses) == 38:
+        assert counts == {3: 8, 2: 27, 1: 3}

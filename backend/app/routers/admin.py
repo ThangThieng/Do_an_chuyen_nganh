@@ -138,6 +138,7 @@ def course_risk_summary(course_id: int = Path(ge=1), conn: Connection = Depends(
         "by_criterion": {k: row[k] for k in ("attendance", "inactivity", "assignment")},
         "by_criterion_red": {k: row[f"{k}_red"] for k in ("attendance", "inactivity", "assignment")},
         "attendance_no_data": row["attendance_no_data"], "data_updated_at": stamp(conn),
+        "criteria": teacher_repo.criteria_of(row),
         "prev_week": teacher_repo.counts_at(conn, course_id, None, snapshot - timedelta(days=7)),
         "rule": rules_repo.rule_info(conn, course_id),
     }

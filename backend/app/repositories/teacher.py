@@ -69,10 +69,27 @@ def risk_summary(conn: Connection, course_id: int, teacher_id: int | None, snaps
                COUNT(*) FILTER (WHERE score_attendance = 2)        AS attendance_red,
                COUNT(*) FILTER (WHERE score_inactivity = 2)        AS inactivity_red,
                COUNT(*) FILTER (WHERE score_assignment = 2)        AS assignment_red,
-               COUNT(*) FILTER (WHERE attendance_status = 'NO_DATA') AS attendance_no_data
+               COUNT(*) FILTER (WHERE attendance_status = 'NO_DATA') AS attendance_no_data,
+               COALESCE(BOOL_OR(total_sessions > 0), FALSE)         AS attendance_applicable,
+               MAX(attendance_days)                                 AS attendance_days,
+               COALESCE(BOOL_OR(attendance_source = 'GRADEBOOK'), FALSE) AS attendance_from_gradebook,
+               COALESCE(BOOL_OR(total_assignments > 0), FALSE)      AS assignment_applicable
         FROM analytics.fact_student_risk_summary
         WHERE course_id = :course_id AND snapshot_date = :snapshot_date AND {tf(teacher_id)}""",
         {"course_id": course_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id})
+
+
+def criteria_of(row: dict) -> dict:
+    """
+    Độ phủ tiêu chí của môn (đề xuất H9, H5; kế hoạch E3.04): C2 luôn áp dụng; C1 khi có SV được chấm chuyên cần;
+    C3 khi đã có bài tới hạn. Lý do C1 không áp dụng: "few_days" (theo sổ điểm nhưng điểm danh dưới 3 ngày) | "none".
+    """
+    att, asg = bool(row["attendance_applicable"]), bool(row["assignment_applicable"])
+    days = row["attendance_days"]
+    reason = "ok" if att else ("few_days" if row["attendance_from_gradebook"] and days else "none")
+    return {"applicable": 1 + att + asg,
+            "attendance": {"applicable": att, "reason": reason, "days": days},
+            "assignment": {"applicable": asg, "reason": "ok" if asg else "none_due"}}
 
 
 STUDENT_SORTS = {

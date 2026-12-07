@@ -52,6 +52,7 @@ class RiskSummaryOut(Stamped):
     attendance_no_data: int
     prev_week: dict | None = None   # {snapshot_date, red, yellow, green, total} của 7 ngày trước
     rule: dict | None = None        # luật đang áp dụng cho môn: {rule_set_id, scope, label, preset, thresholds, ...}
+    criteria: dict | None = None    # độ phủ tiêu chí: {applicable: 1..3, attendance: {...}, assignment: {...}} (E3.04)
 
 
 class RiskStudent(BaseModel):
