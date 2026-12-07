@@ -156,6 +156,19 @@ body {
   text-align: center;
 }
 
+.header-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+  color: var(--muted);
+  font-size: 11px;
+  cursor: help;
+}
+
 .page-question {
   display: flex;
   flex-wrap: wrap;
