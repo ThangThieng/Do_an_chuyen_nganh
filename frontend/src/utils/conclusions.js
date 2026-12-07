@@ -58,12 +58,15 @@ export function extremeOf(items, key = "rate") {
 
 // ----------------------------------------------------------------------------- mẫu câu từng khối
 /** KPI Nguy cơ cao (Tổng quan, Bộ môn). */
-export function kpiRed({ red, total, prevRed, prevTotal }) {
+export function kpiRed({ red, total, prevRed, prevTotal, prevRate }) {
   if (!total) return alt.noData("cảnh báo", "phạm vi");
   if (!red) return alt.noRed();
-  const head = `${fmtInt(red)} lượt SV Nguy cơ cao (${fmtInt(red)}/${fmtInt(total)}, ${pct(rate(red, total))})`;
-  if (prevTotal == null || prevRed == null) return `${head}.`;
-  const change = changeWord(rate(red, total), rate(prevRed, prevTotal), total, { curCount: red, prevCount: prevRed });
+  const head = `${fmtInt(red)}/${fmtInt(total)} lượt SV Nguy cơ cao (${pct(rate(red, total))})`;
+  // prevRate: tỷ lệ tuần trước do API tính sẵn (vd red_rate_prev_week); hoặc truyền prevRed / prevTotal
+  const prev = prevRate != null ? Number(prevRate) : (prevTotal ? rate(prevRed, prevTotal) : null);
+  if (prev == null) return `${head}.`;
+  const change = changeWord(rate(red, total), prev, prevRate != null && total >= SMALL_CLASS ? null : total,
+    { curCount: red, prevCount: prevRed });
   return `${head}, ${change} so với tuần trước.`;
 }
 

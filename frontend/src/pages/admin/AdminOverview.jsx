@@ -1,28 +1,25 @@
 /**
- * Trang Tổng quan – cấp Toàn trường (Macro), v1.2 theo góp ý của cô:
- *   KPI → Phân bố + xu hướng mức rủi ro toàn trường (góp ý 2) → So sánh giữa các Khoa: 3 biểu đồ cột + bảng (góp ý 1)
- *   → Hoạt động hệ thống (lưu lượng, heatmap – giữ nguyên). Không còn danh sách môn/sinh viên tại trang này (góp ý 3):
- *   nhấn một Khoa để mở trang Khoa (URL riêng).
+ * Trang Tổng quan (đề xuất mục 3.1): câu hỏi chính "Khoa đang có bao nhiêu sinh viên cần giúp, ở bộ môn nào?"
+ *   1. KPI (4 thẻ) → 2. Tỷ lệ Nguy cơ cao qua các tuần → 3. Bộ môn nào cần chú ý? → liên kết trang Lưu lượng.
+ * R2, R3 (kế hoạch E3.11): bỏ thẻ "Online hiện tại", "Giờ nhiều hoạt động nhất hôm nay" và hai khối lưu lượng
+ * (trùng trang Lưu lượng, dữ liệu yếu). Nhấn một Khoa / bộ môn để mở trang Khoa (URL riêng).
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { App, Button, Card, Col, Dropdown, Row, Segmented, Table } from "antd";
-import dayjs from "dayjs";
+import { App, Button, Card, Col, Dropdown, Row, Table } from "antd";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { downloadFile, errorMessage } from "../../api/client.js";
-import {
-  useFacultyCompare, useKpis, useTrafficHeatmap, useTrafficHourly, useTrafficRealtime,
-} from "../../api/hooks.js";
+import { useFacultyCompare, useKpis } from "../../api/hooks.js";
 import { ComparisonColumns, RiskShareBars, VolumeColumns, chartHeight } from "../../charts/ComparisonCharts.jsx";
-import TrafficDualAxisChart, { PeakLegend, trafficColumnsFor } from "../../charts/TrafficDualAxisChart.jsx";
-import TrafficHeatmap, { HEATMAP_SCOPE_NOTE, OperationHints, heatmapRange, heatmapTableColumns } from "../../charts/TrafficHeatmap.jsx";
-import { ChartCard, Delta, KpiCard } from "../../components/common.jsx";
+import { Delta, KpiCard, PageQuestion, QuestionBlock } from "../../components/common.jsx";
+import DataScopeLine from "../../components/DataScopeLine.jsx";
 import LevelBreadcrumb from "../../components/LevelBreadcrumb.jsx";
 import MetricInfo from "../../components/MetricInfo.jsx";
 import RiskOverviewPanel from "../../components/RiskOverviewPanel.jsx";
 import TermFilterBar from "../../components/TermFilterBar.jsx";
 import { RISK } from "../../theme/tokens.js";
-import { fmtDecimal, fmtHour, fmtInt, fmtPercent } from "../../utils/format.js";
+import { kpiRed } from "../../utils/conclusions.js";
+import { fmtInt, fmtPercent } from "../../utils/format.js";
 import useTerm from "../../utils/useTerm.js";
 
 const MANY_FACULTIES = 8;
@@ -40,7 +37,6 @@ export default function AdminOverview() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { term, setTerm, search, filters } = useTerm();
-  const [range, setRange] = useState("24h");
   const [exporting, setExporting] = useState(false);
   const [focusLevel, setFocusLevel] = useState(null);
   const [showAll, setShowAll] = useState(false);
@@ -50,10 +46,6 @@ export default function AdminOverview() {
   // Chỉ có một khoa (dữ liệu thật của Khoa CNTT): so sánh các bộ môn / chuyên ngành của khoa đó thay cho các khoa
   const onlyOneFaculty = (compare.data?.items ?? []).length === 1;
   const departments = useFacultyCompare(term, "department", onlyOneFaculty);
-  const realtime = useTrafficRealtime();
-  const asOf = filters ? dayjs(filters.as_of) : null;
-  const week = useTrafficHourly(asOf?.subtract(6, "day").format("YYYY-MM-DD"), asOf?.format("YYYY-MM-DD"));
-  const heatmap = useTrafficHeatmap(4);
 
   const k = kpis.data;
   const school = compare.data?.school;
@@ -70,8 +62,6 @@ export default function AdminOverview() {
     ? (f) => f[rateKey] != null && Number(f[rateKey]) > Number(school[rateKey]) : undefined;
   const highlightNote = focusLevel && school
     ? `Tỷ lệ ${RISK[focusLevel].label.toLowerCase()} cao hơn trung bình ${avgLabel} (${fmtPercent(school[rateKey])})` : undefined;
-  const trafficItems = range === "24h" ? realtime.data?.series_24h : week.data?.items;
-  const trafficQuery = range === "24h" ? realtime : week;
   // So sánh theo bộ môn / chuyên ngành: mở trang khoa đã lọc sẵn đúng bộ môn vừa nhấn
   const openFaculty = (f) => navigate(`/admin/faculties/${f.faculty_id}${search}${
     byDepartment && f.group_name ? `${search ? "&" : "?"}dept=${encodeURIComponent(f.group_name)}` : ""}`);
@@ -110,34 +100,37 @@ export default function AdminOverview() {
         </Dropdown>
       </div>
 
+      <PageQuestion scope={<DataScopeLine />}>
+        {onlyOneFaculty ? "Khoa đang có bao nhiêu sinh viên cần giúp, ở bộ môn nào?" : "Trường đang có bao nhiêu sinh viên cần giúp, ở khoa nào?"}
+      </PageQuestion>
+
       <Row gutter={[16, 16]}>
-        <Col xs={24} sm={12} lg={8} xxl={4}>
+        <Col span={24}>
+        <QuestionBlock bare testId="khoi-kpi"
+          question={onlyOneFaculty ? "Khoa có bao nhiêu sinh viên cần giúp?" : "Trường có bao nhiêu sinh viên cần giúp?"}
+          loading={!k}
+          conclusion={k ? kpiRed({ red: k.red_students, total: k.total_enrolled, prevRate: k.red_rate_prev_week }) : null}>
+        <Row gutter={[16, 16]}>
+        <Col xs={24} sm={12} lg={6}>
           <KpiCard label="Tổng môn học" loading={!k} value={fmtInt(k?.total_courses)}
             hint={byDepartment ? `1 khoa · ${fmtInt(allFaculties.length)} bộ môn / chuyên ngành` : `${fmtInt((compare.data?.items ?? []).length)} khoa`} detail={`Năm học ${term?.academic_year ?? ""} · HK${term?.semester ?? ""}`} />
         </Col>
-        <Col xs={24} sm={12} lg={8} xxl={4}>
+        <Col xs={24} sm={12} lg={6}>
           <KpiCard label="SV đăng ký" loading={!k} value={fmtInt(k?.total_enrolled)} hint={`${fmtInt(k?.unique_students)} sinh viên`}
             detail="Số lớn là lượt ghi danh (một sinh viên học nhiều môn được tính nhiều lần); số nhỏ là số sinh viên khác nhau"
             info="enrolled" />
         </Col>
-        <Col xs={24} sm={12} lg={8} xxl={4}>
+        <Col xs={24} sm={12} lg={6}>
           <KpiCard label="SV tương tác" loading={!k} value={fmtInt(k?.total_active)} hint={fmtPercent(k?.active_rate)}
             detail="Lượt ghi danh có ít nhất một hoạt động trong môn từ đầu học kỳ" info="active_rate" />
         </Col>
-        <Col xs={24} sm={12} lg={8} xxl={4}>
-          <KpiCard label="Online hiện tại" loading={!k} value={fmtInt(k?.current_online)}
-            hint={k?.current_online_at ? `lúc ${fmtHour(k.current_online_at)}${k.current_online_source === "LOGSTORE" ? " · ước tính từ nhật ký" : ""}` : "chưa có mẫu"}
-            detail={k ? `Trung bình hôm nay ${fmtDecimal(k.avg_online_users_today, 0)} người` : undefined} />
-        </Col>
-        <Col xs={24} sm={12} lg={8} xxl={4}>
-          <KpiCard label="Giờ nhiều hoạt động nhất hôm nay" loading={!k}
-            value={k?.peak_requests_today ? `${fmtInt(k.peak_requests_today.value)} lượt` : "–"}
-            hint={k?.peak_requests_today ? `lúc ${k.peak_requests_today.hour}` : "chưa có dữ liệu"} />
-        </Col>
-        <Col xs={24} sm={12} lg={8} xxl={4}>
+        <Col xs={24} sm={12} lg={6}>
           <KpiCard label="SV nguy cơ cao" loading={!k} accent={RISK.RED.color} value={fmtInt(k?.red_students)}
             hint={<>{fmtPercent(k?.red_rate)} · <Delta value={redDelta} /></>} info="risk_level"
             detail="Tỷ lệ tính trên lượt ghi danh; so với số liệu 7 ngày trước" />
+        </Col>
+        </Row>
+        </QuestionBlock>
         </Col>
 
         <Col span={24}>
@@ -210,34 +203,10 @@ export default function AdminOverview() {
           </Card>
         </Col>
 
-        <Col span={24}><div className="section-title">Hoạt động hệ thống</div></Col>
         <Col span={24}>
-          <ChartCard
-            title="Lưu lượng truy cập"
-            subtitle={<>Lượt hoạt động (sự kiện trong nhật ký các môn) và người dùng online trung bình theo giờ <PeakLegend inline /></>}
-            info="traffic"
-            extra={<Segmented size="small" value={range} onChange={setRange} options={[{ label: "24 giờ", value: "24h" }, { label: "7 ngày", value: "7d" }]} />}
-            loading={!trafficItems && trafficQuery.isLoading} error={trafficQuery.error} fetching={trafficQuery.isFetching}
-            table={{ rowKey: "stat_hour", dataSource: trafficItems ?? [], columns: trafficColumnsFor(trafficItems) }}
-          >
-            {trafficItems && <TrafficDualAxisChart items={trafficItems} labelFormat={range === "24h" ? "HH:mm" : "DD/MM HH:mm"} />}
-          </ChartCard>
-        </Col>
-        <Col span={24}>
-          <ChartCard
-            title="Giờ đông / giờ vắng (4 tuần)"
-            subtitle={heatmapRange(heatmap.data, dayjs)}
-            loading={heatmap.isLoading} error={heatmap.error} fetching={heatmap.isFetching} bare
-            table={{ rowKey: (r) => `${r.day_of_week}-${r.hour_of_day}`, dataSource: heatmap.data?.matrix ?? [], columns: heatmapTableColumns }}
-          >
-            {heatmap.data && (
-              <>
-                <TrafficHeatmap matrix={heatmap.data.matrix} metric="online" />
-                <OperationHints matrix={heatmap.data.matrix} />
-                <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>{HEATMAP_SCOPE_NOTE}</div>
-              </>
-            )}
-          </ChartCard>
+          <div className="muted" data-role="link-traffic">
+            Lưu lượng hệ thống (giờ đông, giờ vắng): xem trang <Link to="/admin/traffic">Lưu lượng</Link>.
+          </div>
         </Col>
       </Row>
     </>

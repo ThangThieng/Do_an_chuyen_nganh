@@ -62,7 +62,9 @@ describe("KPI và câu thay thế", () => {
   it("15. không em nào Nguy cơ cao", () => expect(kpiRed({ red: 0, total: 60 })).toBe("Không có em nào Nguy cơ cao."));
   // Tuần trước (05/11): 798/2.249 lượt đỏ – fact_course_progress_daily, khớp red_rate_prev_week = 35,48 của API
   it("15b. KPI số thật toàn khoa (tuần trước 35,5%)", () => expect(kpiRed({ red: 751, total: 2249, prevRed: 798, prevTotal: 2249 }))
-    .toBe("751 lượt SV Nguy cơ cao (751/2.249, 33,4%), giảm 2,1 điểm % so với tuần trước."));
+    .toBe("751/2.249 lượt SV Nguy cơ cao (33,4%), giảm 2,1 điểm % so với tuần trước."));
+  it("15c. KPI với tỷ lệ tuần trước do API trả", () => expect(kpiRed({ red: 751, total: 2249, prevRate: 35.48 }))
+    .toBe("751/2.249 lượt SV Nguy cơ cao (33,4%), giảm 2,1 điểm % so với tuần trước."));
   it("16. giờ đông – số thật", () => expect(peakHour(HOURS)).toBe("Giờ đông nhất: 13h–14h, gấp 3,1 lần trung bình mỗi giờ."));
   it("17. không có dữ liệu", () => expect(alt.noData("chuyên cần", "môn")).toBe("Chưa có dữ liệu chuyên cần cho môn này."));
   it("18. lớp nhỏ", () => expect(alt.smallClass(7)).toBe("Lớp có 7 SV: mỗi em bằng 14,3 điểm %, tỷ lệ dễ dao động."));
@@ -98,7 +100,7 @@ describe("ma trận và danh sách", () => {
 
 describe("định dạng và phạm vi", () => {
   it("25. số kiểu Việt Nam", () => {
-    expect(kpiRed({ red: 1783, total: 5000 })).toBe("1.783 lượt SV Nguy cơ cao (1.783/5.000, 35,7%).");
+    expect(kpiRed({ red: 1783, total: 5000 })).toBe("1.783/5.000 lượt SV Nguy cơ cao (35,7%).");
     expect(sortLine(["mức", "số lý do"])).toBe("Xếp theo: mức → số lý do.");
   });
   it("25b. dòng phạm vi khi đồng hồ cố định", () => expect(scopeText("2026-09-13", "2026-11-12T15:00:00+07:00", true))
