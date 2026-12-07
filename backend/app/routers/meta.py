@@ -53,7 +53,11 @@ def freshness(_: CurrentUser = Depends(get_current_user), conn: Connection = Dep
     # Snapshot mới nhất = MAX theo từng môn (tra chỉ mục), không quét cả bảng cảnh báo
     latest = fetch_value(conn, f"WITH {admin_repo.latest_risk_snapshots_cte(term=False)} SELECT MAX(d) FROM snap",
                          {"today": today()})
+    # Ngày đầu của dữ liệu nhật ký (đề xuất mục 2.3 – dòng "Dữ liệu từ … đến …"; kế hoạch E3.03)
+    data_from = fetch_value(conn, """SELECT MIN(stat_hour)::date FROM analytics.fact_server_traffic_hourly
+                                     WHERE total_requests > 0""")
     return {"as_of": as_of(), "clock_frozen": is_clock_frozen(), "latest_snapshot_date": latest,
+            "data_from": data_from, "data_to": as_of(),
             "jobs": common_repo.etl_status(conn), "data_updated_at": common_repo.data_updated_at(conn)}
 
 
