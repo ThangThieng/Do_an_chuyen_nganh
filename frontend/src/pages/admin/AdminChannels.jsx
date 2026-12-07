@@ -9,6 +9,7 @@ import { errorMessage } from "../../api/client.js";
 import { useChannelStatus, useChannelTest } from "../../api/hooks.js";
 import { CHANNELS, MESSAGE_STATUS } from "../../theme/tokens.js";
 import { fmtDateTime } from "../../utils/format.js";
+import { PageQuestion } from "../../components/common.jsx";
 
 const MODE = {
   FILE: ["Kiểm thử offline", "Email được ghi thành file .eml trong thư mục máy chủ"],
@@ -66,6 +67,8 @@ export default function AdminChannels() {
   }
   const d = status.data;
   return (
+    <>
+    <PageQuestion>Tin gửi cho sinh viên đang đi qua kênh nào, đã kiểm tra được chưa?</PageQuestion>
     <Row gutter={[16, 16]}>
       <Col span={24}>
         <Alert type="info" message="Gửi tới người nhận thật chỉ khi đủ 3 điều kiện: MESSAGING_ALLOW_LIVE=true, hệ thống chạy dữ liệu thật (LMS_AS_OF trống), và kênh đã kiểm tra thành công với cấu hình hiện tại. Thiếu điều kiện nào, email tự chuyển về chế độ kiểm thử và Moodle thật bị từ chối." />
@@ -95,5 +98,6 @@ export default function AdminChannels() {
         </Card>
       </Col>
     </Row>
+    </>
   );
 }

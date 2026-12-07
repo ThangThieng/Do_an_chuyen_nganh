@@ -20,6 +20,8 @@ import { RiskBadge } from "../../components/common.jsx";
 import MessageComposer from "../../components/MessageComposer.jsx";
 import { CHANNELS, MESSAGE_STATUS, RISK } from "../../theme/tokens.js";
 import { fmtDateTime, fmtDaysSince, fmtInt } from "../../utils/format.js";
+import { PageQuestion } from "../../components/common.jsx";
+import DataScopeLine from "../../components/DataScopeLine.jsx";
 
 const MODE_LABEL = { FILE: "file .eml", REDIRECT: "chuyển hướng", LIVE: "thật", STUB: "Moodle mô phỏng" };
 const PURPOSE = { RISK_HIGH: "Nguy cơ cao", INACTIVE: "Không truy cập", MISSING_WORK: "Thiếu bài", CHECK_IN: "Hỏi thăm", GENERAL: "Chung" };
@@ -42,6 +44,7 @@ function ContactTab({ courseId }) {
   const picked = rows.filter((r) => selected.includes(r.user_id));
   return (
     <>
+      <h3 className="tab-question" data-block="question" data-question="Em nào Nguy cơ cao chưa được liên hệ?">Em nào Nguy cơ cao chưa được liên hệ?</h3>
       <Space wrap style={{ marginBottom: 12 }}>
         <Select mode="multiple" value={levels} onChange={(v) => setLevels(v.length ? v : ["RED"])} style={{ minWidth: 220 }}
           aria-label="Mức" options={[{ value: "RED", label: RISK.RED.label }, { value: "YELLOW", label: RISK.YELLOW.label }]} />
@@ -335,6 +338,8 @@ export default function TeacherInterventions() {
   const ch = modes.data?.channels ?? {};
   const banner = Object.entries(ch).map(([k, m]) => `${CHANNELS[k].label}: ${m.available ? m.mode_label : `không dùng được (${m.warnings.join("; ")})`}`);
   return (
+    <>
+    <PageQuestion scope={<DataScopeLine />}>Em nào chưa được liên hệ, tin đã tới chưa?</PageQuestion>
     <Card>
       {banner.length > 0 && <Alert type={Object.values(ch).some((m) => m.mode === "LIVE") ? "info" : "warning"} style={{ marginBottom: 12 }}
         message={banner.join(" · ")} />}
@@ -345,5 +350,6 @@ export default function TeacherInterventions() {
         { key: "templates", label: "Mẫu tin nhắn", children: <TemplatesTab /> },
       ]} destroyOnHidden />
     </Card>
+    </>
   );
 }

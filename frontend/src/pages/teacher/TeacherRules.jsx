@@ -15,6 +15,8 @@ import { RiskBadge } from "../../components/common.jsx";
 import MetricInfo from "../../components/MetricInfo.jsx";
 import { RISK, RISK_LEVELS, SERIES } from "../../theme/tokens.js";
 import { fmtDateTime, fmtInt } from "../../utils/format.js";
+import { PageQuestion } from "../../components/common.jsx";
+import DataScopeLine from "../../components/DataScopeLine.jsx";
 
 const PCT_KEYS = ["absence_yellow", "absence_red", "missing_yellow", "missing_red", "low_access_ratio"];
 const EXTRA_LABEL = {
@@ -151,6 +153,8 @@ export default function TeacherRules() {
   const pv = preview.data;
   const presetDesc = data.presets.find((x) => x.code === preset)?.description;
   return (
+    <>
+    <PageQuestion scope={<DataScopeLine />}>Luật cảnh báo của môn nên chặt hay lỏng đến đâu?</PageQuestion>
     <Row gutter={[16, 16]}>
       <Col xs={24} xl={14}>
         <Space direction="vertical" size={16} style={{ width: "100%" }}>
@@ -245,7 +249,7 @@ export default function TeacherRules() {
 
       <Col xs={24} xl={10}>
         <Space direction="vertical" size={16} style={{ width: "100%" }}>
-          <Card title="Tác động nếu áp dụng">
+          <Card title="Nếu lưu luật này, bao nhiêu em đổi mức?">
             {errors.length > 0 && <Alert type="error" style={{ marginBottom: 12 }} message="Chưa hợp lệ"
               description={<ul style={{ margin: 0, paddingLeft: 18 }}>{errors.map((e) => <li key={e}>{e}</li>)}</ul>} />}
             {preview.isPending && !pv && <Skeleton active />}
@@ -301,5 +305,6 @@ export default function TeacherRules() {
         </Space>
       </Col>
     </Row>
+    </>
   );
 }

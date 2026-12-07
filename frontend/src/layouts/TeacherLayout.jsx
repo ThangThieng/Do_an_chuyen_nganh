@@ -35,7 +35,7 @@ export default function TeacherLayout() {
       <AppHeader links={links}>
         <Select
           aria-label="Chọn môn học"
-          style={{ width: 320, maxWidth: "40vw" }}
+          style={{ width: 260, maxWidth: "26vw" }}
           loading={isLoading}
           value={activeCourse ? Number(activeCourse) : undefined}
           placeholder="Chọn môn học"

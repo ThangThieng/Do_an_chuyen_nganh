@@ -8,6 +8,8 @@ import { errorText } from "../../api/client.js";
 import { useCatalog, useFilters } from "../../api/hooks.js";
 import TermFilterBar, { isSingleFaculty } from "../../components/TermFilterBar.jsx";
 import { fmtDate, fmtInt } from "../../utils/format.js";
+import { PageQuestion } from "../../components/common.jsx";
+import DataScopeLine from "../../components/DataScopeLine.jsx";
 
 export default function AdminCatalog() {
   const { data: filters } = useFilters();
@@ -57,6 +59,7 @@ export default function AdminCatalog() {
 
   return (
     <>
+      <PageQuestion scope={<DataScopeLine />}>Môn nào do ai dạy, và môn nào đang dùng Moodle chỉ như kho tài liệu?</PageQuestion>
       <div className="filter-bar">
         <b>Danh mục môn học</b>
         <TermFilterBar filters={filters} term={term} onTermChange={setTerm} facultyId={facultyId} onFacultyChange={setFacultyId}

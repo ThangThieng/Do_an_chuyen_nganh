@@ -7,6 +7,7 @@ import { useState } from "react";
 import { downloadFile, errorMessage, errorText } from "../../api/client.js";
 import { useBackups, useCreateBackup, useDeleteBackup, useRestoreBackup } from "../../api/hooks.js";
 import { fmtDateTime, fmtDecimal, fmtInt } from "../../utils/format.js";
+import { PageQuestion } from "../../components/common.jsx";
 
 const TABLE_LABEL = {
   app_user: "Tài khoản",
@@ -90,6 +91,7 @@ export default function AdminBackups() {
 
   return (
     <>
+      <PageQuestion>Dữ liệu đã được sao lưu chưa, phục hồi từ bản nào?</PageQuestion>
       <div className="filter-bar">
         <b>Sao lưu &amp; phục hồi dữ liệu</b>
         <span className="spacer" />
@@ -104,7 +106,7 @@ export default function AdminBackups() {
             Dữ liệu Moodle không nằm trong bản sao lưu vì hệ thống chỉ đọc Moodle.
           </>
         )} />
-      <Card title="Các bản sao lưu"
+      <Card title="Đang có những bản sao lưu nào?"
         extra={backups.data && <span className="muted">Thư mục trên máy chủ: <code>{backups.data.directory}</code></span>}>
         {backups.error && <Alert type="error" showIcon message={errorText(backups.error)} style={{ marginBottom: 12 }} />}
         <Table rowKey="name" size="small" loading={backups.isLoading} columns={columns} dataSource={backups.data?.items ?? []}

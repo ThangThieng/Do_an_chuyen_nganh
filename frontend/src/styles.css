@@ -92,6 +92,12 @@ body {
   white-space: nowrap;
 }
 
+/* Dòng phạm vi dữ liệu đã có ở mỗi trang (đề xuất 2.3): màn hình hẹp ẩn mốc dữ liệu trên thanh tiêu đề để menu không bị cắt */
+@media (max-width: 1499px) {
+  .app-header { gap: 16px; }
+  .app-header-meta .updated { display: none; }
+}
+
 .page {
   padding: 16px 24px 32px;
   max-width: 1600px;
@@ -231,6 +237,8 @@ body {
   font-size: 11px;
   cursor: help;
 }
+
+.tab-question { font-size: 15px; font-weight: 600; margin: 0 0 10px; }
 
 .page-question {
   display: flex;
