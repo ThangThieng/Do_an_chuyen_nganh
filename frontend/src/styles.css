@@ -128,6 +128,53 @@ body {
   font-weight: 400;
 }
 
+/* Đề xuất mục 2.1 / 2.3 (kế hoạch E3.01): dòng kết luận, chú thích, câu thay thế, câu hỏi chính của trang */
+.block-conclusion {
+  margin: -8px 0 12px;
+  font-weight: 600;
+  color: var(--ink, #1f2937);
+  line-height: 1.45;
+}
+
+.clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.block-note {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.block-empty {
+  padding: 24px 8px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.page-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+
+.page-question-text {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.data-scope {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .chart-box {
   position: relative;
   height: 320px;

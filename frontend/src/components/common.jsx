@@ -1,5 +1,5 @@
 /** Thành phần giao diện nhỏ dùng chung: huy hiệu rủi ro, thẻ KPI, khung biểu đồ có chế độ xem bảng. */
-import { Alert, Card, Segmented, Skeleton, Table, Tooltip } from "antd";
+import { Alert, Button, Card, Grid, Segmented, Skeleton, Table, Tooltip } from "antd";
 import { useState } from "react";
 import { errorText } from "../api/client.js";
 import { RISK } from "../theme/tokens.js";
@@ -65,12 +65,17 @@ export function Rate({ value, digits = 1 }) {
 /**
  * Khung biểu đồ: tiêu đề, phụ đề ngắn, liên kết "Nguồn & cách tính" (info = khóa chỉ số + phạm vi),
  * nút chuyển "Biểu đồ | Bảng" (mọi giá trị trên biểu đồ đều xem được dạng bảng), giữ khung cũ mờ đi khi đang tải lại.
+ * Đề xuất mục 2.1 / 2.3 (kế hoạch E3.01): conclusion = dòng kết luận ngay dưới tiêu đề; note = chú thích giới hạn dữ liệu
+ * (cuối khối); empty = câu thay thế khi không có dữ liệu (không vẽ biểu đồ). question = true đánh dấu khối câu hỏi
+ * (data-block="question") để kiểm thử đếm khối theo thứ tự.
  */
-export function ChartCard({ title, subtitle, extra, table, loading, error, fetching, height, bare = false, info, children }) {
+export function ChartCard({ title, subtitle, extra, table, loading, error, fetching, height, bare = false, info, children,
+  conclusion, note, empty, question = false, testId }) {
   const [view, setView] = useState("chart");
   let body;
   if (error) body = <Alert type="error" showIcon message={errorText(error)} />;
   else if (loading) body = <Skeleton active paragraph={{ rows: 6 }} />;
+  else if (empty) body = <div className="block-empty" role="status">{empty}</div>;
   else if (view === "table" && table) body = <Table size="small" scroll={{ x: "max-content" }} pagination={{ pageSize: 10, showSizeChanger: false }} {...table} />;
   else if (bare) body = <div className={fetching ? "is-fetching" : undefined}>{children}</div>;
   else body = <div className={`chart-box${fetching ? " is-fetching" : ""}`} style={height ? { height } : undefined}>{children}</div>;
@@ -88,9 +93,45 @@ export function ChartCard({ title, subtitle, extra, table, loading, error, fetch
         </div>
       )}
       style={{ height: "100%" }}
+      data-block={question ? "question" : undefined}
+      data-question={question ? title : undefined}
+      data-testid={testId}
     >
-      {subtitle && <div className="card-subtitle" style={{ marginTop: -8, marginBottom: 12 }}>{subtitle}</div>}
+      {conclusion && !loading && !error && !empty && <Conclusion text={conclusion} />}
+      {subtitle && <div className="card-subtitle" style={{ marginTop: conclusion ? 0 : -8, marginBottom: 12 }}>{subtitle}</div>}
       {body}
+      {note && <div className="block-note">{note}</div>}
     </Card>
+  );
+}
+
+/** Dòng kết luận; dưới 768 px thu gọn còn 3 dòng, có nút "Xem thêm". */
+function Conclusion({ text }) {
+  const screens = Grid.useBreakpoint();
+  const [open, setOpen] = useState(false);
+  const clamp = screens.md === false && !open && String(text).length > 120;
+  return (
+    <div className="block-conclusion" data-role="conclusion">
+      <span className={clamp ? "clamp-3" : undefined}>{text}</span>
+      {clamp && <Button type="link" size="small" style={{ padding: 0 }} onClick={() => setOpen(true)}>Xem thêm</Button>}
+    </div>
+  );
+}
+
+/**
+ * Khối có tiêu đề dạng câu hỏi (đề xuất mục 2.1, 2.3). Các prop khác giống ChartCard.
+ * Dùng cho mọi khối của các màn hình ở mục 3 – kể cả khối bảng (bare).
+ */
+export function QuestionBlock({ question, ...props }) {
+  return <ChartCard title={question} question {...props} />;
+}
+
+/** Câu hỏi chính của trang, đặt ngay dưới thanh tiêu đề (đề xuất mục 2.3). */
+export function PageQuestion({ children, scope }) {
+  return (
+    <div className="page-question" data-role="page-question">
+      <div className="page-question-text">{children}</div>
+      {scope}
+    </div>
   );
 }
