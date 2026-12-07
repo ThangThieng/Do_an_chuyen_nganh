@@ -58,7 +58,8 @@ export default function AdminTraffic() {
     { label: scope?.frozen ? `Ngày ${asOf.format("DD/MM")} (đến ${asOf.format("HH:mm")})` : "Hôm nay", value: [asOf.startOf("day"), asOf.startOf("day")] },
     { label: "7 ngày gần nhất", value: [asOf.subtract(6, "day").startOf("day"), asOf.startOf("day")] },
     { label: "30 ngày gần nhất", value: [asOf.subtract(29, "day").startOf("day"), asOf.startOf("day")] },
-    { label: "90 ngày gần nhất", value: [asOf.subtract(89, "day").startOf("day"), asOf.startOf("day")] },
+    // H3 (kế hoạch E4.03): dữ liệu chỉ có 61 ngày – thay mốc "90 ngày" bằng "Cả giai đoạn" (từ ngày đầu của dữ liệu)
+    ...(scope?.dataFrom ? [{ label: "Cả giai đoạn", value: [dayjs(scope.dataFrom).startOf("day"), asOf.startOf("day")] }] : []),
   ] : [];
   const days = range ? range[1].diff(range[0], "day") + 1 : 0;
 
@@ -69,7 +70,7 @@ export default function AdminTraffic() {
         <DatePicker.RangePicker
           aria-label="Khoảng thời gian" value={range} format="DD/MM/YYYY" presets={presets} allowClear={false}
           onChange={(value) => value && setRange(value)}
-          disabledDate={(d) => !!asOf && d.isAfter(asOf, "day")}
+          disabledDate={(d) => (!!asOf && d.isAfter(asOf, "day")) || (!!scope?.dataFrom && d.isBefore(dayjs(scope.dataFrom), "day"))}
         />
         <span className="muted">{days > MAX_DAYS ? `Tối đa ${MAX_DAYS} ngày` : `${days} ngày · ${items ? fmtInt(items.length) : "–"} giờ`}</span>
       </div>
