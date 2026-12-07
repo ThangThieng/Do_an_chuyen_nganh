@@ -22,8 +22,8 @@ import useTerm from "../../utils/useTerm.js";
 const METRICS = {
   active_rate: { label: "Tỷ lệ tương tác", ref: "avg_active_rate", info: "active_rate" },
   assignment_submission_rate: { label: "Nộp bài", ref: "avg_submission_rate", info: "submission_rate" },
-  attendance_rate: { label: "Chuyên cần", ref: "avg_attendance_rate", info: "attendance_rate" },
 };
+// R4 (đề xuất 4.4, kế hoạch E3.12): bỏ lựa chọn "Chuyên cần" – chỉ 9/38 môn có dữ liệu chuyên cần, so sánh không có nghĩa.
 // Khoa có hơn 25 môn: biểu đồ mặc định hiện 15 môn thấp nhất theo chỉ số đang chọn, kèm "Xem tất cả" (Mục 3.3)
 const MANY_COURSES = 25;
 const TOP_N = 15;
