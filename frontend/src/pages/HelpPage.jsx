@@ -34,8 +34,8 @@ const ADMIN_GUIDE = [
     key: "traffic", label: "Lưu lượng – theo dõi tải hệ thống",
     children: (
       <p>
-        Chọn khoảng ngày để xem số lượt hoạt động và số người online theo giờ trên biểu đồ hai trục. Thẻ <b>Online hiện tại</b> tự làm mới
-        mỗi 60 giây. Biểu đồ <b>Giờ đông / giờ vắng</b> tô màu theo số người online trung bình của từng giờ trong tuần (màu càng
+        Chọn khoảng ngày; ba thẻ đầu trang cho biết giờ đông nhất trong ngày (gấp mấy lần trung bình), khung vắng nhất trong tuần
+        và lượt hoạt động so với khoảng liền trước. Bên dưới là lượt hoạt động và số người online theo giờ. Biểu đồ <b>Giờ đông / giờ vắng</b> tô màu theo số người online trung bình của từng giờ trong tuần (màu càng
         đậm càng đông) trong 1–12 tuần gần nhất, kèm dòng tóm tắt giờ đông nhất và khung giờ vắng nhất. Số liệu ước tính từ nhật ký
         hoạt động trong các môn học của Moodle.
       </p>
