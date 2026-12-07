@@ -8,6 +8,13 @@ import { alt } from "../utils/conclusions.js";
 import { fmtDecimal, fmtInt } from "../utils/format.js";
 import { riskSegments } from "./riskSegments.js";
 
+// Màu đoạn + chữ đạt tương phản >= 4,5:1 (đỏ / xanh đậm hơn RISK.color một bậc; đoạn vàng dùng chữ sẫm)
+const SEG = {
+  RED: { fill: "#B83232", ink: "#ffffff" },
+  YELLOW: { fill: RISK.YELLOW.color, ink: "#1f2937" },
+  GREEN: { fill: "#1E7F45", ink: "#ffffff" },
+};
+
 const label = (s) => `${RISK[s.level].label} ${fmtInt(s.count)} (${fmtDecimal(s.pct, 1)}%)`;
 
 export default function RiskStackBar({ summary, selected = [], onToggle, unit = "lượt" }) {
@@ -20,8 +27,8 @@ export default function RiskStackBar({ summary, selected = [], onToggle, unit = 
           const dim = selected.length && !selected.includes(s.level);
           return (
             <button key={s.level} type="button" className="risk-stackbar-seg"
-              style={{ flexGrow: s.pct, background: dim ? RISK[s.level].tint : RISK[s.level].color,
-                color: dim ? RISK[s.level].ink : "#ffffff", cursor: onToggle ? "pointer" : "default" }}
+              style={{ flexGrow: s.pct, background: dim ? RISK[s.level].tint : SEG[s.level].fill,
+                color: dim ? RISK[s.level].ink : SEG[s.level].ink, cursor: onToggle ? "pointer" : "default" }}
               aria-pressed={onToggle ? selected.includes(s.level) : undefined} aria-label={label(s)} title={label(s)}
               onClick={onToggle ? () => onToggle(s.level) : undefined} disabled={!onToggle}>
               {!s.narrow && <span>{label(s)}</span>}
@@ -33,7 +40,7 @@ export default function RiskStackBar({ summary, selected = [], onToggle, unit = 
         {/* đoạn hẹp: nhãn luôn ở chú thích; đoạn rộng: chỉ hiện ở chú thích trên màn hình hẹp (nhãn trên đoạn bị ẩn) */}
         {segments.map((s) => (
           <span key={s.level} className={s.narrow ? undefined : "legend-mobile"}>
-            <i style={{ background: RISK[s.level].color }} />{label(s)}
+            <i style={{ background: SEG[s.level].fill }} />{label(s)}
           </span>
         ))}
         <span className="muted">Tổng {fmtInt(total)} {unit}</span>
