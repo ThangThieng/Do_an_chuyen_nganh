@@ -1,0 +1,466 @@
+# TỔNG HỢP WEB LMS ANALYTICS – TRẠNG THÁI HIỆN TẠI
+
+> Đồ án chuyên ngành: *Trực quan hóa dữ liệu hệ thống LMS Moodle phục vụ công tác quản lý và hỗ trợ giảng dạy*
+> Khoa Công nghệ Thông tin – Trường Đại học Đà Lạt
+> Phiên bản web **1.2**, chạy trên **dữ liệu Moodle 3.11 thật của Khoa CNTT** · Tài liệu lập ngày 01/12/2026
+
+Tài liệu này gom toàn bộ web hiện tại vào một chỗ: web làm được gì, dùng dữ liệu nào, có những màn hình nào, các con số được
+tính ra sao, chạy thế nào và còn hạn chế gì. Hướng dẫn thao tác chi tiết từng nút bấm có kèm ảnh chụp màn hình nằm ở
+[README.md](../README.md) phần 4.
+
+---
+
+## Mục lục
+
+1. [Web làm được gì](#1-web-làm-được-gì)
+2. [Dữ liệu đang dùng](#2-dữ-liệu-đang-dùng)
+3. [Kiến trúc và công nghệ](#3-kiến-trúc-và-công-nghệ)
+4. [Vai trò và sơ đồ trang](#4-vai-trò-và-sơ-đồ-trang)
+5. [Chức năng cho Quản trị viên](#5-chức-năng-cho-quản-trị-viên)
+6. [Chức năng cho Giảng viên](#6-chức-năng-cho-giảng-viên)
+7. [Chức năng dùng chung](#7-chức-năng-dùng-chung)
+8. [Cách xếp mức cảnh báo rủi ro](#8-cách-xếp-mức-cảnh-báo-rủi-ro)
+9. [Các chỉ số khác trên web](#9-các-chỉ-số-khác-trên-web)
+10. [Gửi tin cho sinh viên và các chốt an toàn](#10-gửi-tin-cho-sinh-viên-và-các-chốt-an-toàn)
+11. [Bảo mật và phân quyền](#11-bảo-mật-và-phân-quyền)
+12. [Tiến trình ETL – số liệu được cập nhật thế nào](#12-tiến-trình-etl--số-liệu-được-cập-nhật-thế-nào)
+13. [API](#13-api)
+14. [Cách chạy](#14-cách-chạy)
+15. [Kiểm thử](#15-kiểm-thử)
+16. [Hạn chế hiện tại](#16-hạn-chế-hiện-tại)
+17. [Tài liệu liên quan](#17-tài-liệu-liên-quan)
+
+---
+
+## 1. Web làm được gì
+
+Web đọc dữ liệu thô của Moodle, tính sẵn các chỉ số, rồi hiển thị cho hai nhóm người dùng:
+
+| Nhóm | Câu hỏi web trả lời | Nhóm chức năng |
+|---|---|---|
+| **Quản trị viên** (ban quản lý khoa / trường) | Tình hình học tập chung ra sao? Bộ môn, môn nào nhiều sinh viên có nguy cơ? Hệ thống đông vào giờ nào? | Tổng quan 4 cấp (Toàn trường → Khoa → Môn → Sinh viên), so sánh bộ môn / môn, lưu lượng truy cập, báo cáo Excel/PDF, danh mục môn – giảng viên, quản trị hệ thống |
+| **Giảng viên** | Em nào trong lớp cần giúp ngay? Vì sao? Lớp đang học tới đâu? | Cảnh báo rủi ro ba mức, chi tiết từng sinh viên, tiến độ lớp, luật cảnh báo riêng cho môn, gửi tin nhắn Moodle / email và nhắc tự động |
+
+Ba mức rủi ro luôn đi kèm chữ, không chỉ dùng màu: **Nguy cơ cao** (đỏ), **Cần lưu ý** (vàng), **An toàn** (xanh).
+
+Các mốc phát triển:
+
+| Mốc | Nội dung |
+|---|---|
+| v1.0 | Dashboard Quản trị viên và Giảng viên, ETL, báo cáo Excel/PDF |
+| v1.1 | Quản lý người dùng, nhật ký ETL, sao lưu và phục hồi, trang Danh mục, Tài khoản, Trợ giúp |
+| v1.2 | So sánh khoa / môn, xu hướng rủi ro theo tuần, điều hướng 4 cấp, "Nguồn & cách tính", luật cảnh báo theo môn, trung tâm can thiệp (tin nhắn Moodle, email, nhắc tự động) |
+| 16/11/2026 | Chuyển sang dữ liệu Moodle thật của Khoa CNTT; xóa toàn bộ dữ liệu mô phỏng |
+| 17/11/2026 | Chỉnh chức năng cho khớp dữ liệu thật: so sánh theo bộ môn, biểu đồ "Giờ đông / giờ vắng", không chấm chuyên cần khi môn điểm danh dưới 3 buổi, viết lại phần giải thích bằng lời thường |
+
+---
+
+## 2. Dữ liệu đang dùng
+
+### 2.1 Nguồn
+
+Bản xuất CSV từ Moodle 3.11 của trường (thầy cô cung cấp, ngày 12/11/2026), gồm hai đợt. Dữ liệu chứa thông tin sinh viên
+thật nên **không nằm trong repo**. Hệ thống "đóng băng đồng hồ" ở mốc **12/11/2026 15:00** (biến `LMS_AS_OF`) để mọi con số
+khớp với thời điểm xuất dữ liệu.
+
+### 2.2 Quy mô (số đếm thực tế trong CSDL)
+
+| Hạng mục | Số lượng |
+|---|---:|
+| Bảng Moodle đã nạp (`mdl_*`) | 37 |
+| Môn học của Khoa CNTT đã nạp | 173 |
+| Môn được đưa vào thống kê (đang diễn ra trong HK1 2026–2027 và có giảng viên) | **38** |
+| Tài khoản người dùng Moodle | 2.996 |
+| Lượt ghi danh | 10.851 |
+| Sự kiện trong nhật ký (`mdl_logstore_standard_log`, 13/09 → 12/11/2026) | 362.904 |
+| Bài tập / bài nộp | 2.165 / 79.384 |
+| Bài kiểm tra / lượt làm | 150 / 6.735 |
+| Điểm trong sổ điểm | 163.913 |
+| Ngày có số liệu cảnh báo (snapshot) | 61 ngày, 13/09 → 12/11/2026 |
+| Tài khoản web | 25 (1 quản trị viên + 24 giảng viên) |
+
+Kết quả cảnh báo ngày 12/11/2026: **2.249 lượt sinh viên – môn** (1.164 sinh viên khác nhau, 38 môn):
+
+| Mức | Số lượt | Tỷ lệ |
+|---|---:|---:|
+| Nguy cơ cao | 751 | 33,4% |
+| Cần lưu ý | 721 | 32,1% |
+| An toàn | 777 | 34,5% |
+
+Học kỳ đang dùng: HK1 2026–2027, 07/09 → 20/12/2026 (lịch tạm, chưa đối chiếu lịch chính thức của trường).
+
+### 2.3 Những bảng không có (đã chốt là thiếu vĩnh viễn)
+
+| Bảng thiếu | Ảnh hưởng và cách web xử lý |
+|---|---|
+| `course_modules_completion` (trạng thái hoàn thành hoạt động) | Tiến độ theo chương tính bằng **% sinh viên đã mở nội dung** của chương |
+| Các bảng plugin Điểm danh (`attendance_*`) | Chuyên cần lấy từ **cột điểm chuyên cần trong sổ điểm** (quy về %). Hiện chỉ 9/38 môn có dữ liệu này; môn điểm danh dưới 3 buổi không chấm chuyên cần |
+| `assign_overrides`, `quiz_overrides`, `assign_user_flags` | Không biết hạn nộp riêng / gia hạn của từng sinh viên, dùng hạn chung của bài |
+| `groupings_groups` | Bài giao theo nhóm được xử lý theo dữ liệu nhóm hiện có |
+| Sự kiện đăng nhập trong nhật ký | Số người online là ước tính từ hoạt động trong môn, thấp hơn thực tế |
+| Danh mục khóa học cấp 1–2 | Chỉ có một khoa, nên web so sánh và lọc theo **bộ môn / chuyên ngành** |
+
+Các file nhận thêm sau đó (`cohort`, `cohort_members`, `question`, `question_attempts`) đã được xem và không bù được bảng
+nào ở trên: dữ liệu câu hỏi là năm 2020–2021, các nhóm cohort là tài khoản ôn thi / thử nghiệm không có trong môn nào.
+
+---
+
+## 3. Kiến trúc và công nghệ
+
+```
+CSV Moodle 3.11 ──ingest──> moodle_src_real ──ETL (Python)──> lms_analytics_real ──FastAPI──> React + Chart.js
+(thầy cô cung cấp)          37 bảng mdl_*        5 phút / giờ /    3 bảng fact, luật      JWT, phân quyền
+                            (chỉ đọc khi ETL)    đêm               cảnh báo, hàng đợi tin  Quản trị viên / Giảng viên
+                                                                          │
+                                         tin nhắn Moodle (Web Service) / email (SMTP) ──> sinh viên
+```
+
+| Tầng | Công nghệ | Vai trò |
+|---|---|---|
+| Cơ sở dữ liệu | PostgreSQL 18 | Hai CSDL tách biệt: nguồn (bản sao Moodle) và phân tích |
+| Nạp dữ liệu | Python, gói `ingest/` | Đọc CSV không tiêu đề, lọc môn Khoa CNTT, ghi vào `moodle_src_real` |
+| ETL | Python 3.11, pandas, SQLAlchemy, APScheduler | Tính sẵn chỉ số theo lịch, ghi vào `lms_analytics_real` |
+| API | FastAPI + Uvicorn | 62 endpoint, xác thực JWT, xuất Excel (openpyxl) / PDF (ReportLab) |
+| Giao diện | React 18, Vite, Chart.js | 17 màn hình, chạy được trên điện thoại từ 390 px |
+| Đóng gói | Docker Compose | Chạy trọn gói bằng một lệnh |
+
+CSDL phân tích có 3 bảng số liệu chính:
+
+| Bảng | Một dòng là | Dùng cho |
+|---|---|---|
+| `fact_student_risk_summary` | Một sinh viên trong một môn, trong một ngày | Cảnh báo, chi tiết sinh viên, KPI, xu hướng, báo cáo |
+| `fact_course_progress_daily` | Một môn trong một ngày | Tiến độ lớp |
+| `fact_server_traffic_hourly` | Một giờ | Lưu lượng, giờ đông / giờ vắng |
+
+Các bảng hỗ trợ: `risk_rule_set` (luật cảnh báo, có phiên bản), `app_user`, `intervention_log`, `outbound_message`,
+`message_template`, `auto_prompt_rule`, `channel_check`, `etl_run_log`, `etl_watermark`, `etl_online_snapshot`,
+`academic_term`.
+
+---
+
+## 4. Vai trò và sơ đồ trang
+
+### 4.1 Quản trị viên
+
+| Menu | Đường dẫn | Màn hình |
+|---|---|---|
+| Tổng quan | `/admin` | Cấp Toàn trường |
+| (đi xuống) | `/admin/faculties/:id` | Cấp Khoa |
+| (đi xuống) | `/admin/courses/:id` | Cấp Môn học |
+| (đi xuống) | `?student=:id` | Cửa sổ chi tiết sinh viên |
+| Lưu lượng | `/admin/traffic` | Lưu lượng truy cập |
+| Báo cáo | `/admin/reports` | Xem trước và xuất báo cáo |
+| Danh mục | `/admin/catalog` | Môn học và giảng viên phụ trách |
+| Hệ thống › Quản lý người dùng | `/admin/users` | Tài khoản web |
+| Hệ thống › Nhật ký ETL | `/admin/etl` | Trạng thái và lịch sử các job |
+| Hệ thống › Sao lưu và phục hồi | `/admin/backups` | Tạo / tải / phục hồi bản sao lưu |
+| Hệ thống › Kênh gửi tin | `/admin/channels` | Cấu hình và kiểm tra Moodle / SMTP |
+| Trợ giúp | `/admin/help` | Hướng dẫn theo vai trò |
+
+### 4.2 Giảng viên
+
+Chọn môn ở thanh tiêu đề (chỉ hiện môn mình dạy), sau đó:
+
+| Menu | Đường dẫn | Màn hình |
+|---|---|---|
+| Cảnh báo | `/teacher/courses/:id/risk` | Danh sách cảnh báo của lớp |
+| Tiến độ lớp | `/teacher/courses/:id/progress` | Tiến độ học tập |
+| Thiết lập cảnh báo | `/teacher/courses/:id/rules` | Luật cảnh báo riêng của môn |
+| Can thiệp | `/teacher/courses/:id/interventions` | Gửi tin, nhắc tự động, mẫu tin |
+| Trợ giúp | `/teacher/help` | Hướng dẫn theo vai trò |
+
+Cả hai vai trò có trang **Tài khoản** (`/…/account`) trong menu tên người dùng. Năm học, học kỳ và sinh viên đang xem nằm
+trên URL, nên F5 và nút Back luôn giữ đúng chỗ.
+
+---
+
+## 5. Chức năng cho Quản trị viên
+
+### 5.1 Tổng quan – cấp Toàn trường
+
+- **Bộ lọc**: năm học, học kỳ, khoa (dữ liệu một khoa thì đổi thành ô chọn bộ môn); nút **Xuất báo cáo**.
+- **6 thẻ KPI**: Tổng môn học · SV đăng ký (lượt ghi danh và số sinh viên khác nhau) · SV tương tác (có ít nhất một hoạt
+  động trong môn) · Online hiện tại (tự làm mới mỗi 60 giây) · Giờ nhiều hoạt động nhất hôm nay · SV nguy cơ cao (kèm thay
+  đổi so với tuần trước).
+- **Phân bố mức rủi ro** (biểu đồ tròn) cạnh **Xu hướng theo thời gian** (3 đường % theo tuần hoặc theo ngày; vạch dọc đánh
+  dấu ngày một môn đổi luật). Nhấn lát cắt để tô nổi các đơn vị có tỷ lệ mức đó cao hơn trung bình.
+- **So sánh giữa các bộ môn / chuyên ngành**: quy mô (có / không tương tác), tỷ lệ tương tác so với đường trung bình, phân
+  bố mức rủi ro (cột 100%) và bảng tóm tắt. Nhấn để mở trang Khoa đã lọc sẵn bộ môn đó.
+- **Hoạt động hệ thống**: lưu lượng 2 trục (24 giờ / 7 ngày) và biểu đồ **Giờ đông / giờ vắng** 4 tuần.
+
+### 5.2 Cấp Khoa
+
+KPI của khoa kèm số toàn trường để so sánh; biểu đồ tròn và xu hướng; **So sánh các môn trong khoa** theo chỉ số chọn được
+(Tỷ lệ tương tác / Nộp bài / Chuyên cần), xếp từ thấp lên cao; phân bố mức rủi ro theo môn; lọc bộ môn, tìm môn. Bảng môn
+học có cột **% Nguy cơ cao**, **Luật cảnh báo** (Mặc định / Riêng) và nút **Xem SV**.
+
+### 5.3 Cấp Môn học
+
+Ba thẻ mức rủi ro kèm thay đổi so với tuần trước, biểu đồ tròn và xu hướng của lớp, thẻ *Bảng cảnh báo* và thẻ *Tất cả
+sinh viên* (lọc có / không tương tác, tìm theo MSSV, họ tên, email). Quản trị viên **chỉ xem**: không gửi tin, không đổi
+luật của môn.
+
+### 5.4 Lưu lượng
+
+Chọn khoảng ngày (hôm nay, 7 / 30 / 90 ngày), thẻ Online hiện tại, biểu đồ 2 trục (lượt hoạt động mỗi giờ và người online),
+**Top 10 giờ đông người nhất** và biểu đồ **Giờ đông / giờ vắng** (giờ × thứ, 1–12 tuần) kèm một dòng tóm tắt giờ đông nhất
+(cần giám sát) và khung vắng nhất (hợp để bảo trì).
+
+### 5.5 Báo cáo
+
+Ba loại: **quy mô đào tạo**, **cảnh báo sinh viên**, **lưu lượng truy cập**. Quy trình: chọn loại → đặt bộ lọc → **Xem trước**
+(bảng có phân trang) → **Xuất Excel** (giữ kiểu số, kiểu ngày) hoặc **Xuất PDF** (A4 ngang, lặp tiêu đề, tô màu theo mức).
+
+### 5.6 Danh mục
+
+Toàn bộ môn học và giảng viên phụ trách lấy từ Moodle, tìm theo mã môn / tên môn / tên giảng viên; môn chưa có giảng viên
+ghi "Chưa phân công".
+
+### 5.7 Hệ thống
+
+| Màn hình | Chức năng |
+|---|---|
+| **Quản lý người dùng** | Bảng tài khoản (vai trò, số môn phụ trách, trạng thái, lần đăng nhập / đổi mật khẩu gần nhất); **Khóa / Mở khóa** (bị khóa thì đăng xuất ngay); **Đặt lại mật khẩu** (mật khẩu tạm hiện một lần). Không thao tác được trên chính mình. Tài khoản không tạo tay mà đồng bộ từ Moodle |
+| **Nhật ký ETL** | Thẻ trạng thái từng job (lịch chạy, lần thành công gần nhất) và bảng các lần chạy: thời gian, trạng thái, số dòng đọc / ghi, lỗi |
+| **Sao lưu và phục hồi** | Tạo bản sao lưu CSDL phân tích ra file zip; tải về; phục hồi (phải gõ lại đúng tên file để xác nhận); xóa |
+| **Kênh gửi tin** | Cấu hình Moodle Web Service và SMTP (mật khẩu, token luôn bị che), chế độ hiệu lực, nút **Kiểm tra Moodle** và **Gửi email thử**, thống kê tin 30 ngày |
+
+---
+
+## 6. Chức năng cho Giảng viên
+
+### 6.1 Cảnh báo
+
+- **Ba thẻ mức rủi ro** (nhấn để lọc) kèm thay đổi so với tuần trước, và đồ thị **Diễn biến mức rủi ro theo tuần**.
+- **Biểu đồ tròn** (nhấn để lọc) và số sinh viên theo từng tiêu chí: vắng học / không tương tác / thiếu bài tập, kèm ngưỡng
+  của luật đang áp dụng. Dòng cuối ghi rõ đang dùng luật mặc định hay luật riêng của môn.
+- **Bảng cảnh báo**: mặc định Nguy cơ cao → Cần lưu ý → An toàn, trong cùng mức điểm cao lên trước; tìm MSSV / họ tên, lọc
+  theo mức và tiêu chí, sắp xếp theo cột, điểm từng tiêu chí C1 / C2 / C3; **Xuất danh sách** Excel / PDF.
+
+### 6.2 Cửa sổ chi tiết sinh viên
+
+Trả lời câu hỏi "vì sao em này bị xếp mức này":
+
+| Phần | Nội dung |
+|---|---|
+| Lý do | Câu chữ rõ ràng, ví dụ *"Chưa từng truy cập môn học · Thiếu 3/3 bài tập"* |
+| Phân tích điểm rủi ro | Từng tiêu chí: số liệu thực, ngưỡng, 0/1/2 điểm, trọng số, đóng góp, tổng điểm và luật đã xếp mức |
+| So sánh với lớp | Sinh viên so với trung bình lớp |
+| Hoạt động theo tuần | Biểu đồ đường số lượt hoạt động |
+| Bài tập | Đúng hạn / trễ hạn / thiếu / chưa tới hạn |
+| Lịch sử cảnh báo, can thiệp trước đây | Mức rủi ro qua các tuần; những lần đã liên hệ |
+
+Bốn nút: **Gửi tin nhắn Moodle**, **Gửi email**, **Ghi chú**, **Hẹn gặp**. Mỗi hành động được ghi nhật ký can thiệp kèm mức
+rủi ro lúc đó.
+
+### 6.3 Tiến độ lớp
+
+Thanh tiến độ Nộp bài và Chuyên cần (thanh "Hoàn thành hoạt động" tự ẩn vì dữ liệu thật không có bảng hoàn thành), khối
+**Mức tiếp cận nội dung theo chương / tuần** (% sinh viên đã mở ít nhất một nội dung của chương), biểu đồ sinh viên hoạt
+động theo tuần / ngày và biểu đồ tỷ lệ tiến độ theo thời gian. Tuần chưa đủ 7 ngày dữ liệu nhật ký thì không vẽ, để không gây hiểu nhầm.
+
+### 6.4 Thiết lập cảnh báo
+
+1. Chọn mẫu: Mặc định của trường, Lý thuyết, Thực hành, Đồ án, hoặc chỉnh tay (Tùy chỉnh).
+2. Chỉnh **ngưỡng** 3 tiêu chí và **trọng số** (mỗi trọng số 10–60%, tổng 100%); thêm tối đa 5 **luật bổ sung** (ví dụ
+   *"Bỏ nộp 2 bài liên tiếp thì Nguy cơ cao"*). Luật bổ sung chỉ **nâng** mức, không hạ.
+3. Khối **Tác động nếu áp dụng** cho biết bao nhiêu sinh viên đổi mức và vì luật nào, **trước khi lưu**.
+4. **Lưu và áp dụng** (ghi lý do) tạo phiên bản mới, áp dụng cho số liệu từ hôm nay; ngày trước giữ luật cũ. Có
+   **Khôi phục mặc định** và lịch sử phiên bản.
+
+Chỉ giảng viên chính (`editingteacher`) được lưu; trợ giảng chỉ xem và xem trước.
+
+### 6.5 Can thiệp
+
+| Thẻ | Chức năng |
+|---|---|
+| **Cần liên hệ** | Sinh viên Nguy cơ cao / Cần lưu ý chưa được liên hệ trong 3 / 7 / 14 ngày; chọn nhiều em rồi **Soạn tin** |
+| **Đã gửi** | Trạng thái từng tin (chờ duyệt, chờ gửi, đã gửi, lỗi, đã hủy), mã xác nhận; duyệt / hủy / gửi lại; **Xem như sinh viên** |
+| **Nhắc tự động** | Quy tắc: không truy cập quá n ngày, vừa chuyển sang Nguy cơ cao, quá hạn nộp bài; tự gửi hoặc chờ duyệt; **Chạy thử** |
+| **Mẫu tin nhắn** | 4 mẫu hệ thống và mẫu riêng, biến `{ten_sv}`, `{so_buoi_vang}`, `{bai_chua_nop}`, `{tinh_hinh}`… điền từ số liệu mới nhất |
+
+Trình soạn tin hiện bản xem trước cho từng sinh viên (sửa được) và dải thông báo nói rõ chế độ gửi hiện hành.
+
+---
+
+## 7. Chức năng dùng chung
+
+| Chức năng | Mô tả |
+|---|---|
+| Đăng nhập | Tự chuyển tới trang theo vai trò; sai chỉ báo chung "Sai tên đăng nhập hoặc mật khẩu"; sai nhiều lần bị khóa tạm vài phút |
+| Tài khoản | Xem thông tin, tự đổi mật khẩu |
+| Trợ giúp | Hướng dẫn từng màn hình theo vai trò đang đăng nhập |
+| **Nguồn & cách tính** | Có trên mọi biểu đồ: chỉ số cho biết gì, tính thế nào, vì sao tính vậy, lấy từ bảng Moodle nào; với mức rủi ro thì giải thích 3 bước kèm con số của luật đang áp dụng và ví dụ tính tay. Nội dung đọc từ API, cùng nguồn với ETL |
+| Biểu đồ \| Bảng | Mọi biểu đồ xem được dạng bảng số liệu |
+| "Chưa có dữ liệu" | Phân biệt với 0%: môn chưa điểm danh thì ghi "chưa có dữ liệu", không ghi "vắng 0%" |
+| "Cập nhật lúc…" | Thời điểm ETL chạy lần cuối |
+| Điện thoại | Dùng được từ 390 px: thẻ xếp dọc, bảng cuộn ngang trong khung riêng |
+
+---
+
+## 8. Cách xếp mức cảnh báo rủi ro
+
+Mỗi sinh viên trong mỗi môn được chấm 3 tiêu chí, mỗi tiêu chí 0 (xanh), 1 (vàng) hoặc 2 (đỏ). Luật mặc định của trường:
+
+| Tiêu chí | 0 điểm | 1 điểm | 2 điểm | Trọng số |
+|---|---|---|---|---:|
+| **C1 Vắng học** | vắng < 15% | 15% – dưới 30% | từ 30% | 35% |
+| **C2 Không tương tác** | vào môn trong 7 ngày và lượt truy cập 14 ngày ≥ 50% trung vị lớp | 8–14 ngày chưa vào, hoặc lượt truy cập 14 ngày < 50% trung vị lớp | chưa từng vào, hoặc quá 14 ngày chưa vào | 30% |
+| **C3 Thiếu bài tập** | thiếu < 20% số bài đã tới hạn | 20% – dưới 60% | từ 60% | 35% |
+
+**Xếp mức:**
+
+- **Nguy cơ cao** khi có một trong ba điều: C2 = 2; hoặc ít nhất 2 tiêu chí bằng 2; hoặc tổng điểm ≥ 4 (môn chỉ áp dụng được
+  2 tiêu chí thì ngưỡng tổng hạ về 3).
+- **Cần lưu ý** khi tổng điểm ≥ 1.
+- **An toàn** khi tổng điểm = 0.
+
+**Điểm rủi ro 0–100** = 100 × (0,35·C1 + 0,30·C2 + 0,35·C3) / 2, làm tròn. Tiêu chí không có dữ liệu thì bỏ ra và chia cho
+tổng trọng số còn lại. Điểm này dùng để sắp xếp trong cùng một mức.
+
+**Trường hợp đặc biệt:**
+
+- Môn không có dữ liệu chuyên cần, hoặc mới điểm danh dưới 3 buổi: không chấm C1 (giao diện ghi "môn mới điểm danh N buổi").
+- Chưa có bài nào tới hạn: không chấm C3. Bài giao theo nhóm được tính đúng theo nhóm.
+- So sánh với ngưỡng dùng phân số chính xác, nên "vắng đúng 30%" luôn được xếp đỏ.
+- Môn có **luật riêng** thì ngưỡng và trọng số theo luật riêng; quy tắc xếp mức giữ nguyên để so sánh được giữa các môn.
+
+---
+
+## 9. Các chỉ số khác trên web
+
+| Chỉ số | Cách hiểu |
+|---|---|
+| SV đăng ký | Lượt ghi danh còn hiệu lực (một sinh viên học 4 môn tính 4 lượt), kèm số sinh viên khác nhau |
+| SV tương tác / Tỷ lệ tương tác | Lượt ghi danh có ít nhất một hoạt động trong môn |
+| Online hiện tại | Số người có hoạt động trong 5 phút gần nhất |
+| Lượt hoạt động / giờ | Số sự kiện trong nhật ký các môn trong giờ đó |
+| Tỷ lệ nộp bài | Bài đã nộp / bài đã tới hạn |
+| Tỷ lệ chuyên cần | Từ cột điểm chuyên cần trong sổ điểm, quy về % |
+| Tiến độ chương | % sinh viên đã mở nội dung của chương |
+| Thay đổi so với tuần trước | So số liệu hôm nay với cùng ngày tuần trước |
+
+---
+
+## 10. Gửi tin cho sinh viên và các chốt an toàn
+
+- Hai kênh: **tin nhắn Moodle** (qua Web Service `core_message_send_instant_messages`) và **email** (SMTP).
+- Chế độ demo hiện tại: email được ghi thành file `.eml` trong `var/mail_outbox/`; tin Moodle đi tới **máy chủ Moodle mô phỏng**
+  (cổng 8091, ghi vào CSDL riêng `moodle_stub`, không động vào dữ liệu thật).
+- **Chốt chặn gửi thật**: tin chỉ tới sinh viên thật khi đủ 3 điều kiện: `MESSAGING_ALLOW_LIVE=true`, hệ thống chạy dữ liệu
+  thời gian thực (`LMS_AS_OF` để trống) và kênh đã được kiểm tra thành công ở trang Kênh gửi tin.
+- Không gửi tự động trong khung 22:00–06:00; tin tạo trong khung này được hẹn gửi lúc 07:00.
+- Nhắc tự động có thời gian chờ giữa hai lần nhắc, chế độ chờ duyệt và chạy thử.
+
+---
+
+## 11. Bảo mật và phân quyền
+
+| Biện pháp | Chi tiết |
+|---|---|
+| Xác thực | JWT; mật khẩu lưu bằng bcrypt (không khôi phục được, chỉ đặt lại) |
+| Chống dò mật khẩu | Thông báo lỗi chung; khóa tạm sau nhiều lần sai; nhật ký đăng nhập |
+| Phân quyền theo dữ liệu | Giảng viên chỉ thấy môn mình dạy (mã tài khoản trùng mã người dùng Moodle); quản trị viên chỉ xem ở cấp môn |
+| Khóa tài khoản | Có hiệu lực ngay, mọi phiên cũ mất hiệu lực |
+| CSDL nguồn | ETL đọc ở chế độ chỉ đọc, có giới hạn thời gian mỗi câu truy vấn |
+| Bí mật | `.env`, dữ liệu CSV, `var/` (email đã soạn, file sửa họ tên) và `backups/` không đưa lên Git; token / mật khẩu kênh gửi tin luôn bị che trên giao diện |
+
+---
+
+## 12. Tiến trình ETL – số liệu được cập nhật thế nào
+
+| Job | Lịch | Việc làm |
+|---|---|---|
+| `traffic` | mỗi 5 phút | Lưu lượng các giờ mới, chụp số người online |
+| `course_progress` | phút 05 mỗi giờ | Tiến độ trong ngày của các môn |
+| `student_risk` | 07:15–21:15, 2 giờ một lần | Tính cảnh báo hôm nay |
+| `nightly` | 01:00 | Chốt số liệu hôm qua, tính lại 24 giờ lưu lượng, đánh dấu giờ cao điểm |
+| `maintenance` | Chủ nhật 03:00 | Gọn dữ liệu cũ, dọn dẹp CSDL |
+| Gửi hàng đợi tin / nhắc tự động | mỗi phút | Gửi tin đến hạn, chạy quy tắc nhắc |
+| `backfill` | chạy tay | Tính lại lịch sử từ một ngày cho trước (hiện từ 13/09/2026) |
+
+Mỗi lần chạy có khóa chống chạy trùng, ghi nhật ký (xem ở Hệ thống › Nhật ký ETL), đọc toàn bộ dữ liệu trong một giao dịch
+nhất quán và chỉ ghi những dòng thực sự thay đổi.
+
+Với dữ liệu thật hiện tại, đồng hồ đứng ở 12/11/2026 nên chạy job theo lịch không làm thay đổi số liệu; muốn tính lại sau khi
+sửa luật hoặc tên thì chạy `backfill`.
+
+---
+
+## 13. API
+
+62 endpoint dưới tiền tố `/api`, tài liệu Swagger ở `http://localhost:8000/api/docs`.
+
+| Nhóm | Tiền tố | Quyền |
+|---|---|---|
+| Xác thực | `/auth` | Mọi người |
+| Quản trị (tổng quan, khoa, môn, lưu lượng, danh mục) | `/admin` | Quản trị viên |
+| Báo cáo | `/admin/reports` | Quản trị viên |
+| Hệ thống (người dùng, ETL, sao lưu) | `/admin` | Quản trị viên |
+| Kênh gửi tin | `/admin/channels` | Quản trị viên |
+| Giảng viên (cảnh báo, chi tiết sinh viên, tiến độ) | `/teacher` | Giảng viên của môn |
+| Luật cảnh báo theo môn | `/teacher/courses/{id}/risk-rules` | Giảng viên của môn (lưu: giảng viên chính) |
+| Trung tâm can thiệp | `/teacher` | Giảng viên của môn |
+| Minh bạch (Nguồn & cách tính) | `/meta` | Người đã đăng nhập |
+
+---
+
+## 14. Cách chạy
+
+Máy này đã cài đặt và nạp dữ liệu xong. Mở 2 cửa sổ PowerShell tại thư mục dự án:
+
+```powershell
+.\scripts\lms.ps1 api     # cửa sổ 1: Backend, http://localhost:8000
+.\scripts\lms.ps1 web     # cửa sổ 2: giao diện, http://localhost:5173
+```
+
+Tùy chọn: `.\scripts\lms.ps1 moodle-stub` (máy chủ Moodle mô phỏng để demo gửi tin) và `.\scripts\lms.ps1 etl` (ETL theo
+lịch). Đặt lại mật khẩu: `python -m backend.app.cli set-password --username admin`.
+
+Cài từ đầu trên máy khác: `setup` → `ingest` (đặt `$env:REAL_DATA_DIR`) → `etl-backfill` → `users`; hoặc dùng Docker
+(`docker compose --env-file docker/.env up --build -d`, mở cổng 8080). Chi tiết: [README.md](../README.md) phần 3.
+
+---
+
+## 15. Kiểm thử
+
+| Nhóm | Ghi chú |
+|---|---|
+| pytest (CSDL, ETL, API, gửi tin, bảo mật, sao lưu) | Chạy trên **bản sao** CSDL `*_test`, không ghi vào CSDL thật đang dùng |
+| vitest | Hàm định dạng, gộp dữ liệu biểu đồ |
+| Playwright | Luồng Quản trị viên / Giảng viên, phân quyền, responsive, khả năng tiếp cận |
+
+Kết quả đo hiệu năng chi tiết (thời gian truy vấn, API khi 50 người dùng đồng thời, tốc độ tải trang, xuất file) ở
+[KET_QUA_KIEM_THU.md](KET_QUA_KIEM_THU.md). Lưu ý: các số đo trong tài liệu đó đo trên dữ liệu mô phỏng 5 khoa (10/2026),
+trước khi chuyển sang dữ liệu thật; dữ liệu thật nhỏ hơn nhiều nên không làm chậm hơn.
+
+---
+
+## 16. Hạn chế hiện tại
+
+1. **Dữ liệu là ảnh chụp ngày 12/11/2026**, không kết nối trực tiếp Moodle đang chạy, nên số liệu không tự cập nhật.
+2. **Chỉ có một khoa** (CNTT): phần so sánh giữa các khoa chuyển thành so sánh bộ môn.
+3. **Chuyên cần** chỉ có ở 9/38 môn và lấy từ sổ điểm (dạng %), không có số buổi vắng cụ thể vì thiếu plugin Điểm danh.
+4. **Hoàn thành hoạt động** không có dữ liệu gốc, thay bằng % sinh viên đã mở nội dung.
+5. **Không có hạn nộp riêng / gia hạn** của từng sinh viên: em được gia hạn vẫn có thể bị tính thiếu bài.
+6. **Số người online là ước tính thấp hơn thực tế** vì nhật ký chỉ có hoạt động trong môn, không có đăng nhập, trang chủ,
+   ứng dụng điện thoại.
+7. **Nhật ký chỉ từ 13/09/2026**, các tuần đầu học kỳ không có số liệu.
+8. **Lịch học kỳ là lịch tạm**, chưa đối chiếu lịch chính thức của trường.
+9. **Tỷ lệ Nguy cơ cao khá lớn (33,4%)**: một phần do dữ liệu thiếu (gia hạn, hoạt động ngoài môn), nên dùng như danh sách
+   cần xem xét, không phải kết luận.
+10. **Gửi tin thật chưa bật**: mới chạy với máy chủ Moodle mô phỏng và file email; cần token Web Service và SMTP của trường.
+
+---
+
+## 17. Tài liệu liên quan
+
+| Tài liệu | Nội dung |
+|---|---|
+| [README.md](../README.md) | Cài đặt, chạy, hướng dẫn sử dụng có ảnh chụp màn hình, xử lý sự cố |
+| [SPEC/BAO_CAO_TIEN_DO.md](../SPEC/BAO_CAO_TIEN_DO.md) | Tiến độ và danh sách thay đổi so với kế hoạch (kèm lý do) |
+| [SPEC/KE_HOACH_TRIEN_KHAI.md](../SPEC/KE_HOACH_TRIEN_KHAI.md) | Kế hoạch triển khai gốc |
+| [docs/du_lieu_that/](du_lieu_that/) | Đặc tả bảng cần lấy từ Moodle, kế hoạch chuyển sang dữ liệu thật, lỗi và cách khắc phục |
+| [docs/KET_QUA_KIEM_THU.md](KET_QUA_KIEM_THU.md) | Kết quả kiểm thử và đo hiệu năng |
+| [docs/TAI_LIEU_HE_THONG.md](TAI_LIEU_HE_THONG.md) | Tài liệu hệ thống chi tiết (viết thời dữ liệu mô phỏng, một số số liệu đã cũ) |
+| [docs/bao_cao/](bao_cao/) | Báo cáo Word phân tích thiết kế hướng đối tượng |
