@@ -45,6 +45,36 @@ export const SEQUENTIAL_BLUE = [
   "#3987e5", "#2a78d6", "#256abf", "#1c5cab", "#184f95", "#104281", "#0d366b",
 ];
 
+/**
+ * Thang 5 mức cố định cho bảng màu SV × tuần (đề xuất M1, mục 2.5; kế hoạch D7). Một sắc xanh dương (an toàn cho người mù
+ * màu đỏ–lục). Mốc theo phân bố thật 19.852 ô: 45% bằng 0, trung vị 2, P75 24, P90 49 – thang liên tục sẽ bị vài em hoạt
+ * động rất nhiều (tối đa 1.783 lượt / tuần) kéo nhạt cả bảng. ink = màu chữ đủ tương phản trên nền ô.
+ */
+export const ACTIVITY_BINS = [
+  { max: 0, label: "0 lượt", fill: "#ffffff", ink: "#52514e" },
+  { max: 5, label: "1–5", fill: "#cde2fb", ink: "#1f2937" },
+  { max: 20, label: "6–20", fill: "#86b6ef", ink: "#1f2937" },
+  { max: 50, label: "21–50", fill: "#256abf", ink: "#ffffff" },
+  { max: Infinity, label: "trên 50", fill: "#0d366b", ink: "#ffffff" },
+];
+export const NO_LOG_CELL = { fill: "#e1e0d9", label: "chưa có nhật ký" };
+export const PARTIAL_LOG_CELL = { fill: "#f1f0eb", label: "nhật ký chưa đủ tuần" };
+
+export function activityBin(value) {
+  return ACTIVITY_BINS.find((b) => Number(value) <= b.max) ?? ACTIVITY_BINS[ACTIVITY_BINS.length - 1];
+}
+
+/**
+ * Trạng thái bài trong bảng SV × bài tập (đề xuất M2): màu luôn kèm ký hiệu trong ô (không dựa vào màu).
+ * Xanh dương / cam / đỏ đậm / xám – không dùng cặp đỏ – xanh lá.
+ */
+export const ASSIGNMENT_STATUS = {
+  submitted: { symbol: "✓", label: "Đúng hạn", fill: "#d6e6fa", ink: "#184f95" },
+  late: { symbol: "!", label: "Trễ hạn", fill: "#fbe0d4", ink: "#9a3a12" },
+  missing: { symbol: "✗", label: "Thiếu", fill: "#9B2C2C", ink: "#ffffff" },
+  not_due: { symbol: "–", label: "Chưa tới hạn", fill: "#f1f0eb", ink: "#52514e" },
+};
+
 export const ACTIONS = {
   MESSAGE: { label: "Tin nhắn Moodle" },
   EMAIL: { label: "Email" },
