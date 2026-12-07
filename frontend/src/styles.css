@@ -156,6 +156,53 @@ body {
   text-align: center;
 }
 
+/* Thanh ngang 3 màu (đề xuất B1) */
+.risk-stackbar {
+  display: flex;
+  width: 100%;
+  height: 34px;
+  border-radius: 6px;
+  overflow: hidden;
+  gap: 2px;
+}
+
+.risk-stackbar-seg {
+  min-width: 6px;
+  border: 0;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.risk-stackbar-seg:focus-visible { outline: 3px solid #1f2937; outline-offset: -3px; }
+
+.risk-stackbar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.risk-stackbar-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+
+.risk-stackbar-legend .legend-mobile { display: none; }
+
+@media (max-width: 767px) {
+  .risk-stackbar-seg span { display: none; }
+  .risk-stackbar-legend .legend-mobile { display: inline; }
+}
+
 .header-help {
   display: inline-flex;
   align-items: center;
