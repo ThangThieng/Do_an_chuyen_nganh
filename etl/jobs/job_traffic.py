@@ -6,12 +6,13 @@ Job traffic (SPEC 4.2: mỗi 5 phút):
   - Cập nhật watermark trong CÙNG transaction với dữ liệu nạp.
 
     python -m etl.jobs.job_traffic [--as-of ...]
+    python -m etl.jobs.job_traffic --from 2026-09-13     # tính lại riêng lưu lượng cả khoảng (sau khi sửa truy vấn)
 """
 from __future__ import annotations
 
 import argparse
 import sys
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 import pandas as pd
 from sqlalchemy import text
@@ -133,15 +134,31 @@ def mark_peak_hours(ctx: JobContext, from_date, to_date) -> int:
             "percentile": PEAK_PERCENTILE, "window_days": PEAK_WINDOW_DAYS}).rowcount
 
 
-def run(as_of: datetime | None = None) -> JobStats | None:
-    return run_job(JOB_NAME, compute, locks=[JOB_NAME], as_of=as_of)
+def recompute(ctx: JobContext, from_date: date) -> JobStats:
+    """Tính lại riêng lưu lượng + mẫu online từ from_date tới AS_OF, rồi đánh dấu lại giờ cao điểm (kế hoạch E1.04).
+    Không đụng bảng rủi ro / tiến độ; không đổi watermark."""
+    if from_date > ctx.as_of.date():
+        raise ValueError(f"--from {from_date} muộn hơn AS_OF {ctx.as_of.date()}")
+    stats = compute(ctx, from_hour=datetime.combine(from_date, time(0), TZ),
+                    to_hour=floor_hour(ctx.as_of) + HOUR, snapshot_sessions=True, advance_watermark=False)
+    stats.rows_loaded += mark_peak_hours(ctx, from_date, ctx.as_of.date())
+    return stats
+
+
+def run(as_of: datetime | None = None, from_date: date | None = None) -> JobStats | None:
+    if from_date is None:
+        return run_job(JOB_NAME, compute, locks=[JOB_NAME], as_of=as_of)
+    return run_job(JOB_NAME, lambda ctx: recompute(ctx, from_date), locks=[JOB_NAME], as_of=as_of)
 
 
 def main(argv: list[str] | None = None) -> int:
     configure_logging()
     parser = argparse.ArgumentParser(description="Cập nhật lưu lượng truy cập theo giờ và người dùng online")
     as_of_argument(parser)
-    return cli_exit_code(run(parser.parse_args(argv).as_of))
+    parser.add_argument("--from", dest="from_date", type=date.fromisoformat,
+                        help="tính lại toàn bộ lưu lượng từ ngày này (YYYY-MM-DD) tới AS_OF, không đổi watermark")
+    args = parser.parse_args(argv)
+    return cli_exit_code(run(args.as_of, args.from_date))
 
 
 if __name__ == "__main__":
