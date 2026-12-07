@@ -187,11 +187,11 @@ export function inactiveSince(rows, minWeeks = 2) {
 }
 
 /** Tài nguyên ít mở: items [{rate}] (% SV đã mở). */
-export function lowOpened(items, p = 50) {
+export function lowOpened(items, p = 50, unit = "tài nguyên") {
   const valid = (items ?? []).filter((i) => i.rate != null);
   if (!valid.length) return alt.noData("mức mở nội dung");
   const k = valid.filter((i) => i.rate < p).length;
-  return k ? `${fmtInt(k)} tài nguyên có dưới ${p}% SV mở.` : `Mọi tài nguyên đều có từ ${p}% SV mở.`;
+  return k ? `${fmtInt(k)}/${fmtInt(valid.length)} ${unit} có dưới ${p}% SV mở.` : `Mọi ${unit} đều có từ ${p}% SV mở.`;
 }
 
 /** Tỷ lệ nộp bài: series [{date, rate}] theo thời gian; so với điểm cách 14 ngày. */

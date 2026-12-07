@@ -93,7 +93,7 @@ describe("ma trận và danh sách", () => {
   it("24. hai bài cùng số thiếu", () => expect(matrixMissing([{ name: "Lab06", missing: 15, due_total: 60 },
     { name: "Lab07", missing: 15, due_total: 60 }, { name: "Lab01", missing: 2, due_total: 60 }]))
     .toBe("Bài Lab06 và Lab07 có nhiều em thiếu nhất (15/60 mỗi bài)."));
-  it("24b. tài nguyên ít mở", () => expect(lowOpened([{ rate: 20 }, { rate: 60 }, { rate: 49.9 }])).toBe("2 tài nguyên có dưới 50% SV mở."));
+  it("24b. tài nguyên ít mở", () => expect(lowOpened([{ rate: 20 }, { rate: 60 }, { rate: 49.9 }])).toBe("2/3 tài nguyên có dưới 50% SV mở."));
   it("24c. tỷ lệ nộp bài so 2 tuần trước", () => expect(submissionChange([{ date: "2026-10-29", rate: 68 },
     { date: "2026-11-05", rate: 69 }, { date: "2026-11-12", rate: 71.4 }])).toBe("Tỷ lệ nộp bài hiện 71,4%, tăng 3,4 điểm % so với 2 tuần trước."));
 });

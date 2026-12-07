@@ -1,5 +1,8 @@
-/** GV 2.2 – Tiến độ lớp: progress bar hoàn thành / nộp bài / chuyên cần · tiến độ theo chương · line SV hoạt động (SPEC 5.3). */
-import { Alert, Card, Col, Progress, Row, Segmented } from "antd";
+/**
+ * GV – Tiến độ lớp (đề xuất mục 3.8): câu hỏi chính "Lớp đang học tới đâu, phần nào bị bỏ lại?".
+ * R5 (kế hoạch E3.13): gộp thẻ "Tiến độ lớp" (các thanh tỷ lệ) vào hàng KPI; thẻ Chuyên cần chỉ hiện khi môn có dữ liệu.
+ */
+import { Alert, Col, Progress, Row, Segmented } from "antd";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import { Line } from "react-chartjs-2";
@@ -7,23 +10,11 @@ import { useParams } from "react-router-dom";
 import { errorText } from "../../api/client.js";
 import { useCourseProgress } from "../../api/hooks.js";
 import { axis, crosshair } from "../../charts/setup.js";
-import { ChartCard, KpiCard, Rate } from "../../components/common.jsx";
+import { KpiCard, PageQuestion, QuestionBlock } from "../../components/common.jsx";
+import DataScopeLine from "../../components/DataScopeLine.jsx";
 import { SERIES } from "../../theme/tokens.js";
+import { lowOpened, submissionChange } from "../../utils/conclusions.js";
 import { NO_DATA, fmtDate, fmtDecimal, fmtInt, fmtPercent } from "../../utils/format.js";
-
-function RateBar({ label, value, hint }) {
-  return (
-    <div style={{ marginBottom: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-        <span>{label}</span>
-        <b className="tabular"><Rate value={value} /></b>
-      </div>
-      {value == null
-        ? <div className="no-data" style={{ fontSize: 12 }}>{hint}</div>
-        : <Progress percent={Number(value)} showInfo={false} strokeColor={SERIES.blue} trailColor="#e8eef8" aria-label={`${label} ${fmtPercent(value)}`} />}
-    </div>
-  );
-}
 
 const periodLabel = (p, granularity) => (granularity === "week" ? `${dayjs(p.period_start).format("DD/MM")}` : dayjs(p.period_start).format("DD/MM"));
 
@@ -115,34 +106,44 @@ export default function TeacherProgress() {
     <Segmented size="small" value={granularity} onChange={setGranularity} options={[{ label: "Theo tuần", value: "week" }, { label: "Theo ngày", value: "day" }]} />
   );
 
-  return (
-    <Row gutter={[16, 16]}>
-      <Col xs={24} sm={8}><KpiCard label="SV đang học" loading={!s} value={fmtInt(s?.enrolled)} hint={s && `Số liệu ngày ${fmtDate(s.stat_date)}`} /></Col>
-      <Col xs={24} sm={8}><KpiCard label="SV hoạt động 7 ngày qua" loading={!s} value={fmtInt(s?.active_students_7d)} hint={s && `${fmtPercent(s.enrolled ? (100 * s.active_students_7d) / s.enrolled : null)} lớp`} /></Col>
-      <Col xs={24} sm={8}><KpiCard label="Bài tập, kiểm tra đã tới hạn" loading={!s} value={fmtInt(s?.total_assignments)} hint={s && `TB ${fmtDecimal(s.avg_access_per_student, 1)} lượt truy cập/SV`} /></Col>
+  const attendanceApplies = s?.attendance_rate != null;
+  const sectionItems = (d?.sections ?? []).map((sec) => ({ rate: accessSections ? sec.access_rate : sec.completion_rate }));
+  const submissionSeries = (d?.series ?? []).map((p) => ({ date: p.period_end ?? p.period_start, rate: p.assignment_submission_rate }));
 
-      <Col xs={24} lg={10}>
-        <Card title="Tiến độ lớp" loading={!s} style={{ height: "100%" }}>
-          {s && (
-            <>
-              {hasCompletion && <RateBar label="Hoàn thành hoạt động bắt buộc" value={s.avg_completion_rate} hint="Chưa có hoạt động theo dõi hoàn thành nào tới hạn" />}
-              <RateBar label="Nộp bài" value={s.submission_rate} hint="Chưa có bài tập nào tới hạn" />
-              <RateBar label={d?.attendance_from_gradebook ? "Chuyên cần (theo sổ điểm, giá trị hiện tại)" : "Chuyên cần"}
-                value={s.attendance_rate}
-                hint={d?.attendance_from_gradebook && s.attendance_days != null && s.attendance_rate == null
-                  ? `Môn mới điểm danh ${s.attendance_days} buổi – cần từ 3 buổi mới tính chuyên cần` : "Môn chưa có buổi điểm danh"} />
-            </>
-          )}
-        </Card>
+  return (
+    <>
+    <PageQuestion scope={<DataScopeLine />}>Lớp đang học tới đâu, phần nào bị bỏ lại?</PageQuestion>
+    <Row gutter={[16, 16]}>
+      <Col span={24}>
+        <QuestionBlock bare question="Lớp đang học thế nào?" loading={!s} testId="khoi-kpi">
+          <Row gutter={[16, 16]}>
+            <Col xs={24} sm={12} lg={attendanceApplies ? 6 : 8}>
+              <KpiCard label="SV đang học" value={fmtInt(s?.enrolled)} hint={s && `Số liệu ngày ${fmtDate(s.stat_date)}`} />
+            </Col>
+            <Col xs={24} sm={12} lg={attendanceApplies ? 6 : 8}>
+              <KpiCard label="SV hoạt động 7 ngày qua" value={fmtInt(s?.active_students_7d)}
+                hint={s && `${fmtInt(s.active_students_7d)}/${fmtInt(s.enrolled)} SV (${fmtPercent(s.enrolled ? (100 * s.active_students_7d) / s.enrolled : null)})`} />
+            </Col>
+            <Col xs={24} sm={12} lg={attendanceApplies ? 6 : 8}>
+              <KpiCard label="Nộp bài" value={s?.submission_rate == null ? "–" : fmtPercent(s.submission_rate)}
+                hint={s && (s.total_assignments ? `trên ${fmtInt(s.total_assignments)} bài tập, kiểm tra đã tới hạn` : "Chưa có bài đã tới hạn")} info="submission_rate" />
+            </Col>
+            {attendanceApplies && (
+              <Col xs={24} sm={12} lg={6}>
+                <KpiCard label={d?.attendance_from_gradebook ? "Chuyên cần (theo sổ điểm)" : "Chuyên cần"} value={fmtPercent(s.attendance_rate)}
+                  hint={s.attendance_days ? `Môn đã điểm danh ${fmtInt(s.attendance_days)} buổi` : undefined} info="attendance_rate" />
+              </Col>
+            )}
+          </Row>
+        </QuestionBlock>
       </Col>
-      <Col xs={24} lg={14}>
-        <Card title={accessSections ? "Mức tiếp cận nội dung theo chương / tuần" : "Tiến độ theo chương / tuần"} loading={!d} style={{ height: "100%" }}>
-          {d && accessSections && (
-            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
-              Tỷ lệ sinh viên đã mở ít nhất một nội dung của chương (theo nhật ký truy cập – chỉ có từ ngày đầu của nhật ký, nên với môn mở sớm hơn, các chương đầu có thể thấp hơn thực tế). Môn không theo dõi hoàn thành hoạt động.
-            </div>
-          )}
-          {d && (d.sections.length ? d.sections.map((sec) => {
+
+      <Col xs={24} xl={12}>
+        <QuestionBlock question="Nội dung nào sinh viên bỏ qua?" bare loading={!d}
+          conclusion={d ? lowOpened(sectionItems, 50, "chương") : null}
+          note={accessSections ? "Tỷ lệ sinh viên đã mở ít nhất một nội dung của chương, theo nhật ký truy cập (chỉ có từ ngày đầu của nhật ký, nên với môn mở sớm hơn, các chương đầu có thể thấp hơn thực tế)." : undefined}
+          empty={d && !d.sections.length ? "Chưa có nội dung nào để tính mức tiếp cận." : undefined}>
+          {d && d.sections.map((sec) => {
             const value = accessSections ? sec.access_rate : sec.completion_rate;
             const verb = accessSections ? "đã mở nội dung" : "hoàn thành";
             return (
@@ -153,25 +154,27 @@ export default function TeacherProgress() {
                 <span className="tabular" style={{ textAlign: "right" }}>{fmtPercent(value, 0)}</span>
               </div>
             );
-          }) : <span className="muted">Chưa có hoạt động theo dõi hoàn thành nào tới hạn</span>)}
-        </Card>
+          })}
+        </QuestionBlock>
       </Col>
 
       <Col xs={24} xl={12}>
-        <ChartCard title="Sinh viên hoạt động" subtitle={granularity === "week" ? "Số SV có truy cập trong mỗi tuần" : "Số SV có truy cập trong mỗi ngày"}
+        <QuestionBlock question="Bao nhiêu sinh viên hoạt động mỗi tuần?" subtitle={granularity === "week" ? "Số SV có truy cập trong mỗi tuần" : "Số SV có truy cập trong mỗi ngày"}
           extra={granularityControl} loading={progress.isLoading} error={progress.error} fetching={progress.isFetching}
           table={{ rowKey: "period", dataSource: d?.series ?? [], columns: tableColumns }}>
           {activeChart && <Line data={activeChart.data} options={activeChart.options} plugins={[crosshair]} role="img" aria-label="Sinh viên hoạt động theo thời gian" />}
-        </ChartCard>
+        </QuestionBlock>
       </Col>
-      <Col xs={24} xl={12}>
-        <ChartCard title="Tỷ lệ tiến độ theo thời gian"
-          subtitle={`Khoảng trống trên đường = chưa có dữ liệu để tính${d?.attendance_from_gradebook ? ". Chuyên cần lấy từ sổ điểm không có lịch sử nên không vẽ theo thời gian" : ""}`}
+      <Col span={24}>
+        <QuestionBlock question="Tỷ lệ nộp bài thay đổi thế nào?"
+          conclusion={d ? submissionChange(submissionSeries) : null}
+          note={`Khoảng trống trên đường = chưa có dữ liệu để tính${d?.attendance_from_gradebook ? ". Chuyên cần lấy từ sổ điểm không có lịch sử nên không vẽ theo thời gian" : ""}.`}
           extra={granularityControl} loading={progress.isLoading} error={progress.error} fetching={progress.isFetching}
           table={{ rowKey: "period", dataSource: d?.series ?? [], columns: tableColumns }}>
-          {ratesChart && <Line data={ratesChart.data} options={ratesChart.options} plugins={[crosshair]} role="img" aria-label="Tỷ lệ tiến độ theo thời gian" />}
-        </ChartCard>
+          {ratesChart && <Line data={ratesChart.data} options={ratesChart.options} plugins={[crosshair]} role="img" aria-label="Tỷ lệ nộp bài theo thời gian" />}
+        </QuestionBlock>
       </Col>
     </Row>
+    </>
   );
 }
