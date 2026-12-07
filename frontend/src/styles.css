@@ -156,6 +156,22 @@ body {
   text-align: center;
 }
 
+/* Ma trận SV × tuần / SV × bài (đề xuất M1, M2) */
+.matrix-scroll { overflow-x: auto; max-width: 100%; }
+.matrix { border-collapse: separate; border-spacing: 2px; font-size: 12px; }
+.matrix th, .matrix td { padding: 4px 6px; text-align: center; white-space: nowrap; }
+.matrix td { min-width: 34px; border-radius: 3px; font-variant-numeric: tabular-nums; }
+.matrix thead th { font-weight: 600; color: var(--muted); }
+.matrix .matrix-name { position: sticky; left: 0; z-index: 1; background: #fff; text-align: left; max-width: 220px; }
+.matrix tbody tr { cursor: pointer; }
+.matrix tbody tr:hover .matrix-name, .matrix tr.is-selected .matrix-name { background: #eef5fd; }
+.matrix tr.is-selected td { outline: 2px solid #1f2937; outline-offset: -2px; }
+.matrix tfoot td, .matrix tfoot th { font-weight: 600; color: var(--muted); }
+.matrix-name-btn { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; text-align: left; }
+.matrix-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.matrix-list button { width: 100%; text-align: left; border: 1px solid #e1e0d9; border-radius: 6px; background: #fff; padding: 8px; font: inherit; }
+.matrix-list li[aria-current="true"] button { border-color: #1f2937; }
+
 /* Thanh ngang 3 màu (đề xuất B1) */
 .risk-stackbar {
   display: flex;
