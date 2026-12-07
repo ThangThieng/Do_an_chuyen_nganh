@@ -130,6 +130,9 @@ def students(conn: Connection, course_id: int, teacher_id: int | None, snapshot_
     if sort == "risk":   # mặc định (SPEC 2.4): ĐỎ -> VÀNG -> XANH, trong cùng mức điểm cao trước
         ordering = (f"{LEVEL_RANK} ASC, risk_score DESC" if order == "desc" else f"{LEVEL_RANK} DESC, risk_score ASC")
         ordering += f", {TIE_BREAKER}"
+    elif sort == "visible":   # đề xuất 2.2 / H7: chỉ theo cột hiển thị – mức -> số lý do -> số ngày chưa vào môn
+        ordering = (f"{LEVEL_RANK} ASC, jsonb_array_length(risk_reasons) DESC, "
+                    f"{STUDENT_SORTS['days_since_last_access']} DESC, {TIE_BREAKER}")
     else:
         ordering = order_by(sort, order, STUDENT_SORTS, TIE_BREAKER)
 

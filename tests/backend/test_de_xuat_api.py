@@ -29,3 +29,14 @@ def test_risk_summary_criteria_counts(client, admin_headers, courses):
         counts[crit["applicable"]] = counts.get(crit["applicable"], 0) + 1
     if len(courses) == 38:
         assert counts == {3: 8, 2: 27, 1: 3}
+
+
+def test_students_sort_visible(client, admin_headers, courses):
+    """E3.05: sort=visible xếp theo mức -> số lý do (nhiều trước) -> số ngày chưa vào môn (lâu trước, chưa có = lâu nhất)."""
+    rank = {"RED": 0, "YELLOW": 1, "GREEN": 2}
+    big = max(courses, key=lambda c: c["enrolled"])
+    items = client.get(f"{API}/admin/courses/{big['course_id']}/risk-students",
+                       params={"sort": "visible", "page_size": 200}, headers=admin_headers).json()["items"]
+    keys = [(rank[i["risk_level"]], -len(i["risk_reasons"]),
+             -(i["days_since_last_access"] if i["days_since_last_access"] is not None else 10**9)) for i in items]
+    assert keys == sorted(keys)

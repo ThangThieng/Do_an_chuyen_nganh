@@ -33,7 +33,7 @@ from backend.app.services.formatting import RISK_LABELS
 
 router = APIRouter(prefix="/teacher", tags=["Giảng viên"])
 
-StudentSort = Literal["risk", "risk_score", "student_code", "student_name", "absence_rate", "missing_assignments",
+StudentSort = Literal["risk", "visible", "risk_score", "student_code", "student_name", "absence_rate", "missing_assignments",
                       "days_since_last_access", "last_access_time"]
 
 
