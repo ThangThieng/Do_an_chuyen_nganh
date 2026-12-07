@@ -1,16 +1,33 @@
 import { expect } from "@playwright/test";
 import { createHmac } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
 
 export const PASSWORD = process.env.LMS_DEMO_PASSWORD ?? "";
 export const ADMIN = process.env.E2E_ADMIN ?? "admin";
-export const TEACHER = process.env.E2E_TEACHER ?? "gv.tranminhhung";
+// Dữ liệu thật (Khoa CNTT): giảng viên môn 13734; khoa 2 (kế hoạch E3.16)
+export const TEACHER = process.env.E2E_TEACHER ?? "khanhtnn";
+export const FACULTY = Number(process.env.E2E_FACULTY ?? 2);
+export const COURSE = Number(process.env.E2E_COURSE ?? 13734);
+// Phiên đăng nhập ký sẵn (python -m tools.phien_dang_nhap admin khanhtnn) – dùng khi không có mật khẩu demo
+const SESSION_DIR = path.resolve(process.cwd(), "..", "var", "phien");
+const sessionFile = (u) => path.join(SESSION_DIR, `${u}.json`);
+export const hasSession = (u) => existsSync(sessionFile(u));
 export const SESSION_KEY = "lms.analytics.session";
 
 export function requirePassword(test) {
-  test.skip(!PASSWORD, "Cần biến LMS_DEMO_PASSWORD");
+  test.skip(!PASSWORD && !(hasSession(ADMIN) && hasSession(TEACHER)),
+    "Cần biến LMS_DEMO_PASSWORD hoặc phiên ký sẵn trong var/phien");
 }
 
 export async function login(page, username) {
+  if (!PASSWORD && hasSession(username)) {
+    const value = readFileSync(sessionFile(username), "utf-8");
+    await page.addInitScript((v) => localStorage.setItem("lms.analytics.session", v), value);
+    await page.goto("/");
+    await expect(page).not.toHaveURL(/\/login/);
+    return;
+  }
   await page.goto("/login");
   await page.getByLabel("Tên đăng nhập").fill(username);
   await page.getByLabel("Mật khẩu").fill(PASSWORD);

@@ -1,16 +1,17 @@
 /** Responsive (SPEC 6.3): 1920, 1366, 768, 390 px – biểu đồ co giãn trong khung, trang không cuộn ngang, bảng cuộn trong khung. */
 import { expect, test } from "@playwright/test";
-import { ADMIN, TEACHER, horizontalOverflow, login, requirePassword, waitForCharts } from "./helpers.js";
+import { ADMIN, COURSE, FACULTY, TEACHER, horizontalOverflow, login, requirePassword, waitForCharts } from "./helpers.js";
 
 const WIDTHS = [1920, 1366, 768, 390];
 // path: đi thẳng URL · nav: nhấn liên kết menu (trang theo môn đang chọn của giảng viên)
 const PAGES = [
   { name: "admin-tong-quan", user: ADMIN, path: "/admin", charts: 5, ready: "Tổng môn học" },
-  { name: "admin-khoa", user: ADMIN, path: "/admin/faculties/1", charts: 4, ready: "So sánh các môn trong khoa" },
-  { name: "admin-mon-hoc", user: ADMIN, path: "/admin/courses/2", charts: 2, ready: "Bảng cảnh báo" },
-  { name: "gv-canh-bao", user: TEACHER, path: "/teacher", charts: 2, ready: "Bảng cảnh báo sinh viên" },
-  { name: "gv-tien-do", user: TEACHER, nav: "Tiến độ lớp", charts: 2, ready: "Tiến độ theo chương / tuần" },
-  { name: "gv-thiet-lap-canh-bao", user: TEACHER, nav: "Thiết lập cảnh báo", charts: 0, ready: "Tác động nếu áp dụng" },
+  { name: "admin-khoa", user: ADMIN, path: `/admin/faculties/${FACULTY}`, charts: 4, ready: "Bảng môn học của khoa" },
+  { name: "admin-mon-hoc", user: ADMIN, path: `/admin/courses/${COURSE}`, charts: 2, ready: "Bảng cảnh báo" },
+  { name: "admin-luu-luong", user: ADMIN, path: "/admin/traffic", charts: 2, ready: "Đông nhất và vắng nhất vào lúc nào?" },
+  { name: "gv-canh-bao", user: TEACHER, path: `/teacher/courses/${COURSE}/risk`, charts: 2, ready: "Bảng cảnh báo sinh viên" },
+  { name: "gv-tien-do", user: TEACHER, path: `/teacher/courses/${COURSE}/progress`, charts: 2, ready: "Nội dung nào sinh viên bỏ qua?" },
+  { name: "gv-thiet-lap-canh-bao", user: TEACHER, path: `/teacher/courses/${COURSE}/rules`, charts: 0, ready: "Nếu lưu luật này, bao nhiêu em đổi mức?" },
   { name: "gv-can-thiep", user: TEACHER, nav: "Can thiệp", charts: 0, ready: "Cần liên hệ" },
 ];
 
