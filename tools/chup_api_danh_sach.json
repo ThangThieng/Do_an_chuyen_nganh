@@ -1,0 +1,33 @@
+{
+  "_ghi_chu": "Endpoint dùng ở mục 3 của đề xuất (E2.05). 'vai' = admin | teacher. Chỉ GET. Môn 13734, SV 38001, khoa 2.",
+  "endpoints": [
+    {"ten": "admin_kpis", "vai": "admin", "url": "/admin/overview/kpis"},
+    {"ten": "admin_compare_faculties", "vai": "admin", "url": "/admin/compare/faculties"},
+    {"ten": "admin_by_faculty", "vai": "admin", "url": "/admin/enrollment/by-faculty"},
+    {"ten": "admin_faculty_courses", "vai": "admin", "url": "/admin/enrollment/faculties/2/courses"},
+    {"ten": "admin_risk_trend", "vai": "admin", "url": "/admin/risk-trend"},
+    {"ten": "admin_risk_trend_course", "vai": "admin", "url": "/admin/risk-trend?course_id=13734"},
+    {"ten": "admin_traffic_hourly", "vai": "admin", "url": "/admin/traffic/hourly"},
+    {"ten": "admin_traffic_realtime", "vai": "admin", "url": "/admin/traffic/realtime"},
+    {"ten": "admin_traffic_heatmap", "vai": "admin", "url": "/admin/traffic/heatmap?weeks=4"},
+    {"ten": "admin_course_risk_summary", "vai": "admin", "url": "/admin/courses/13734/risk-summary"},
+    {"ten": "admin_course_risk_students", "vai": "admin", "url": "/admin/courses/13734/risk-students?page_size=200"},
+    {"ten": "admin_course_students", "vai": "admin", "url": "/admin/enrollment/courses/13734/students?page_size=200"},
+    {"ten": "admin_student_detail", "vai": "admin", "url": "/admin/courses/13734/students/38001"},
+    {"ten": "admin_student_compare", "vai": "admin", "url": "/admin/courses/13734/students/38001/compare"},
+    {"ten": "admin_catalog", "vai": "admin", "url": "/admin/catalog/courses"},
+    {"ten": "admin_report_enrollment", "vai": "admin", "url": "/admin/reports/preview?report_type=enrollment&page_size=200"},
+    {"ten": "admin_report_risk", "vai": "admin", "url": "/admin/reports/preview?report_type=risk&page_size=200"},
+    {"ten": "admin_report_traffic", "vai": "admin", "url": "/admin/reports/preview?report_type=traffic&page_size=200"},
+    {"ten": "teacher_courses", "vai": "teacher", "url": "/teacher/courses"},
+    {"ten": "teacher_risk_summary", "vai": "teacher", "url": "/teacher/courses/13734/risk-summary"},
+    {"ten": "teacher_risk_trend", "vai": "teacher", "url": "/teacher/courses/13734/risk-trend"},
+    {"ten": "teacher_students", "vai": "teacher", "url": "/teacher/courses/13734/students?page_size=200"},
+    {"ten": "teacher_student_detail", "vai": "teacher", "url": "/teacher/courses/13734/students/38001"},
+    {"ten": "teacher_student_compare", "vai": "teacher", "url": "/teacher/courses/13734/students/38001/compare"},
+    {"ten": "teacher_progress", "vai": "teacher", "url": "/teacher/courses/13734/progress"},
+    {"ten": "meta_freshness", "vai": "admin", "url": "/meta/freshness"},
+    {"ten": "meta_risk_rule", "vai": "teacher", "url": "/meta/risk-rule?course_id=13734"},
+    {"ten": "meta_metrics", "vai": "admin", "url": "/meta/metrics"}
+  ]
+}
