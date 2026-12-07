@@ -38,11 +38,13 @@ def week1_start(conn: Connection, academic_year: str, semester: int) -> date | N
 
 # Tiêu chí C2 nhìn lại 7 ngày nhật ký: trong tuần đầu tiên có nhật ký, gần như mọi SV đều "chưa từng truy cập"
 # -> mức Nguy cơ cao bị thổi phồng. Các ngày đó không vẽ lên đồ thị xu hướng (vẫn có trong bảng cảnh báo).
-LOG_WARMUP_DAYS = 7
+# H4 (đề xuất 4.1, kế hoạch E4.04): tiêu chí "không vào môn" xét 14 ngày, nên chỉ vẽ từ khi đủ 14 ngày nhật ký
+# (dữ liệu thật: 13/09 + 14 = 27/09); trước đó tỷ lệ "chưa từng vào" bị thổi phồng (12,3% ngày 26/09 so với 4,3% ngày 12/11).
+LOG_WARMUP_DAYS = 14
 
 
 def log_warmup_end(conn: Connection) -> date | None:
-    """Ngày đầu tiên đủ 7 ngày nhật ký (ngày có nhật ký sớm nhất + 7). Không có nhật ký -> None."""
+    """Ngày đầu tiên đủ LOG_WARMUP_DAYS ngày nhật ký (ngày có nhật ký sớm nhất + 14). Không có nhật ký -> None."""
     first = fetch_value(conn, """SELECT MIN(stat_hour)::date FROM analytics.fact_server_traffic_hourly
                                  WHERE total_requests > 0""")
     return first + timedelta(days=LOG_WARMUP_DAYS) if first is not None else None

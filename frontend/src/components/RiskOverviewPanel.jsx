@@ -31,10 +31,11 @@ export default function RiskOverviewPanel({ title, summary, loading, trend, cour
         </Card>
       </Col>
       <Col xs={24} xl={15}>
-        <ChartCard title="Xu hướng mức rủi ro theo thời gian" info={{ keys: ["risk_trend", "risk_level"], courseId, note: ruleNote }}
+        <ChartCard question title={`Tỷ lệ Nguy cơ cao${title && title !== "toàn trường" ? ` – ${title}` : ""} thay đổi thế nào qua các tuần?`}
+          note="Số bài đã tới hạn tăng dần theo học kỳ, nên tỷ lệ Nguy cơ cao có thể tăng mà sinh viên không sa sút." info={{ keys: ["risk_trend", "risk_level"], courseId, note: ruleNote }}
           extra={<Segmented size="small" value={granularity} onChange={setGranularity}
             options={[{ label: "Theo tuần", value: "week" }, { label: "Theo ngày", value: "day" }]} />}
-          subtitle={query.data?.hidden_before ? `Bắt đầu từ ${fmtDate(query.data.hidden_before)}: tuần đầu tiên có nhật ký chưa đủ dữ liệu để đánh giá mức tương tác` : undefined}
+          subtitle={query.data?.hidden_before ? `Bắt đầu từ ${fmtDate(query.data.hidden_before)}: trước ngày này chưa đủ 14 ngày nhật ký để đánh giá tiêu chí không vào môn` : undefined}
           loading={query.isLoading} error={query.error} fetching={query.isFetching} height={250}
           table={{ rowKey: "period", dataSource: query.data?.series ?? [], columns: trendTableColumns }}>
           {query.data && <RiskTrendChart series={query.data.series} ruleChanges={query.data.rule_changes}

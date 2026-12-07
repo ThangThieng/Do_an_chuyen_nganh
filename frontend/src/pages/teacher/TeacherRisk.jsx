@@ -80,10 +80,11 @@ export default function TeacherRisk() {
               );
             })}
             <Col span={24}>
-              <ChartCard title="Diễn biến mức rủi ro theo tuần" info={{ keys: ["risk_trend", "risk_level"], courseId }}
+              <ChartCard question title="Tỷ lệ Nguy cơ cao của lớp thay đổi thế nào qua các tuần?"
+                note="Số bài đã tới hạn tăng dần theo học kỳ, nên tỷ lệ Nguy cơ cao có thể tăng mà sinh viên không sa sút." info={{ keys: ["risk_trend", "risk_level"], courseId }}
                 extra={<Segmented size="small" value={granularity} onChange={setGranularity}
                   options={[{ label: "Theo tuần", value: "week" }, { label: "Theo ngày", value: "day" }]} />}
-                subtitle={trend.data?.hidden_before ? `Bắt đầu từ ${fmtDate(trend.data.hidden_before)}: tuần đầu tiên có nhật ký chưa đủ dữ liệu để đánh giá mức tương tác` : undefined}
+                subtitle={trend.data?.hidden_before ? `Bắt đầu từ ${fmtDate(trend.data.hidden_before)}: trước ngày này chưa đủ 14 ngày nhật ký để đánh giá tiêu chí không vào môn` : undefined}
                 loading={trend.isLoading} error={trend.error} fetching={trend.isFetching} height={240}
                 table={{ rowKey: "period", dataSource: trend.data?.series ?? [], columns: trendTableColumns }}>
                 {trend.data && <RiskTrendChart series={trend.data.series} ruleChanges={trend.data.rule_changes}

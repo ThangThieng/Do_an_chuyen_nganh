@@ -40,3 +40,13 @@ def test_students_sort_visible(client, admin_headers, courses):
     keys = [(rank[i["risk_level"]], -len(i["risk_reasons"]),
              -(i["days_since_last_access"] if i["days_since_last_access"] is not None else 10**9)) for i in items]
     assert keys == sorted(keys)
+
+
+def test_risk_trend_hidden_before_14d(client, admin_headers, db):
+    """E4.04 / H4: đồ thị xu hướng bắt đầu khi đủ 14 ngày nhật ký (ngày đầu của nhật ký + 14)."""
+    from datetime import timedelta
+    first = db.execute("""SELECT MIN(stat_hour)::date FROM analytics.fact_server_traffic_hourly
+                          WHERE total_requests > 0""").fetchone()[0]
+    body = client.get(f"{API}/admin/risk-trend", headers=admin_headers).json()
+    assert date.fromisoformat(str(body["hidden_before"])) == first + timedelta(days=14)
+    assert all(date.fromisoformat(str(p["period_end"])) >= first + timedelta(days=14) for p in body["series"])
