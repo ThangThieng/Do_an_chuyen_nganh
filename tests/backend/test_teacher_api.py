@@ -118,7 +118,7 @@ def test_create_intervention(client, teacher_headers, other_teacher_headers, cou
 
 def test_progress_daily_and_weekly(client, teacher_headers, course, db, snapshot):
     daily = client.get(base(course) + "/progress", headers=teacher_headers).json()
-    hidden = daily["hidden_before"] or "1900-01-01"          # bỏ các ngày chưa đủ 7 ngày nhật ký
+    hidden = daily["hidden_before"] or "1900-01-01"          # bỏ các ngày chưa đủ 14 ngày nhật ký (H4)
     days = db.execute("SELECT COUNT(*) FROM analytics.fact_course_progress_daily WHERE course_id = %s AND stat_date >= %s",
                       (course["course_id"], hidden)).fetchone()[0]
     assert len(daily["series"]) == days and all(p["period_end"] >= hidden for p in daily["series"])
