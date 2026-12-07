@@ -110,7 +110,7 @@ const TEACHER_GUIDE = [
         <li>Mặc định mọi môn dùng luật chung của trường. Môn có đặc thù (thực hành, đồ án…) có thể chọn một mẫu có sẵn rồi chỉnh
           các ngưỡng, ví dụ cho phép vắng nhiều hơn hay coi việc bỏ 2 bài liên tiếp là nguy cơ cao.</li>
         <li>Trước khi lưu, khối <b>Nếu lưu luật này, bao nhiêu em đổi mức?</b> cho biết bao nhiêu sinh viên sẽ đổi màu.</li>
-        <li><b>Lưu và áp dụng</b> có hiệu lực ngay với số liệu hôm nay; số liệu các ngày trước giữ nguyên. <b>Khôi phục mặc
+        <li><b>Lưu và áp dụng</b> có hiệu lực ngay với số liệu của ngày mới nhất; số liệu các ngày trước giữ nguyên. <b>Khôi phục mặc
           định</b> quay về luật chung của trường.</li>
       </ol>
     ),

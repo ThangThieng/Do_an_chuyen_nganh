@@ -16,7 +16,8 @@ import MetricInfo from "../../components/MetricInfo.jsx";
 import { RISK, RISK_LEVELS, SERIES } from "../../theme/tokens.js";
 import { fmtDateTime, fmtInt } from "../../utils/format.js";
 import { PageQuestion } from "../../components/common.jsx";
-import DataScopeLine from "../../components/DataScopeLine.jsx";
+import DataScopeLine, { useDataScope } from "../../components/DataScopeLine.jsx";
+import { dayLabel } from "../../utils/conclusions.js";
 
 const PCT_KEYS = ["absence_yellow", "absence_red", "missing_yellow", "missing_red", "low_access_ratio"];
 const EXTRA_LABEL = {
@@ -91,6 +92,8 @@ function Stack({ counts, total }) {
 }
 
 export default function TeacherRules() {
+  const scope = useDataScope();
+  const today = dayLabel(scope?.asOf, scope?.frozen);   // H2: "ngày 12/11 (tính đến 15:00)" khi đồng hồ cố định
   const { courseId } = useParams();
   const { message } = App.useApp();
   const rules = useCourseRules(courseId);
@@ -135,7 +138,7 @@ export default function TeacherRules() {
   async function onSave() {
     try {
       const res = await save.mutateAsync({ preset, params, note: note || undefined });
-      message.success(`Đã lưu luật ${res.active.label} và áp dụng cho ${fmtInt(res.applied.total)} sinh viên hôm nay`);
+      message.success(`Đã lưu luật ${res.active.label} và áp dụng cho ${fmtInt(res.applied.total)} sinh viên (số liệu ${today})`);
       setNote("");
     } catch (err) {
       message.error(await errorMessage(err));
@@ -287,7 +290,7 @@ export default function TeacherRules() {
                   )}
                 </Space>
                 <div className="muted small" style={{ marginTop: 8 }}>
-                  Áp dụng ngay cho số liệu hôm nay; các ngày trước giữ luật cũ (đồ thị xu hướng có vạch đánh dấu ngày đổi luật).
+                  Áp dụng ngay cho số liệu {today}; các ngày trước giữ luật cũ (đồ thị xu hướng có vạch đánh dấu ngày đổi luật).
                 </div>
               </>
             )}

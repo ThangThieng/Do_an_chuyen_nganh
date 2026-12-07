@@ -42,7 +42,7 @@ export function fmtHour(value) {
 
 export function fmtDaysSince(days) {
   if (days == null) return "Chưa có hoạt động";
-  if (days === 0) return "Hôm nay";
+  if (days === 0) return "Trong ngày";   // H2: tính theo ngày của số liệu, không phải "hôm nay" của người xem
   return `${fmtInt(days)} ngày trước`;
 }
 

@@ -55,7 +55,7 @@ export default function AdminTraffic() {
   const cmp = useMemo(() => compareTotals(items, prevUsable ? prev.data?.items : null), [items, prev.data, prevUsable]);
 
   const presets = asOf ? [
-    { label: "Hôm nay", value: [asOf.startOf("day"), asOf.startOf("day")] },
+    { label: scope?.frozen ? `Ngày ${asOf.format("DD/MM")} (đến ${asOf.format("HH:mm")})` : "Hôm nay", value: [asOf.startOf("day"), asOf.startOf("day")] },
     { label: "7 ngày gần nhất", value: [asOf.subtract(6, "day").startOf("day"), asOf.startOf("day")] },
     { label: "30 ngày gần nhất", value: [asOf.subtract(29, "day").startOf("day"), asOf.startOf("day")] },
     { label: "90 ngày gần nhất", value: [asOf.subtract(89, "day").startOf("day"), asOf.startOf("day")] },
