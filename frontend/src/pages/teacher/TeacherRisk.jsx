@@ -99,11 +99,6 @@ export default function TeacherRisk() {
                 <RiskDoughnut summary={sum} selectedLevels={table.levels} onToggleLevel={toggleLevel}
                   criterion={table.criterion} onCriterion={(c) => update({ criterion: c, page: { ...table.page, current: 1 } })}
                   rule={rule} />
-                <div className="muted" style={{ fontSize: 12, marginTop: 12, borderTop: "1px solid #f0f0f0", paddingTop: 8 }}>
-                  Snapshot {fmtDate(sum.snapshot_date)} · {fmtInt(sum.total)} sinh viên · luật cảnh báo:{" "}
-                  {rule?.scope === "COURSE" ? `riêng của môn (${rule.label})` : "mặc định của trường"}
-                  {sum.attendance_no_data === sum.total && sum.total > 0 && " · môn chưa có buổi điểm danh (tiêu chí vắng học chưa áp dụng)"}
-                </div>
               </>
             )}
           </Card>

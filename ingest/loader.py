@@ -193,6 +193,24 @@ def transform(conn: psycopg.Connection, staged: dict[str, StageResult]) -> dict[
     return loaded
 
 
+# Bảng ghi nhật ký của vùng đệm – nhỏ, giữ lại để biết đợt nào đã nạp file nào (sha256, số dòng, dòng bị loại)
+STAGING_BOOKKEEPING = {"ingest_batch", "reject", "scope_course"}
+
+
+def drop_staging(conn: psycopg.Connection) -> list[str]:
+    """
+    Xóa các bảng đệm stg.<bảng> sau khi đã chuyển xong sang mdl_* (chúng chứa nguyên CSV của cả trường, ~0,9 GB với
+    đợt 11/2026). Giữ các bảng nhật ký nạp. Lần nạp sau sẽ đọc lại CSV (không dùng lại được bảng đệm).
+    """
+    tables = [r[0] for r in conn.execute(
+        "SELECT tablename FROM pg_tables WHERE schemaname = 'stg' ORDER BY tablename").fetchall()]
+    dropped = [t for t in tables if t not in STAGING_BOOKKEEPING]
+    with conn.transaction():
+        for t in dropped:
+            conn.execute(sql.SQL("DROP TABLE {}").format(sql.Identifier("stg", t)))
+    return dropped
+
+
 def _insert_derived_categories(conn: psycopg.Connection) -> int:
     """Bổ sung danh mục cha không có trong file (Khoa và chuyên ngành) nếu chưa có."""
     added = 0

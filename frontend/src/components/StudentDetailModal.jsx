@@ -10,7 +10,7 @@ import { useAdminStudentCompare, useAdminStudentDetail, useCreateIntervention, u
   useStudentDetail } from "../api/hooks.js";
 import { StudentCompareChart, WeeklyActivityChart } from "../charts/StudentCharts.jsx";
 import { ACTIONS, RISK } from "../theme/tokens.js";
-import { absenceCountText, fmtDate, fmtDateTime, fmtDaysSince, fmtShortDate, isGradebookAttendance, riskTransitions } from "../utils/format.js";
+import { fewAttendanceDays, absenceCountText, fmtDate, fmtDateTime, fmtDaysSince, fmtShortDate, isGradebookAttendance, riskTransitions } from "../utils/format.js";
 import MessageComposer from "./MessageComposer.jsx";
 import MetricInfo from "./MetricInfo.jsx";
 import ScoreBreakdown from "./ScoreBreakdown.jsx";
@@ -106,11 +106,12 @@ export default function StudentDetailModal({ courseId, userId, onClose, readOnly
             message={s.risk_reasons.length ? <>Lý do: {s.risk_reasons.join("; ")}</> : "Không có dấu hiệu bất thường"}
             description={(
               <Space wrap size={[16, 4]} className="muted" style={{ fontSize: 12 }}>
-                <span>Vắng: <Rate value={s.absence_rate} /> ({absenceCountText(s, " buổi")})</span>
-                <span>Bài tập: đã nộp {s.submitted_assignments}/{s.total_assignments} (trễ {s.late_submissions})</span>
+                <span>Vắng: {s.total_sessions ? <><Rate value={s.absence_rate} /> ({absenceCountText(s, " buổi")})</>
+                  : fewAttendanceDays(s) ? `chưa tính (môn mới điểm danh ${s.attendance_days} buổi)` : "môn chưa có dữ liệu điểm danh"}</span>
+                <span>Bài đã nộp: {s.submitted_assignments}/{s.total_assignments} bài đến hạn{s.late_submissions ? ` (${s.late_submissions} bài nộp trễ)` : ""}</span>
                 <span title="Lần muộn nhất trong nhật ký, nộp bài hoặc làm bài kiểm tra">Hoạt động cuối: {fmtDaysSince(s.days_since_last_access)}</span>
                 {s.completion_rate != null && <span>Hoàn thành hoạt động: <Rate value={s.completion_rate} /></span>}
-                <span>Snapshot {fmtDate(s.snapshot_date)}</span>
+                <span>Số liệu ngày {fmtDate(s.snapshot_date)}</span>
               </Space>
             )}
           />

@@ -10,6 +10,8 @@ Tùy chọn:
     --stage-only   chỉ đọc CSV vào vùng đệm stg (không đụng bảng mdl_*)
     --force        đọc lại CSV kể cả khi file không đổi so với lần nạp trước
     --dry-run      in các câu INSERT sẽ chạy, không ghi bảng mdl_*
+    --keep-staging giữ lại các bảng đệm stg.* sau khi nạp (mặc định xóa để tiết kiệm ~0,9 GB; giữ thì lần nạp
+                   sau dùng lại được bảng đệm của file không đổi)
 """
 from __future__ import annotations
 
@@ -48,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stage-only", action="store_true")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--keep-staging", action="store_true", help="không xóa bảng đệm stg.* sau khi nạp")
     args = parser.parse_args(argv)
     if not args.data_dir:
         parser.error("cần --data-dir hoặc biến môi trường REAL_DATA_DIR")
@@ -99,6 +102,9 @@ def main(argv: list[str] | None = None) -> int:
         print("\nKhoảng thời gian dữ liệu:")
         for table, column, low, high in loader.epoch_ranges(conn):
             print(f"  {table}.{column}: {_local(low)} – {_local(high)}")
+        if not args.keep_staging:
+            dropped = loader.drop_staging(conn)
+            log.info("Đã xóa %d bảng đệm stg.* (dùng --keep-staging để giữ)", len(dropped))
     log.info("Hoàn tất sau %.0fs", time.perf_counter() - started)
     return 0
 

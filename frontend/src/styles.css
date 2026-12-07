@@ -461,3 +461,11 @@ body {
 }
 .table-scroll { overflow-x: auto; }
 .table-scroll .ant-table { min-width: max-content; }
+
+/* Ngăn "Nguồn & cách tính": giải thích bằng lời thường */
+.drawer-scroll.explain { font-size: 14px; line-height: 1.6; }
+.explain-h { margin: 14px 0 6px; font-size: 14px; font-weight: 600; }
+.explain-sub { margin: 10px 0 4px; font-weight: 600; color: #374151; }
+.explain-formula {
+  background: #f6f8fa; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 12px; font-weight: 500;
+}

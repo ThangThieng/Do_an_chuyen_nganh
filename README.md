@@ -270,7 +270,7 @@ Cửa sổ 4 (tùy chọn), ETL chạy theo lịch, gồm cả nhắc tự độ
 | Lệnh tắt | Lệnh đầy đủ tương đương | Tác dụng |
 |---|---|---|
 | `lms.ps1 setup` | `pip install -r requirements.txt` + `npm install` + `python -m database.migrate up` | Cài thư viện, tạo bảng |
-| `lms.ps1 ingest` | `python -m ingest.run --data-dir <thư mục CSV> --batch 2026-11` | Nạp CSV Moodle thật (`$env:REAL_DATA_DIR`) |
+| `lms.ps1 ingest` | `python -m ingest.run --data-dir <thư mục CSV> --batch 2026-11` | Nạp CSV Moodle thật (`$env:REAL_DATA_DIR`). Nạp xong tự xóa vùng đệm `stg.*` (~0,9 GB); thêm `--keep-staging` để giữ |
 | `lms.ps1 etl-backfill` | `python -m etl.jobs.backfill --from 2026-09-13` | Tính lịch sử 3 bảng fact |
 | `lms.ps1 users` | `python -m backend.app.cli sync-users` | Tạo/cập nhật tài khoản từ Moodle |
 | `lms.ps1 api` | `python -m uvicorn backend.app.main:app --port 8000` | Chạy Backend |
@@ -711,7 +711,7 @@ Sau khi `git clone`, hệ thống **chưa chạy được ngay**. Những thứ 
 | **`docker/.env`** | vài KB | Như trên | `Copy-Item docker/.env.example docker/.env` |
 | **Thư mục CSV Moodle thật** | ~1,4 GB | Chứa thông tin sinh viên thật; chỉ thầy cô cung cấp | Xin thầy cô, đặt ngoài thư mục đồ án |
 | **`frontend/node_modules`** | **160 MB** | Thư viện tải về, `package-lock.json` đã ghi đủ phiên bản | `cd frontend; npm install` |
-| **CSDL `moodle_src_real`** | **1,2 GB** | Nằm trong PostgreSQL, không nằm trong thư mục dự án | `lms.ps1 setup` + `lms.ps1 ingest` |
+| **CSDL `moodle_src_real`** | **0,3 GB** | Nằm trong PostgreSQL, không nằm trong thư mục dự án | `lms.ps1 setup` + `lms.ps1 ingest` |
 | **CSDL `lms_analytics_real`** | **0,2 GB** | Như trên | `lms.ps1 setup` + `lms.ps1 etl-backfill` |
 | **`frontend/dist`** | 1,5 MB | Bản build, sinh ra từ mã nguồn | `npm run build` |
 | **`backups/`, `var/`, `logs/`** | tùy | Bản sao lưu, email đã soạn (chứa dữ liệu sinh viên), log sinh ra khi chạy | Tự sinh khi dùng |
@@ -886,9 +886,9 @@ trang Hệ thống > Nhật ký ETL).
 |---|---|---|
 | Vai trò | **Nguồn**, bản sao dữ liệu Moodle thật (Khoa CNTT) | **Đích**, kho phân tích |
 | Schema | `public` | `analytics` |
-| Số bảng | 38 (`mdl_*`) + vùng đệm `stg` | 14 |
-| Dung lượng | 1,2 GB | 0,2 GB |
-| Ai ghi vào | `ingest/` (và máy chủ Moodle mô phỏng khi gửi tin) | `etl/`, `backend/` |
+| Số bảng | 37 (`mdl_*`) + 3 bảng nhật ký nạp (`stg`) | 14 |
+| Dung lượng | 0,3 GB | 0,3 GB |
+| Ai ghi vào | chỉ `ingest/` | `etl/`, `backend/` |
 | Ai đọc | `etl/` (chỉ đọc) | `backend/` |
 
 ### 8.2 Xem bằng psql (dòng lệnh)

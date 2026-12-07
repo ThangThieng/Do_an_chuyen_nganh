@@ -18,7 +18,7 @@ def test_real_analytics_migrations_are_valid():
 
 def test_real_moodle_migrations_are_valid():
     migrations = discover_migrations("moodle")
-    assert [m.version for m in migrations] == list(range(1, 10))     # V006–V009: sổ điểm, quiz, hạn riêng, vùng đệm nạp dữ liệu thật
+    assert [m.version for m in migrations] == list(range(1, 11))     # V006–V009: sổ điểm, quiz, hạn riêng, vùng đệm nạp dữ liệu thật; V010: bỏ bảng thừa
 
 
 def test_checksum_ignores_crlf_line_endings(tmp_path):

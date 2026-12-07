@@ -3,11 +3,11 @@
  * v1.2: ngưỡng, trọng số và luật xếp mức ĐỌC TỪ API (/meta/risk-rule) – cùng luật mà ETL dùng, không viết cứng;
  * với giảng viên hiện luật của môn đang chọn (có thể là luật riêng của môn).
  */
-import { Card, Col, Collapse, Descriptions, Row, Skeleton, Tag } from "antd";
+import { Card, Col, Collapse, Descriptions, Row, Skeleton } from "antd";
 import { useMatch } from "react-router-dom";
 import { useFilters, useMetaMetrics, useRiskRule } from "../api/hooks.js";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { LevelRules, RuleTable } from "../components/MetricInfo.jsx";
+import { RiskExplain } from "../components/MetricInfo.jsx";
 import { fmtDateTime } from "../utils/format.js";
 
 const APP_VERSION = "1.2.0";
@@ -71,29 +71,47 @@ const TEACHER_GUIDE = [
   {
     key: "risk", label: "Cảnh báo – tìm sinh viên cần hỗ trợ",
     children: (
-      <ol>
-        <li>Chọn môn ở ô chọn môn trên thanh tiêu đề.</li>
-        <li>Nhấn một thẻ đèn giao thông hoặc một lát cắt trên biểu đồ tròn để lọc bảng theo mức rủi ro.</li>
-        <li>Bảng sắp xếp sẵn Đỏ → Vàng → Xanh, trong cùng mức thì điểm rủi ro cao đứng trước. Có thể lọc theo từng tiêu chí và xuất danh sách ra Excel/PDF.</li>
-        <li>Đồ thị xu hướng cạnh biểu đồ tròn cho biết lớp đang tốt lên hay xấu đi theo từng tuần.</li>
-        <li>Nhấn một dòng để xem lý do cảnh báo, bảng phân tích điểm rủi ro, so sánh với lớp, hoạt động theo tuần và bài tập.</li>
-        <li>MSSV lấy từ mã số sinh viên trong Moodle; nếu Moodle để trống thì hệ thống suy từ tên đăng nhập (cụm 7 chữ số), nên có thể thiếu ở một vài sinh viên.</li>
-        <li>Môn không có dữ liệu điểm danh hoặc chưa có bài tới hạn: tiêu chí đó ghi “không áp dụng” và không tính vào điểm rủi ro; khi chỉ còn 2 tiêu chí, ngưỡng “tổng điểm” để xếp Nguy cơ cao hạ từ 4 xuống 3.</li>
-        <li>Nút <b>Gửi tin nhắn Moodle</b> / <b>Gửi email</b> mở trình soạn tin có sẵn số liệu của sinh viên; <b>Ghi chú</b>, <b>Hẹn gặp</b> ghi vào nhật ký can thiệp.</li>
-      </ol>
+      <>
+        <ol>
+          <li>Chọn môn ở ô chọn môn trên thanh tiêu đề.</li>
+          <li>Ba thẻ màu trên cùng cho biết lớp có bao nhiêu bạn <b>Nguy cơ cao</b>, <b>Cần lưu ý</b>, <b>An toàn</b>. Bấm một thẻ
+            (hoặc một phần của biểu đồ tròn) để bảng bên dưới chỉ còn các bạn ở mức đó.</li>
+          <li>Bảng đã xếp sẵn bạn đáng lo nhất lên đầu: đỏ trước, rồi vàng, rồi xanh; cùng màu thì điểm rủi ro cao hơn đứng
+            trước. Ô lọc phía trên bảng giúp tìm theo tên, MSSV hoặc theo từng dấu hiệu (vắng học, không tương tác, thiếu bài).</li>
+          <li>Bấm vào một sinh viên để xem: vì sao bạn đó bị cảnh báo, từng dấu hiệu được mấy điểm, so với trung bình lớp, hoạt
+            động từng tuần và bài nào đã nộp, bài nào chưa.</li>
+          <li>Đồ thị <b>Diễn biến mức rủi ro</b> cho biết lớp đang tốt lên hay xấu đi qua từng tuần.</li>
+          <li>Trong cửa sổ sinh viên có nút gửi tin nhắn Moodle, gửi email, ghi chú, hẹn gặp. Mọi việc đã làm đều được lưu lại
+            để lần sau biết đã liên hệ hay chưa.</li>
+        </ol>
+        <p className="muted">
+          Dấu hiệu nào chưa có dữ liệu (môn không điểm danh hoặc mới điểm danh dưới 3 buổi, sinh viên chưa có bài nào đến hạn) thì
+          ghi “bỏ qua” và không tính vào điểm. MSSV lấy từ Moodle; nếu Moodle để trống thì lấy 7 chữ số trong tên đăng nhập.
+        </p>
+      </>
     ),
   },
   {
     key: "progress", label: "Tiến độ lớp – lớp đang đi tới đâu",
-    children: <p>Ba thanh tiến độ (hoàn thành hoạt động, nộp bài, chuyên cần), tiến độ từng chương, số sinh viên hoạt động theo ngày hoặc tuần và biểu đồ tỷ lệ tiến độ theo thời gian.</p>,
+    children: (
+      <ul>
+        <li><b>Ba ô trên cùng</b>: số sinh viên đang học, số bạn có vào môn trong 7 ngày qua, số bài tập và bài kiểm tra đã đến hạn.</li>
+        <li><b>Tiến độ lớp</b>: cả lớp đã nộp được bao nhiêu phần trăm số bài đến hạn, và mức chuyên cần.</li>
+        <li><b>Mức tiếp cận nội dung theo chương</b>: mỗi chương có bao nhiêu phần trăm sinh viên đã mở ít nhất một nội dung. Chương
+          nào thấp là chương lớp đang bỏ qua.</li>
+        <li><b>Hai biểu đồ</b>: số sinh viên hoạt động và tỷ lệ nộp bài theo tuần (bấm “Theo ngày” để xem từng ngày).</li>
+      </ul>
+    ),
   },
   {
     key: "rules", label: "Thiết lập cảnh báo – luật riêng cho môn",
     children: (
       <ol>
-        <li>Chọn mẫu phù hợp loại môn (Lý thuyết, Thực hành, Đồ án) rồi tinh chỉnh ngưỡng, trọng số, luật bổ sung (vd “bỏ nộp 2 bài liên tiếp → nguy cơ cao”).</li>
-        <li>Khối <b>Tác động nếu áp dụng</b> cho biết bao nhiêu sinh viên đổi mức trước khi lưu.</li>
-        <li><b>Lưu và áp dụng</b> tạo phiên bản mới, áp dụng ngay cho số liệu hôm nay; các ngày trước giữ luật cũ. <b>Khôi phục mặc định</b> quay về luật của trường.</li>
+        <li>Mặc định mọi môn dùng luật chung của trường. Môn có đặc thù (thực hành, đồ án…) có thể chọn một mẫu có sẵn rồi chỉnh
+          các ngưỡng, ví dụ cho phép vắng nhiều hơn hay coi việc bỏ 2 bài liên tiếp là nguy cơ cao.</li>
+        <li>Trước khi lưu, ô <b>Tác động nếu áp dụng</b> cho biết bao nhiêu sinh viên sẽ đổi màu.</li>
+        <li><b>Lưu và áp dụng</b> có hiệu lực ngay với số liệu hôm nay; số liệu các ngày trước giữ nguyên. <b>Khôi phục mặc
+          định</b> quay về luật chung của trường.</li>
       </ol>
     ),
   },
@@ -101,9 +119,11 @@ const TEACHER_GUIDE = [
     key: "interventions", label: "Can thiệp – liên hệ và nhắc sinh viên",
     children: (
       <ol>
-        <li><b>Cần liên hệ</b>: sinh viên Đỏ/Vàng chưa được liên hệ gần đây; chọn nhiều sinh viên rồi soạn tin – nội dung tự điền theo số liệu từng người, sửa được trước khi gửi.</li>
-        <li><b>Đã gửi</b>: trạng thái từng tin và mã xác nhận (mã tin nhắn Moodle hoặc Message-ID email); duyệt tin chờ duyệt, gửi lại tin lỗi.</li>
-        <li><b>Nhắc tự động</b>: đặt quy tắc (không truy cập quá n ngày, vừa chuyển sang Nguy cơ cao, quá hạn nộp bài), chọn tự gửi hoặc chờ duyệt; dùng <b>Chạy thử</b> để xem ai sẽ nhận.</li>
+        <li><b>Cần liên hệ</b>: danh sách bạn đỏ / vàng chưa được liên hệ gần đây. Chọn nhiều bạn rồi soạn tin một lần; nội dung
+          tự điền số liệu riêng của từng người và sửa được trước khi gửi.</li>
+        <li><b>Đã gửi</b>: xem tin nào đã tới nơi, tin nào lỗi để gửi lại, tin nào đang chờ duyệt.</li>
+        <li><b>Nhắc tự động</b>: đặt điều kiện (ví dụ không vào môn quá 7 ngày, vừa chuyển sang nguy cơ cao, quá hạn nộp bài) để
+          hệ thống tự soạn tin; chọn tự gửi hoặc chờ bạn duyệt. Nút <b>Chạy thử</b> cho xem ai sẽ nhận trước khi bật.</li>
       </ol>
     ),
   },
@@ -134,6 +154,7 @@ export default function HelpPage() {
   const guide = [...(user.role === "ADMIN" ? ADMIN_GUIDE : TEACHER_GUIDE), ...COMMON_GUIDE];
   const r = rule.data;
   const tables = [...new Set((metrics.data?.items ?? []).flatMap((m) => m.moodle_tables))];
+  const byKey = Object.fromEntries((metrics.data?.items ?? []).map((m) => [m.key, m]));
 
   return (
     <Row gutter={[16, 16]}>
@@ -142,20 +163,7 @@ export default function HelpPage() {
           <Collapse items={guide} defaultActiveKey={[guide[0].key]} />
         </Card>
         <Card title="Cách hệ thống xếp mức rủi ro" style={{ marginTop: 16 }} className="help-body">
-          {!r ? <Skeleton active /> : (
-            <>
-              <p>
-                {r.scope === "COURSE"
-                  ? <>Môn đang chọn dùng <Tag color="orange">luật riêng {r.label}</Tag> do giảng viên đặt. </>
-                  : <>Luật mặc định của trường <Tag>{r.label}</Tag>. </>}
-                Mỗi sinh viên trong mỗi môn được chấm 0, 1 hoặc 2 điểm cho từng tiêu chí; điểm rủi ro 0–100 = <code>{r.score_formula}</code>.
-              </p>
-              <RuleTable rule={r} />
-              <LevelRules rule={r} />
-              {r.extra_rules?.length > 0 && <p>Luật bổ sung của môn: {r.extra_rules.map((x) => x.text).join("; ")}.</p>}
-            </>
-          )}
-          <p className="muted">Mức rủi ro là tín hiệu để giảng viên chú ý, không phải kết luận về kết quả học tập của sinh viên.</p>
+          {!r || metrics.isLoading ? <Skeleton active /> : <div className="explain"><RiskExplain rule={r} byKey={byKey} /></div>}
         </Card>
       </Col>
       <Col xs={24} xl={9}>

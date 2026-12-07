@@ -8,7 +8,7 @@ import { errorText } from "../../api/client.js";
 import { useCourseProgress } from "../../api/hooks.js";
 import { axis, crosshair } from "../../charts/setup.js";
 import { ChartCard, KpiCard, Rate } from "../../components/common.jsx";
-import { CHROME, SERIES } from "../../theme/tokens.js";
+import { SERIES } from "../../theme/tokens.js";
 import { NO_DATA, fmtDate, fmtDecimal, fmtInt, fmtPercent } from "../../utils/format.js";
 
 function RateBar({ label, value, hint }) {
@@ -172,7 +172,6 @@ export default function TeacherProgress() {
           {ratesChart && <Line data={ratesChart.data} options={ratesChart.options} plugins={[crosshair]} role="img" aria-label="Tỷ lệ tiến độ theo thời gian" />}
         </ChartCard>
       </Col>
-      <Col span={24}><span className="muted" style={{ color: CHROME.muted }}>Theo tuần: tỷ lệ và số SV hoạt động lấy tại ngày cuối mỗi tuần; tuần hiện tại tính tới hôm nay.{d?.hidden_before ? ` Đồ thị bắt đầu từ ${dayjs(d.hidden_before).format("DD/MM/YYYY")}: những ngày trước đó nhật ký chưa đủ 7 ngày nên chưa tính được số SV hoạt động.` : ""}</span></Col>
     </Row>
   );
 }
