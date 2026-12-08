@@ -63,3 +63,34 @@ test("M3 (390 px): bảng 4 dòng", async ({ page }) => {
   await page.getByRole("tab", { name: "Biểu đồ 4 ô" }).click();
   await expect(page.locator(".quadrant-table tbody tr")).toHaveCount(4);
 });
+
+test("M5: bài chưa nộp vẫn thấy dấu hạn (không vẽ màu trắng)", async ({ page }) => {
+  await login(page, ADMIN);
+  await page.goto(`/admin/courses/${COURSE}`);
+  await page.locator('[data-testid="bang-canh-bao"] tbody tr.ant-table-row').first().click();
+  const missing = page.locator('.ant-modal .timeline-row[data-status="missing"] .timeline-due');
+  if (await missing.count()) {
+    const color = await missing.first().evaluate((e) => getComputedStyle(e).color);
+    expect(color).not.toBe("rgb(255, 255, 255)");
+  }
+});
+
+// ----------------------------------------------------------------------------- giai đoạn 7
+test("M4: thẻ Theo tài nguyên – xếp từ ít người mở nhất, có kết luận", async ({ page }) => {
+  await login(page, TEACHER);
+  await page.goto(`/teacher/courses/${COURSE}/progress`);
+  const block = page.locator('[data-testid="khoi-noi-dung"]');
+  await block.getByText("Theo tài nguyên", { exact: true }).click();
+  await expect(block.locator('[data-role="conclusion"]')).toContainText(/nội dung/);
+  const values = await block.locator(".content-bar .tabular").allInnerTexts();
+  const nums = values.map((v) => Number(v.replace("%", "").replace(",", ".")));
+  expect(nums.length).toBeGreaterThan(0);
+  expect(nums).toEqual([...nums].sort((a, b) => a - b));
+});
+
+test("M6: Danh mục có kết luận mức dùng Moodle và tối đa 7 cột mặc định", async ({ page }) => {
+  await login(page, ADMIN);
+  await page.goto("/admin/catalog");
+  await expect(page.locator('[data-role="conclusion"]')).toHaveText(/^\d+\/\d+ môn không có bài tập hay bài kiểm tra nào trên Moodle\.$/);
+  expect(await page.locator(".ant-table-thead th").count()).toBeLessThanOrEqual(7);
+});
