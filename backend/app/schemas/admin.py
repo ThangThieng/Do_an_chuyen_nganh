@@ -23,6 +23,8 @@ class KpisOut(Stamped):
     total_enrolled: int
     total_active: int
     active_rate: float
+    total_active_14d: int = 0        # B9: SV có hoạt động trong 14 ngày qua
+    active_14d_rate: float = 0.0
     red_students: int
     yellow_students: int
     green_students: int
@@ -66,6 +68,8 @@ class CourseEnrollment(BaseModel):
     active: int
     inactive: int
     active_rate: float
+    active_14d: int = 0
+    active_14d_rate: float | None = None
     red_count: int
     yellow_count: int
     green_count: int
@@ -90,6 +94,9 @@ class FacultySummary(BaseModel):
     unique_students: int
     active: int
     avg_active_rate: float | None
+    active_14d: int = 0
+    avg_active_14d_rate: float | None = None
+    school_active_14d_rate: float | None = None
     avg_submission_rate: float | None
     avg_attendance_rate: float | None
     red: int
@@ -208,6 +215,8 @@ class FacultyCompareItem(BaseModel):
     active: int
     inactive: int
     active_rate: float | None
+    active_14d: int = 0
+    active_14d_rate: float | None = None
     avg_submission_rate: float | None
     avg_attendance_rate: float | None
     red: int
@@ -229,6 +238,8 @@ class SchoolSummary(BaseModel):
     yellow: int
     green: int
     active_rate: float | None
+    active_14d: int = 0
+    active_14d_rate: float | None = None
     red_rate: float | None
     yellow_rate: float | None
     green_rate: float | None

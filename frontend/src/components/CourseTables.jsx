@@ -18,7 +18,7 @@ const rateBar = (value) => (
       aria-label={`Tỷ lệ tương tác ${fmtPercent(value)}`} />
   </div>
 );
-const COURSE_SORT = { shortname: "shortname", fullname: "fullname", enrolled: "enrolled", active: "active",
+const COURSE_SORT = { shortname: "shortname", fullname: "fullname", enrolled: "enrolled", active: "active", active_14d_rate: "active_14d_rate",
   active_rate: "active_rate", red_count: "red_count", red_rate: "red_rate" };
 
 /**
@@ -36,6 +36,8 @@ export function CourseTable({ facultyId, term, onPick, department, highlight }) 
         { title: "Bộ môn / Chuyên ngành", dataIndex: "category_name", optional: true, pickLabel: "Bộ môn / Chuyên ngành" },
         { title: "Đăng ký", key: "enrolled", dataIndex: "enrolled", align: "right", render: fmtInt, sorter: true, sortOrder: sortOrder("enrolled") },
         { optional: true, pickLabel: "Số SV tương tác", title: "Tương tác", key: "active", dataIndex: "active", align: "right", render: fmtInt, sorter: true, sortOrder: sortOrder("active") },
+        { optional: true, pickLabel: "Hoạt động 14 ngày", title: "Hoạt động 14 ngày", key: "active_14d_rate", dataIndex: "active_14d_rate",
+          align: "right", render: (v) => <Rate value={v} />, sorter: true, sortOrder: sortOrder("active_14d_rate") },
         { optional: true, pickLabel: "Tỷ lệ tương tác", title: "Tỷ lệ tương tác", key: "active_rate", dataIndex: "active_rate", render: rateBar, sorter: true, sortOrder: sortOrder("active_rate") },
         { optional: true, pickLabel: "Nộp bài", title: "Nộp bài", dataIndex: "assignment_submission_rate", align: "right", render: (v) => <Rate value={v} /> },
         { optional: true, pickLabel: "Chuyên cần", title: "Chuyên cần", dataIndex: "attendance_rate", align: "right", render: (v) => <Rate value={v} /> },

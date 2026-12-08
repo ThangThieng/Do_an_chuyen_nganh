@@ -42,7 +42,7 @@ def enrollment_by_faculty(selected: tuple[str, int] = Depends(term), conn: Conne
 @router.get("/enrollment/faculties/{faculty_id}/courses", response_model=CourseEnrollmentOut,
             summary="Drill-down: các môn của một khoa")
 def faculty_courses(faculty_id: int = Path(ge=1), selected: tuple[str, int] = Depends(term),
-                    sort: Literal["active_rate", "enrolled", "active", "red_count", "red_rate", "shortname",
+                    sort: Literal["active_rate", "active_14d_rate", "enrolled", "active", "red_count", "red_rate", "shortname",
                                   "fullname"] = "active_rate",
                     order: Literal["asc", "desc"] = "desc",
                     category_id: int | None = Query(None, ge=1, description="chỉ tính phần tóm tắt cho một bộ môn"),

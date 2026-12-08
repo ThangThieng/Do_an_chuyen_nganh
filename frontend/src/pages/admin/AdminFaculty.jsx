@@ -23,7 +23,8 @@ import DataScopeLine from "../../components/DataScopeLine.jsx";
 import { SMALL_CLASS, compareGroups, kpiRed } from "../../utils/conclusions.js";
 
 const METRICS = {
-  active_rate: { label: "Tỷ lệ tương tác", ref: "avg_active_rate", info: "active_rate" },
+  // B9 (kế hoạch E5.09): % SV hoạt động 14 ngày thay tỷ lệ tương tác từ đầu kỳ (bão hòa ~100%)
+  active_14d_rate: { label: "Hoạt động 14 ngày", ref: "avg_active_14d_rate", info: "active_14d_rate" },
   assignment_submission_rate: { label: "Nộp bài", ref: "avg_submission_rate", info: "submission_rate" },
 };
 // R4 (đề xuất 4.4, kế hoạch E3.12): bỏ lựa chọn "Chuyên cần" – chỉ 9/38 môn có dữ liệu chuyên cần, so sánh không có nghĩa.
@@ -35,7 +36,7 @@ export default function AdminFaculty() {
   const { facultyId } = useParams();
   const navigate = useNavigate();
   const { term, setTerm, search, filters } = useTerm();
-  const [metric, setMetric] = useState("active_rate");
+  const [metric, setMetric] = useState("active_14d_rate");
   const [params] = useSearchParams();
   const [dept, setDept] = useState(params.get("dept") || undefined);   // ?dept=: mở từ khối so sánh bộ môn
   const [query, setQuery] = useState("");
@@ -121,8 +122,9 @@ export default function AdminFaculty() {
             info="enrolled" />
         </Col>
         <Col xs={24} sm={12} xl={5}>
-          <KpiCard label="Tỷ lệ tương tác" loading={!summary} value={fmtPercent(summary?.avg_active_rate)}
-            hint={vsSchool(`toàn trường ${fmtPercent(summary?.school_active_rate)}`)} info="active_rate" />
+          <KpiCard label="Hoạt động 14 ngày qua" loading={!summary} value={fmtPercent(summary?.avg_active_14d_rate)}
+            hint={summary ? `${fmtInt(summary.active_14d)}/${fmtInt(summary.enrolled)} lượt${vsSchool(` · toàn trường ${fmtPercent(summary.school_active_14d_rate)}`) ?? ""}` : undefined}
+            info="active_14d_rate" />
         </Col>
         <Col xs={24} sm={12} xl={4}>
           <KpiCard label="Nộp bài" loading={!summary} value={fmtPercent(summary?.avg_submission_rate)}

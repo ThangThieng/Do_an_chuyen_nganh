@@ -126,6 +126,17 @@ METRICS: tuple[Metric, ...] = (
         (LOG_SOURCE,) + SUBMISSION_ACTIVITY, "%", "fact_course_progress_daily", "course_progress",
         "SV có hoạt động ÷ lượt ghi danh × 100"),
     Metric(
+        "active_14d_rate", "SV hoạt động trong 14 ngày qua",
+        "Phần trăm sinh viên có ít nhất một lần thao tác trong môn trên Moodle trong 14 ngày gần nhất.",
+        ("Đếm số lần thao tác của từng sinh viên trong môn trong 14 ngày tính tới thời điểm của số liệu.",
+         "Sinh viên có từ 1 lần trở lên được tính là đang hoạt động.",
+         "Tỷ lệ = số sinh viên đang hoạt động ÷ số lượt ghi danh × 100."),
+        "Hầu như sinh viên nào cũng từng vào môn ít nhất một lần, nên \"tỷ lệ tương tác từ đầu học kỳ\" gần như luôn "
+        "gần 100% và không phân biệt được môn nào đang bị bỏ. Đếm trong 14 ngày gần nhất cho thấy lớp nào hiện còn ít "
+        "người học. Cũng là số liệu mà tiêu chí \"không vào môn\" của cảnh báo đang dùng.",
+        (LOG_SOURCE,), "%", "fact_student_risk_summary", "student_risk",
+        "SV có lượt truy cập 14 ngày > 0 ÷ lượt ghi danh × 100"),
+    Metric(
         "submission_rate", "Tỷ lệ nộp bài",
         "Trong các bài tập, bài kiểm tra đã hết hạn, lớp đã nộp được bao nhiêu phần trăm.",
         ("Lấy các bài đã quá hạn tính đến thời điểm của số liệu.",

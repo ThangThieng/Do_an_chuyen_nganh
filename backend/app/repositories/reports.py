@@ -56,6 +56,7 @@ ENROLLMENT_COLUMNS = (
     Column("total_active_students", "SV tương tác", "int", 0.7),
     Column("inactive_students", "SV không tương tác", "int", 0.8),
     Column("active_rate", "Tỷ lệ tương tác (%)", "percent", 0.8),
+    Column("active_14d_rate", "Hoạt động 14 ngày (%)", "percent", 0.8),
     Column("assignment_submission_rate", "Nộp bài (%)", "percent", 0.7),
     Column("attendance_rate", "Chuyên cần (%)", "percent", 0.7),
     Column("avg_completion_rate", "Hoàn thành (%)", "percent", 0.7),
@@ -145,9 +146,18 @@ def _enrollment(f: ReportFilters, today: date) -> ReportQuery:
                total_enrolled_students, total_active_students,
                total_enrolled_students - total_active_students AS inactive_students,
                COALESCE(ROUND(100.0 * total_active_students / NULLIF(total_enrolled_students, 0), 2), 0) AS active_rate,
+               -- B9: % SV có hoạt động trong 14 ngày (snapshot rủi ro mới nhất không muộn hơn ngày số liệu)
+               ROUND(100.0 * COALESCE(a14.active_14d, 0) / NULLIF(total_enrolled_students, 0), 2) AS active_14d_rate,
                assignment_submission_rate, attendance_rate, avg_completion_rate,
                red_count, yellow_count, green_count, stat_date
-        FROM latest"""
+        FROM latest
+        LEFT JOIN LATERAL (
+            SELECT COUNT(*) FILTER (WHERE r.access_count_14d > 0) AS active_14d
+            FROM analytics.fact_student_risk_summary r
+            WHERE r.course_id = latest.course_id
+              AND r.snapshot_date = (SELECT MAX(x.snapshot_date) FROM analytics.fact_student_risk_summary x
+                                     WHERE x.course_id = latest.course_id AND x.snapshot_date <= :snapshot)
+        ) a14 ON TRUE"""
     return ReportQuery(sql, "faculty_name, category_name, course_shortname, course_id", params)
 
 

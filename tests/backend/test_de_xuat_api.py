@@ -93,3 +93,21 @@ def test_activity_group_and_class_weekly(client, admin_headers, db):
     weeks = det["class_weekly"]
     assert weeks and all(w["avg_total"] >= 0 for w in weeks)
     assert [w["week"] for w in weeks] == sorted(w["week"] for w in weeks)
+
+
+def test_active_14d_rate(client, admin_headers, db, courses):
+    """E5.09 / B9: % SV hoạt động 14 ngày khớp bảng fact (access_count_14d > 0 ở snapshot mới nhất)."""
+    fac = courses[0]["faculty_id"]
+    items = client.get(f"{API}/admin/enrollment/faculties/{fac}/courses", headers=admin_headers).json()["items"]
+    c = items[0]
+    expected = db.execute("""
+        SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE access_count_14d > 0) / COUNT(*), 2)
+        FROM analytics.fact_student_risk_summary
+        WHERE course_id = %s AND snapshot_date = (SELECT MAX(snapshot_date) FROM analytics.fact_student_risk_summary
+                                                 WHERE course_id = %s)""", (c["course_id"], c["course_id"])).fetchone()[0]
+    assert float(c["active_14d_rate"]) == float(expected)
+    k = client.get(f"{API}/admin/overview/kpis", headers=admin_headers).json()
+    assert 0 < k["active_14d_rate"] <= 100 and k["total_active_14d"] <= k["total_enrolled"]
+    rates = sorted(float(i["active_14d_rate"]) for i in items if i["active_14d_rate"] is not None)
+    if len(rates) == 38:      # dữ liệu thật 12/11: trung vị theo môn 81,2%
+        assert round((rates[18] + rates[19]) / 2, 1) == 81.2

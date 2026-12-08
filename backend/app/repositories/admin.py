@@ -36,6 +36,17 @@ def latest_courses_cte(*, faculty_id: int | None = None, course_id: int | None =
 
 ACTIVE_RATE = "ROUND(100.0 * total_active_students / NULLIF(total_enrolled_students, 0), 2)"
 
+# B9 (đề xuất 4.2, kế hoạch E5.09): "% SV hoạt động trong 14 ngày qua" thay "tỷ lệ tương tác" (đã bão hòa, trung vị theo
+# môn 99,1%). Số SV có ít nhất 1 lượt trong 14 ngày (access_count_14d > 0) ở snapshot rủi ro mới nhất (<= :today) của môn
+# trong CTE `latest`. Số lượt 14 ngày là số ETL đã tính sẵn cho tiêu chí "không vào môn".
+ACTIVE_14D_JOIN = """LEFT JOIN LATERAL (
+            SELECT COUNT(*) FILTER (WHERE r.access_count_14d > 0) AS active_14d
+            FROM analytics.fact_student_risk_summary r
+            WHERE r.course_id = latest.course_id
+              AND r.snapshot_date = (SELECT MAX(x.snapshot_date) FROM analytics.fact_student_risk_summary x
+                                     WHERE x.course_id = latest.course_id AND x.snapshot_date <= :today)
+        ) a14 ON TRUE"""
+
 
 @cached
 def overview_kpis(conn: Connection, academic_year: str, semester: int, faculty_id: int | None,
@@ -51,8 +62,10 @@ def overview_kpis(conn: Connection, academic_year: str, semester: int, faculty_i
                COALESCE(SUM(red_count), 0)                  AS red_students,
                COALESCE(SUM(yellow_count), 0)               AS yellow_students,
                COALESCE(SUM(green_count), 0)                AS green_students,
+               COALESCE(SUM(a14.active_14d), 0)             AS active_14d,
                MAX(stat_date)                               AS stat_date
-        FROM latest""", params)
+        FROM latest
+        {ACTIVE_14D_JOIN}""", params)
 
     day_start = datetime.combine(today, datetime.min.time())
     current_hour = now.replace(minute=0, second=0, microsecond=0)
@@ -79,6 +92,8 @@ def overview_kpis(conn: Connection, academic_year: str, semester: int, faculty_i
         academic_year=academic_year, semester=semester, faculty_id=faculty_id, stat_date=courses["stat_date"],
         total_courses=int(courses["total_courses"]), total_enrolled=enrolled,
         total_active=int(courses["total_active"]),
+        total_active_14d=int(courses["active_14d"]),
+        active_14d_rate=round(100 * int(courses["active_14d"]) / enrolled, 2) if enrolled else 0.0,
         active_rate=round(100 * int(courses["total_active"]) / enrolled, 2) if enrolled else 0.0,
         red_students=int(courses["red_students"]), yellow_students=int(courses["yellow_students"]),
         green_students=int(courses["green_students"]),
@@ -117,6 +132,7 @@ def enrollment_by_faculty(conn: Connection, academic_year: str, semester: int, t
 
 COURSE_SORTS = {
     "active_rate": f"COALESCE({ACTIVE_RATE}, 0)",
+    "active_14d_rate": "active_14d_rate",
     "red_rate": "COALESCE(red_count::numeric / NULLIF(total_enrolled_students, 0), 0)",
     "enrolled": "total_enrolled_students",
     "active": "total_active_students",
@@ -143,9 +159,12 @@ def faculty_courses(conn: Connection, faculty_id: int, academic_year: str, semes
                ROUND(100.0 * green_count / NULLIF(total_enrolled_students, 0), 2)  AS green_rate,
                avg_completion_rate, assignment_submission_rate, attendance_rate,
                rule_scope, rule_label,
+               COALESCE(a14.active_14d, 0) AS active_14d,
+               ROUND(100.0 * COALESCE(a14.active_14d, 0) / NULLIF(total_enrolled_students, 0), 2) AS active_14d_rate,
                cov.attendance_applicable, cov.attendance_days, cov.attendance_from_gradebook, cov.assignment_applicable
         FROM latest
         LEFT JOIN {RULE_OF_ROW} USING (rule_set_id)
+        {ACTIVE_14D_JOIN}
         -- Độ phủ tiêu chí của môn ở snapshot rủi ro mới nhất (đề xuất H9, kế hoạch E4.09)
         LEFT JOIN LATERAL (
             SELECT COALESCE(BOOL_OR(r.total_sessions > 0), FALSE)              AS attendance_applicable,
@@ -275,9 +294,11 @@ FACULTY_AGG = f"""
                ROUND(SUM(attendance_rate * total_enrolled_students)
                      / NULLIF(SUM(total_enrolled_students) FILTER (WHERE attendance_rate IS NOT NULL), 0), 2)
                                                             AS avg_attendance_rate,
-               COUNT(*) FILTER (WHERE rule_scope = 'COURSE') AS custom_rule_courses
+               COUNT(*) FILTER (WHERE rule_scope = 'COURSE') AS custom_rule_courses,
+               COALESCE(SUM(a14.active_14d), 0)             AS active_14d
         FROM latest
         LEFT JOIN {RULE_OF_ROW} USING (rule_set_id)
+        {ACTIVE_14D_JOIN}
         GROUP BY faculty_id, faculty_name"""
 
 
@@ -322,13 +343,16 @@ def compare_faculties(conn: Connection, academic_year: str, semester: int, today
             red_rate_delta_week=(round(red_rate - prev_rate, 2)
                                  if red_rate is not None and prev_rate is not None else None),
             custom_rule_courses=int(r["custom_rule_courses"]),
+            active_14d=int(r["active_14d"]), active_14d_rate=_pct(r["active_14d"], enrolled),
         ))
     total = sum(i["enrolled"] for i in items)
     school = dict(
         enrolled=total, unique_students=unique_students(conn, academic_year, semester, today),
         active=sum(i["active"] for i in items), course_count=sum(i["course_count"] for i in items),
         red=sum(i["red"] for i in items), yellow=sum(i["yellow"] for i in items), green=sum(i["green"] for i in items),
+        active_14d=sum(i["active_14d"] for i in items),
     )
+    school["active_14d_rate"] = _pct(school["active_14d"], total)
     school.update(active_rate=_pct(school["active"], total), red_rate=_pct(school["red"], total),
                   yellow_rate=_pct(school["yellow"], total), green_rate=_pct(school["green"], total))
     # Nộp bài / chuyên cần toàn trường: trung bình theo lượt ghi danh trên mọi môn có dữ liệu (cùng cách tính với khoa)
@@ -368,6 +392,8 @@ def faculty_summary(conn: Connection, faculty_id: int, academic_year: str, semes
                 avg_attendance_rate=item["avg_attendance_rate"], red=item["red"], yellow=item["yellow"],
                 green=item["green"], red_rate=item["red_rate"], red_rate_delta_week=item["red_rate_delta_week"],
                 custom_rule_courses=item["custom_rule_courses"],
+                active_14d=item["active_14d"], avg_active_14d_rate=item["active_14d_rate"],
+                school_active_14d_rate=data["school"]["active_14d_rate"],
                 school_enrolled=data["school"]["enrolled"],
                 school_active_rate=data["school"]["active_rate"], school_red_rate=data["school"]["red_rate"],
                 school_submission_rate=data["school"]["avg_submission_rate"],

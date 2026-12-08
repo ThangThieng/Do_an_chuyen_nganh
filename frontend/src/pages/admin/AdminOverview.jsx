@@ -20,6 +20,7 @@ import { RISK } from "../../theme/tokens.js";
 import { compareGroups, kpiRed } from "../../utils/conclusions.js";
 import { fmtInt, fmtPercent } from "../../utils/format.js";
 import useTerm from "../../utils/useTerm.js";
+import { useVisibleColumns } from "../../components/table/ColumnPicker.jsx";
 
 const MANY_FACULTIES = 8;
 const TOP_FACULTIES = 10;
@@ -84,6 +85,21 @@ export default function AdminOverview() {
   const onlyOne = onlyOneFaculty;
   const customCourses = allFaculties.reduce((n, f) => n + (f.custom_rule_courses ?? 0), 0);
 
+  const compareColumnDefs = [
+                { title: byDepartment ? "Bộ môn / Chuyên ngành" : "Khoa", dataIndex: labelKey, render: (v) => <b>{v}</b> },
+                { title: "Số môn", dataIndex: "course_count", align: "right" },
+                { title: "Lượt ghi danh", dataIndex: "enrolled", align: "right", render: fmtInt },
+                { title: "SV duy nhất", dataIndex: "unique_students", align: "right", render: fmtInt, optional: true, pickLabel: "SV duy nhất" },
+                { title: "Hoạt động 14 ngày", dataIndex: "active_14d_rate", align: "right", render: (v) => fmtPercent(v) },
+                { title: "Nộp bài", dataIndex: "avg_submission_rate", align: "right", render: (v) => fmtPercent(v, 1, "–") },
+                { title: "Chuyên cần", dataIndex: "avg_attendance_rate", align: "right", render: (v) => fmtPercent(v, 1, "–"), optional: true, pickLabel: "Chuyên cần" },
+                { title: "% Nguy cơ cao", dataIndex: "red_rate", align: "right",
+                  render: (v) => <span style={{ color: RISK.RED.ink }}>{fmtPercent(v)}</span> },
+                { title: "So với tuần trước", dataIndex: "red_rate_delta_week", align: "right",
+                  render: (v) => <Delta value={v} suffix="" /> },
+                { title: "Môn dùng luật riêng", dataIndex: "custom_rule_courses", align: "right", optional: true, pickLabel: "Môn dùng luật riêng" },
+  ];
+  const { visible: compareColumns, picker: comparePicker } = useVisibleColumns("so-sanh-bo-mon", compareColumnDefs);
   return (
     <>
       <LevelBreadcrumb level="school" search={search} />
@@ -122,8 +138,10 @@ export default function AdminOverview() {
             info="enrolled" />
         </Col>
         <Col xs={24} sm={12} lg={6}>
-          <KpiCard label="SV tương tác" loading={!k} value={fmtInt(k?.total_active)} hint={fmtPercent(k?.active_rate)}
-            detail="Lượt ghi danh có ít nhất một hoạt động trong môn từ đầu học kỳ" info="active_rate" />
+          <KpiCard label="SV hoạt động 14 ngày qua" loading={!k} value={fmtInt(k?.total_active_14d)}
+            hint={k ? `${fmtInt(k.total_active_14d)}/${fmtInt(k.total_enrolled)} lượt (${fmtPercent(k.active_14d_rate)})` : undefined}
+            detail="Lượt ghi danh có ít nhất một thao tác trong môn trong 14 ngày gần nhất (B9: thay tỷ lệ tương tác từ đầu kỳ, gần như luôn ~100%)"
+            info="active_14d_rate" />
         </Col>
         <Col xs={24} sm={12} lg={6}>
           <KpiCard label="SV nguy cơ cao" loading={!k} accent={RISK.RED.color} value={fmtInt(k?.red_students)}
@@ -145,7 +163,7 @@ export default function AdminOverview() {
           <QuestionBlock question={byDepartment ? "Bộ môn nào cần chú ý?" : "Khoa nào cần chú ý?"} bare testId="khoi-so-sanh"
             conclusion={allFaculties.length ? compareGroups(allFaculties.map((f) => ({ label: f[labelKey], rate: f.red_rate, n: f.enrolled })),
               { units: unitLabel }) : null}
-            info={{ keys: ["enrolled", "unique_students", "active_rate", "risk_level"],
+            info={{ keys: ["enrolled", "unique_students", "active_14d_rate", "risk_level"],
               note: school ? `${customCourses}/${school.course_count} môn dùng luật cảnh báo riêng (cột "Môn dùng luật riêng" trong bảng).` : undefined }}
             loading={compare.isLoading || (onlyOneFaculty && departments.isLoading)}>
             {byDepartment && <div className="muted" style={{ marginBottom: 8 }}>Học kỳ này chỉ có dữ liệu của 1 khoa nên so sánh các bộ môn / chuyên ngành của khoa đó. Nhấn vào một cột hoặc dòng để xem các môn của bộ môn / chuyên ngành đó.</div>}
@@ -165,10 +183,10 @@ export default function AdminOverview() {
                 </div>
               </Col>
               <Col xs={24} lg={8}>
-                <div className="chart-title">Tỷ lệ tương tác</div>
+                <div className="chart-title">% SV hoạt động 14 ngày qua</div>
                 <div style={{ height: chartHeight(faculties.length) }}>
-                  <ComparisonColumns items={faculties} labelKey="chart_label" valueKey="active_rate" label="Tỷ lệ tương tác"
-                    reference={school?.active_rate != null ? { value: Number(school.active_rate), label: `TB ${avgLabel} ${fmtPercent(school.active_rate)}` } : undefined}
+                  <ComparisonColumns items={faculties} labelKey="chart_label" valueKey="active_14d_rate" label="% SV hoạt động 14 ngày qua"
+                    reference={school?.active_14d_rate != null ? { value: Number(school.active_14d_rate), label: `TB ${avgLabel} ${fmtPercent(school.active_14d_rate)}` } : undefined}
                     onSelect={openFaculty} highlight={highlight} highlightNote={highlightNote} />
                 </div>
               </Col>
@@ -180,24 +198,12 @@ export default function AdminOverview() {
                 </div>
               </Col>
             </Row>
-            <Table style={{ marginTop: 16 }} size="middle" rowKey="group_id" pagination={false} dataSource={faculties}
+            <div style={{ marginTop: 16 }}>{comparePicker}</div>
+            <Table style={{ marginTop: 8 }} size="middle" rowKey="group_id" pagination={false} dataSource={faculties}
               scroll={{ x: "max-content" }}
               onRow={(row) => ({ onClick: () => openFaculty(row), style: { cursor: "pointer" } })}
               rowClassName={(row) => (highlight?.(row) ? "row-focus" : "")}
-              columns={[
-                { title: byDepartment ? "Bộ môn / Chuyên ngành" : "Khoa", dataIndex: labelKey, render: (v) => <b>{v}</b> },
-                { title: "Số môn", dataIndex: "course_count", align: "right" },
-                { title: "Lượt ghi danh", dataIndex: "enrolled", align: "right", render: fmtInt },
-                { title: "SV duy nhất", dataIndex: "unique_students", align: "right", render: fmtInt },
-                { title: "Tỷ lệ tương tác", dataIndex: "active_rate", align: "right", render: (v) => fmtPercent(v) },
-                { title: "Nộp bài", dataIndex: "avg_submission_rate", align: "right", render: (v) => fmtPercent(v, 1, "–") },
-                { title: "Chuyên cần", dataIndex: "avg_attendance_rate", align: "right", render: (v) => fmtPercent(v, 1, "–") },
-                { title: "% Nguy cơ cao", dataIndex: "red_rate", align: "right",
-                  render: (v) => <span style={{ color: RISK.RED.ink }}>{fmtPercent(v)}</span> },
-                { title: "So với tuần trước", dataIndex: "red_rate_delta_week", align: "right",
-                  render: (v) => <Delta value={v} suffix="" /> },
-                { title: "Môn dùng luật riêng", dataIndex: "custom_rule_courses", align: "right", responsive: ["xl"] },
-              ]} />
+              columns={compareColumns} />
             {allFaculties.length > MANY_FACULTIES && (
               <a role="button" style={{ display: "inline-block", marginTop: 8 }} onClick={() => setShowAll((v) => !v)}>
                 {showAll ? `Chỉ hiện ${TOP_FACULTIES} ${unitLabel} lớn nhất` : `Xem tất cả ${allFaculties.length} ${unitLabel}`}
