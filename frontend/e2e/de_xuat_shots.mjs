@@ -6,6 +6,9 @@
  *   node e2e/de_xuat_shots.mjs sau
  * Biến tùy chọn: SHOT_BASE_URL (mặc định http://localhost:5173), SHOT_TEACHER (mặc định khanhtnn – giảng viên môn 13734),
  * SHOT_CHANNEL (mặc định chrome).
+ * SHOT_MASK=1 (quyết định B-13, E8.02): trước khi chụp, thay họ tên / MSSV / email sinh viên trên trang bằng "Sinh viên k",
+ *   "SV-k", "sv-k@…" (k cố định theo user_id nên ảnh trước và sau khớp nhau); ảnh lưu ở ../var/anh_de_xuat/<nhãn>_che_ten.
+ *   Danh sách lấy từ API (/admin/courses/{id}/risk-students của mọi môn). Tên giảng viên giữ nguyên.
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -14,7 +17,9 @@ import { chromium } from "playwright-core";
 const LABEL = process.argv[2] ?? "truoc";
 const BASE = process.env.SHOT_BASE_URL ?? "http://localhost:5173";
 const TEACHER = process.env.SHOT_TEACHER ?? "khanhtnn";
-const OUT = path.resolve("..", "var", "anh_de_xuat", LABEL);
+const MASK = process.env.SHOT_MASK === "1";
+const OUT = path.resolve("..", "var", "anh_de_xuat", MASK ? `${LABEL}_che_ten` : LABEL);
+const API = process.env.SHOT_API_URL ?? "http://localhost:8000/api/v1";
 const SESSION_DIR = path.resolve("..", "var", "phien");
 const COURSE = 13734;
 const STUDENT = 38001;
@@ -49,7 +54,52 @@ async function settle(page) {
 
 const session = (user) => readFileSync(path.join(SESSION_DIR, `${user}.json`), "utf-8");
 
+/** Bảng thay thế [chuỗi thật, chuỗi che] – dài trước ngắn để tên dài không bị thay dở. */
+async function maskTable() {
+  const token = JSON.parse(session("admin")).token;
+  const get = async (url) => (await fetch(API + url, { headers: { Authorization: `Bearer ${token}` } })).json();
+  const courses = (await get(`/admin/enrollment/faculties/${FACULTY}/courses`)).items;
+  const people = new Map();
+  for (const c of courses) {
+    const body = await get(`/admin/courses/${c.course_id}/risk-students?page_size=200`);
+    for (const st of body.items ?? []) people.set(st.user_id, st);
+  }
+  const ids = [...people.keys()].sort((a, b) => a - b);
+  const pairs = [];
+  ids.forEach((id, i) => {
+    const st = people.get(id);
+    if (st.student_name) pairs.push([st.student_name, `Sinh viên ${i + 1}`]);
+    if (st.student_code) pairs.push([st.student_code, `SV-${String(i + 1).padStart(4, "0")}`]);
+    if (st.email) pairs.push([st.email, `sv-${i + 1}@example.edu.vn`]);
+  });
+  return pairs.filter(([real]) => real.length >= 4).sort((a, b) => b[0].length - a[0].length);
+}
+
+async function applyMask(page, pairs) {
+  await page.evaluate((list) => {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    for (const n of nodes) {
+      let t = n.nodeValue;
+      if (!t || t.trim().length < 4) continue;
+      for (const [real, fake] of list) if (t.includes(real)) t = t.split(real).join(fake);
+      if (t !== n.nodeValue) n.nodeValue = t;
+    }
+    for (const el of document.querySelectorAll("[title], [aria-label]")) {
+      for (const attr of ["title", "aria-label"]) {
+        let v = el.getAttribute(attr);
+        if (!v) continue;
+        for (const [real, fake] of list) if (v.includes(real)) v = v.split(real).join(fake);
+        el.setAttribute(attr, v);
+      }
+    }
+  }, pairs);
+}
+
 mkdirSync(OUT, { recursive: true });
+const maskPairs = MASK ? await maskTable() : null;
+if (MASK) console.log(`Che ${maskPairs.length} chuỗi (họ tên, MSSV, email sinh viên)`);
 const browser = await chromium.launch({ channel: process.env.SHOT_CHANNEL ?? "chrome" });
 const problems = [];
 let count = 0;
@@ -68,6 +118,7 @@ for (const w of WIDTHS) {
     await page.goto(BASE + s.url);
     await settle(page);
     if (s.prepare) { await s.prepare(page); await settle(page); }
+    if (MASK) await applyMask(page, maskPairs);
     const file = path.join(OUT, `${s.name}_${w.name}.png`);
     if (s.modal) {
       await page.locator(".ant-modal-content").screenshot({ path: file });
