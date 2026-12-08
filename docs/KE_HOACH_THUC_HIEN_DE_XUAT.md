@@ -90,6 +90,7 @@ Số liệu: Phụ lục 1. "Quyết định" = cần người dùng quyết đ�
 | B-22 | Kiểm thử | Playwright | `e2e/tests/responsive.spec.js` chờ đúng tiêu đề cũ ("Bảng cảnh báo sinh viên", "Tiến độ theo chương / tuần"); `e2e/report_shots.mjs` dùng tài khoản dữ liệu mô phỏng (`gv.tranminhhung`) và **gửi một tin** | Phải sửa kiểm thử khi đổi tiêu đề; không dùng lại script chụp cũ | E3.16, E2.04 | Không |
 | B-24 | Mục 5 (phát hiện khi làm E1.05) | Tổng lượt sau khi loại dự kiến 356.615 | Còn **1.301 sự kiện `userid = -1`** (1.290 `\core\event\user_graded` origin `web` do hệ thống chấm điểm + 11 `cli`) – không phải người dùng thật. Điều kiện `userid > 0` loại luôn nhóm này (cột `unique_users` vốn đã loại). Tổng bị loại: 1.437 (`userid = 0`) + 1.301 (`userid = -1`) + 171 (`cli` của quản trị) + 669 (`restore`) = 3.578 → còn **355.325** | Số "sau" khác dự kiến | Giữ `userid > 0` (đúng ý "chỉ người dùng thật" đã chốt) | Không |
 | B-23 | Kiểm thử | vitest | `vite.config.js` chạy vitest ở môi trường `node`, chỉ `src/**/*.test.js` | Không kiểm thử component React bằng vitest | Đặt logic vào hàm thuần (`.js`) để vitest kiểm; giao diện kiểm bằng Playwright. Không thêm thư viện | Không |
+| B-25 | M6 (phát hiện khi làm E7.02) | "2/38 môn không có bài tập hay bài kiểm tra" | Số 2/38 đếm cả bài **đang ẩn**. Môn 13433 có 4 bài tập nhưng cả 4 đều ẩn (`visible = 0`, thêm năm 2022–2023) – SV không thấy, luật cảnh báo cũng không tính. Đếm như luật (chỉ nội dung hiển thị): **3/38** môn (13433, 13696, 13739). Thêm: `mdl_forum`, `mdl_attendance` có trong dữ liệu nhưng **rỗng** → tên diễn đàn và mục điểm danh cũng là NULL (không chỉ resource / url) | Số trên giao diện khác đề xuất | Giữ cách đếm "chỉ nội dung hiển thị" (khớp `assignments.sql`); kết luận M6 dùng số tính từ dữ liệu (3/38); sửa số trong đề xuất ở E8.05 | Không |
 
 Các số khớp đề xuất: 751 / 721 / 777; 285/751; 607/751 (C2 = 2; 749/751 có C2 > 0); 231 lượt đỏ có điểm < 54; mức vàng
 15–54, đỏ 30–100; 9 / 5 / 8 / 16 môn chuyên cần (24 môn "không có dữ liệu" = 8 + 16); 25 mục ở 22/38 môn, 132 mục ở 112/173 môn;
@@ -1340,7 +1341,7 @@ Tất cả nằm trong `frontend/src`. Logic thuần tách ra file `.js` để v
   - Lệnh: `python -m etl.jobs.job_course_content [--as-of …]` – mặc định tính cho ngày của `LMS_AS_OF`. **Không** gọi
     `student_risk`, `course_progress`, `backfill`.
 - Dữ liệu dùng và độ mạnh: nhật ký, cấu trúc môn
-- Tiêu chí hoàn thành: trên `*_test`: `fact_course_usage` 38 dòng; 2 môn có `assignments + quizzes = 0`; `attendance_items` tổng
+- Tiêu chí hoàn thành: trên `*_test`: `fact_course_usage` 38 dòng; ~~2~~ 3 môn có `assignments + quizzes = 0` (B-25); `attendance_items` tổng
   25 ở 22 môn; `fact_course_module_access` có dòng cho 440 `resource` với `name` NULL
 - Kiểm thử: pytest `tests/etl/test_course_content.py` (transform với dữ liệu nhỏ; job chạy trên `*_test`)
 - Kiểm tra không vi phạm ràng buộc: chỉ `SELECT` trên `mdl_*`; chỉ ghi 3 bảng mới; không đụng rủi ro / tiến độ / luật

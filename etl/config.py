@@ -70,6 +70,7 @@ JOB_LOCK_KEYS: dict[str, int] = {        # khóa advisory trên CSDL analytics, 
     "student_risk": 7_424_103,
     "auto_prompt": 7_424_104,
     "message_dispatch": 7_424_105,
+    "course_content": 7_424_106,       # nội dung môn (V018, kế hoạch E7.02)
 }
 RETRY_DELAYS_SECONDS = (60, 300, 900)    # thử lại 3 lần: 1 – 5 – 15 phút (chỉ khi chạy bằng scheduler)
 RISK_SNAPSHOT_RETENTION_DAYS = 180       # bảo trì: giữ snapshot cuối mỗi tuần với dữ liệu cũ hơn

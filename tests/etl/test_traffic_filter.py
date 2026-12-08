@@ -12,7 +12,7 @@ from sqlalchemy import create_engine, text
 from database.config import load_db_config
 from etl.extract import load_sql
 
-BASE = 1_789_257_600          # 2026-09-13 00:00 +07
+BASE = 1_789_257_600          # 2026-09-13 00:00 UTC (07:00 giờ Việt Nam)
 
 
 @pytest.fixture()

@@ -8,6 +8,7 @@ Lập lịch ETL bằng APScheduler (SPEC 4.2). Chạy như một tiến trình 
 | course_progress  | phút 05 mỗi giờ       | thử lại 1–5–15 phút                                             |
 | student_risk     | 07:15–21:15, 2 giờ/lần | thử lại 1–5–15 phút                                             |
 | nightly          | 01:00                 | thử lại 1–5–15 phút                                             |
+| course_content   | 01:30                 | nội dung môn, mức dùng Moodle (bảng V018); thử lại 1–5–15 phút  |
 | maintenance      | Chủ nhật 03:00        | thử lại 1–5–15 phút                                             |
 | auto_prompt      | ngay sau student_risk | nhắc tự động (chức năng 2) – tạo tin trong hàng đợi             |
 | message_dispatch | mỗi phút              | gửi tin đến hạn; hàng đợi tự thử lại 1–5–15 phút cho từng tin   |
@@ -20,7 +21,8 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from etl.config import APP_TIMEZONE
-from etl.jobs import job_course_progress, job_messaging, job_student_risk, job_traffic, maintenance, nightly
+from etl.jobs import (job_course_content, job_course_progress, job_messaging, job_student_risk, job_traffic, maintenance,
+                      nightly)
 from etl.jobs.runner import configure_logging, run_with_retries
 
 log = logging.getLogger("etl.scheduler")
@@ -40,6 +42,8 @@ def build_scheduler() -> BlockingScheduler:
                   CronTrigger(hour="7-21/2", minute=15, timezone=APP_TIMEZONE), id="student_risk", **common)
     sched.add_job(_with_retries("nightly", nightly.run),
                   CronTrigger(hour=1, minute=0, timezone=APP_TIMEZONE), id="nightly", **common)
+    sched.add_job(_with_retries("course_content", job_course_content.run),
+                  CronTrigger(hour=1, minute=30, timezone=APP_TIMEZONE), id="course_content", **common)
     sched.add_job(_with_retries("maintenance", maintenance.run),
                   CronTrigger(day_of_week="sun", hour=3, minute=0, timezone=APP_TIMEZONE), id="maintenance", **common)
     sched.add_job(job_messaging.run_dispatch, CronTrigger(minute="*", timezone=APP_TIMEZONE), id="message_dispatch",
