@@ -8,6 +8,7 @@ name: lms-analytics
 x-app-env: &app-env
   APP_TIMEZONE: Asia/Ho_Chi_Minh
   LMS_AS_OF: ${LMS_AS_OF-2026-11-12T15:00:00+07:00}
+  ETL_EXCLUDED_COURSE_IDS: ${ETL_EXCLUDED_COURSE_IDS-13982}
   ANALYTICS_DB_HOST: db
   ANALYTICS_DB_PORT: "5432"
   ANALYTICS_DB_NAME: lms_analytics_real

@@ -14,6 +14,7 @@ import pandas as pd
 from sqlalchemy import Engine, text
 
 from common.settings import APP_TIMEZONE
+from etl.config import EXCLUDED_COURSE_IDS
 from etl.db import read_frame
 from etl.extract import load_sql
 from etl.transform.semester import academic_term, category_term, term_start
@@ -97,7 +98,8 @@ def start_of_day(moment: datetime) -> datetime:
 def extract_course_dataset(moodle: Engine, as_of: datetime) -> CourseDataset:
     day_start = start_of_day(as_of)
     params = {"as_of": int(as_of.timestamp()), "day_start": int(day_start.timestamp()),
-              "term_start": int(term_start(as_of).timestamp()), "tz": APP_TIMEZONE}
+              "term_start": int(term_start(as_of).timestamp()), "tz": APP_TIMEZONE,
+              "excluded_course_ids": list(EXCLUDED_COURSE_IDS)}
     with moodle.connect().execution_options(isolation_level="REPEATABLE READ") as conn:
         courses = read_frame(conn, load_sql("courses"), params)
         warn_term_mismatch(courses)

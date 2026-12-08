@@ -14,6 +14,7 @@ import sys
 from datetime import datetime
 
 from common.settings import APP_TIMEZONE
+from etl.config import EXCLUDED_COURSE_IDS
 from etl.db import read_frame
 from etl.extract import load_sql
 from etl.extract.course_data import start_of_day, warn_term_mismatch
@@ -30,7 +31,8 @@ JOB_NAME = "course_content"
 def compute(ctx: JobContext) -> JobStats:
     as_of = ctx.as_of
     params = {"as_of": int(as_of.timestamp()), "day_start": int(start_of_day(as_of).timestamp()),
-              "term_start": int(term_start(as_of).timestamp()), "tz": APP_TIMEZONE}
+              "term_start": int(term_start(as_of).timestamp()), "tz": APP_TIMEZONE,
+              "excluded_course_ids": list(EXCLUDED_COURSE_IDS)}
     with ctx.moodle.connect().execution_options(isolation_level="REPEATABLE READ") as conn:
         courses = read_frame(conn, load_sql("courses"), params)
         warn_term_mismatch(courses)

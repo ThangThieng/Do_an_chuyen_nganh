@@ -4,7 +4,15 @@ Mọi ngưỡng nghiệp vụ đặt ở đây để tinh chỉnh khi họp vớ
 """
 from __future__ import annotations
 
+import os
+
 from common.settings import APP_TIMEZONE, TZ  # noqa: F401  (tái xuất cho các module ETL)
+
+# ----------------------------------------------------------------------------- môn loại khỏi thống kê
+# id môn (mdl_course.id) KHÔNG đưa vào ETL dù đang diễn ra, đọc từ .env: ETL_EXCLUDED_COURSE_IDS=13982,...
+# Dữ liệu thật 12/11/2026: 13982 = môn cao học [CTK34CHA_U] (quyết định 08/12/2026: chỉ thống kê bậc đại học).
+EXCLUDED_COURSE_IDS: tuple[int, ...] = tuple(
+    int(x) for x in os.getenv("ETL_EXCLUDED_COURSE_IDS", "").replace(" ", "").split(",") if x)
 
 # ----------------------------------------------------------------------------- học kỳ (SPEC 1.1)
 # Tháng bắt đầu môn học -> học kỳ. HK1: 8–12 (năm học Y–Y+1); HK2: 1–5 và HK3 (hè): 6–7 (năm học Y-1–Y)

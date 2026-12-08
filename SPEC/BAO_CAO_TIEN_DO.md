@@ -611,3 +611,5 @@ python -m backend.app.cli set-password --username <tên>
 > Quay lại dữ liệu giả: đổi 3 dòng trên về `moodle_src`, `lms_analytics`, `2026-11-06T10:30:00+07:00` rồi khởi động lại backend và ETL. Biến môi trường cùng tên ghi đè `.env`, dùng được để chạy pytest trên dữ liệu giả mà không sửa file.
 
 > File CSV dữ liệu thật và ảnh chụp màn hình có tên người thật không đặt trong repo.
+
+> 08/12/2026: theo quyết định của nhóm, chỉ thống kê bậc đại học. `ETL_EXCLUDED_COURSE_IDS=13982` (môn cao học [CTK34CHA_U], 21 học viên) loại môn này khỏi ETL; dữ liệu cũ của môn đã xóa khỏi CSDL phân tích. HK1 2026–2027 còn 37 môn, 1.140 sinh viên. Môn 13816 "Nhập môn ngành Công nghệ Thông tin" nằm nhầm thư mục HK1 2025–2026 trên Moodle nhưng tạo ngày 21/09/2026, vẫn tính vào HK1 2026–2027 theo ngày bắt đầu.

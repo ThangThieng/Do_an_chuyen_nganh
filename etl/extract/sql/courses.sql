@@ -45,4 +45,6 @@ WHERE c.id <> 1
   -- Môn không có ai được gán vai trò giảng viên / trợ giảng: không đưa vào thống kê (không ai phụ trách,
   -- không ai nhận cảnh báo). Dữ liệu thật 12/11/2026: loại UDCNTT-AVK49AE.
   AND t.teacher_ids IS NOT NULL
+  -- Môn bị loại có chủ đích (etl/config.py EXCLUDED_COURSE_IDS, vd môn cao học 13982)
+  AND NOT (c.id = ANY(CAST(:excluded_course_ids AS bigint[])))
 ORDER BY c.id
