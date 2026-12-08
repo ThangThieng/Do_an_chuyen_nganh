@@ -170,6 +170,10 @@ def test_foreign_keys(db):
         ("analytics.outbound_message", "analytics.intervention_log"),
         ("analytics.intervention_log", "analytics.outbound_message"),
         ("analytics.channel_check", "analytics.app_user"),
+        # V018 – nội dung môn (đề xuất M4, M6)
+        ("analytics.fact_course_module_access", "analytics.etl_run_log"),
+        ("analytics.fact_course_usage", "analytics.etl_run_log"),
+        ("analytics.dim_assignment", "analytics.etl_run_log"),
     }
 
 
@@ -380,3 +384,62 @@ def test_intervention_log_constraints(db):
             insert(db, "intervention_log", {"course_id": 101, "user_id": 2301, "teacher_id": 501, "action_type": "SMS"})
     insert(db, "intervention_log", {"course_id": 101, "user_id": 2301, "teacher_id": 501, "action_type": "NOTE",
                                     "content": "Đã nhắc trên lớp", "risk_level_at_time": "RED"})
+
+
+# ----------------------------------------------------------------------------- V018: nội dung môn (E7.01)
+@pytest.mark.parametrize(
+    ("table", "expected"),
+    [
+        ("fact_course_module_access", ["course_id", "stat_date", "cmid"]),
+        ("fact_course_usage", ["course_id", "stat_date"]),
+        ("dim_assignment", ["assign_id"]),
+    ],
+)
+def test_v018_primary_keys(db, table, expected):
+    columns = db.execute(
+        """
+        SELECT a.attname
+        FROM pg_index i
+        JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
+        WHERE i.indrelid = %s::regclass AND i.indisprimary
+        ORDER BY array_position(i.indkey::int2[], a.attnum)
+        """,
+        (f"{SCHEMA}.{table}",),
+    ).fetchall()
+    assert [c[0] for c in columns] == expected
+
+
+def module_access_row(**overrides) -> dict:
+    row = {"stat_date": TEST_DAY, "course_id": 101, "cmid": 9001, "module": "resource", "name": None,
+           "section_no": 1, "section_name": "Chương 1", "position": 1, "enrolled": 60, "students_opened": 30}
+    row.update(overrides)
+    return row
+
+
+def usage_row(**overrides) -> dict:
+    row = {"stat_date": TEST_DAY, "course_id": 101, "assignments": 5, "quizzes": 1, "resources": 10, "urls": 2,
+           "forums": 1, "other_modules": 3, "teacher_active_days": 20, "attendance_items": 1, "attendance_graded": 0}
+    row.update(overrides)
+    return row
+
+
+def test_v018_valid_rows_are_accepted(db):
+    insert(db, "fact_course_module_access", module_access_row())
+    insert(db, "fact_course_usage", usage_row())
+    insert(db, "dim_assignment", {"assign_id": -999001, "course_id": 101, "kind": "quiz", "name": "Kiểm tra 1",
+                                  "duedate_general": 1_800_000_000, "due_source": "timeclose"})
+
+
+@pytest.mark.parametrize(
+    ("table", "row"),
+    [
+        ("fact_course_module_access", module_access_row(students_opened=61)),
+        ("fact_course_module_access", module_access_row(position=0)),
+        ("fact_course_usage", usage_row(assignments=-1)),
+        ("dim_assignment", {"assign_id": 999002, "course_id": 101, "kind": "lesson", "name": "x", "due_source": "none"}),
+        ("dim_assignment", {"assign_id": 999003, "course_id": 101, "kind": "assign", "name": "x", "due_source": "khac"}),
+    ],
+)
+def test_v018_constraints_reject_invalid_data(db, table, row):
+    with pytest.raises(errors.CheckViolation):
+        insert(db, table, row)
