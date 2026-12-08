@@ -130,7 +130,11 @@ export default function AdminTraffic() {
               <>
                 <TrafficHeatmap matrix={heatmap.data.matrix} metric="online" />
                 <OperationHints matrix={heatmap.data.matrix} />
-                <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>{HEATMAP_SCOPE_NOTE}</div>
+                {/* H10 (kế hoạch E4.10): giới hạn của kết luận khung bảo trì, ngay dưới dòng kết luận */}
+                <div className="block-note" data-role="maintenance-note">
+                  Tính từ hoạt động trong các môn học; hoạt động ngoài môn (đăng nhập, trang chủ, ứng dụng điện thoại) không có
+                  trong dữ liệu, nên khung "vắng nhất" chỉ là gợi ý. {HEATMAP_SCOPE_NOTE}
+                </div>
               </>
             )}
           </QuestionBlock>
