@@ -627,3 +627,40 @@ body {
 .explain-formula {
   background: #f6f8fa; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 12px; font-weight: 500;
 }
+
+/* M5 – dòng thời gian bài tập (E6.01) */
+.timeline { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.timeline-row { display: grid; grid-template-columns: minmax(140px, 26%) 1fr 128px; align-items: center; gap: 10px; min-height: 26px; }
+.timeline-head { font-size: 12px; color: #52514e; border-bottom: 1px solid #e1e0d9; padding-bottom: 4px; }
+.timeline-axis { display: flex; justify-content: space-between; gap: 8px; }
+.timeline-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.timeline-track { position: relative; height: 20px; border-bottom: 1px dashed #d6d5cf; }
+.timeline-due, .timeline-dot { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.timeline-due { font-size: 14px; line-height: 1; }
+.timeline-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px currentColor; }
+.timeline-gap { position: absolute; top: 50%; height: 2px; transform: translateY(-50%); opacity: .45; }
+.timeline-status { border-radius: 4px; padding: 1px 6px; font-size: 12px; white-space: nowrap; }
+.timeline-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.timeline-symbol { display: inline-block; min-width: 20px; text-align: center; border-radius: 4px; margin-right: 6px; }
+
+/* M1 / M2 – chú thích và tiêu đề cột xoay (E6.02, E6.03) */
+.matrix-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: #52514e; margin-bottom: 8px; }
+.matrix-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.matrix-legend i { display: inline-block; min-width: 18px; height: 16px; line-height: 16px; text-align: center; font-style: normal;
+  border: 1px solid #d6d5cf; border-radius: 3px; font-size: 11px; }
+.matrix thead th.matrix-rot { vertical-align: bottom; padding: 4px 2px; }
+.matrix thead th.matrix-rot span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; max-height: 140px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.matrix tbody td { box-shadow: inset 0 0 0 1px #e1e0d9; }
+
+/* M3 – bảng 4 ô trên điện thoại (E6.04) */
+.quadrant-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.quadrant-table th, .quadrant-table td { border-bottom: 1px solid #e1e0d9; padding: 6px; text-align: left; vertical-align: top; }
+.quadrant-table thead th { color: #52514e; font-weight: 600; }
+.link-btn { background: none; border: 0; padding: 0; color: #1d5fb4; cursor: pointer; font: inherit; text-align: left; }
+.link-btn:hover, .link-btn:focus-visible { text-decoration: underline; }
+.quadrant-table tbody th { width: 36%; }
+
+/* Hàng đo độ rộng cột của bảng Ant Design (aria-hidden) chứa bản sao nút "?" ở tiêu đề – ẩn để phím Tab không vào
+   (visibility giữ nguyên bố cục nên việc đo cột không đổi). */
+.ant-table-measure-row { visibility: hidden; }

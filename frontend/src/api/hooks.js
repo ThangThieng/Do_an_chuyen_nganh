@@ -337,3 +337,10 @@ export function useChannelTest() {
     },
   });
 }
+
+/** Biểu đồ mới cấp lớp (giai đoạn 6): kind = assignment-matrix | activity-matrix | quadrant; admin = trang Môn học chỉ xem. */
+export const useClassView = (kind, courseId, admin = false) => useQuery({
+  queryKey: ["class-view", kind, admin ? "admin" : "teacher", courseId],
+  queryFn: () => get(`/${admin ? "admin" : "teacher"}/courses/${courseId}/${kind}`),
+  enabled: !!courseId,
+});

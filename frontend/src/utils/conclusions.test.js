@@ -111,3 +111,14 @@ describe("định dạng và phạm vi", () => {
     expect(dayLabel(null, false)).toBe("hôm nay");
   });
 });
+
+describe("quadrantSummary (M3)", () => {
+  it("số liệu môn 13734 ngày 12/11", async () => {
+    const { quadrantSummary } = await import("./conclusions.js");
+    const g = (n) => Array.from({ length: n }, (_, i) => ({ user_id: i }));
+    expect(quadrantSummary({ neither: g(15), no_submit: g(4), low_access: g(6), ok: g(35) }))
+      .toBe("15/60 em không vào, không nộp; 4 em vào nhiều nhưng không nộp.");
+    expect(quadrantSummary({ neither: [], no_submit: [], low_access: [], ok: [] }, 5))
+      .toBe("5 em chưa có bài tới hạn, chưa vẽ được biểu đồ.");
+  });
+});

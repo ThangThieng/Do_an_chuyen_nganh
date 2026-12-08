@@ -236,3 +236,13 @@ export function dayLabel(asOf, frozen) {
   const [, m, d] = date.split("-");
   return `ngày ${d}/${m} (tính đến ${time})`;
 }
+
+/** Biểu đồ 4 ô (M3): groups {neither, no_submit, low_access, ok} – mảng em; excluded = số em chưa có bài tới hạn. */
+export function quadrantSummary(groups, excluded = 0) {
+  const n = Object.values(groups ?? {}).reduce((s, g) => s + g.length, 0);
+  if (!n) return excluded ? `${fmtInt(excluded)} em chưa có bài tới hạn, chưa vẽ được biểu đồ.` : alt.noData("bài tập và truy cập");
+  const a = groups.neither.length;
+  const b = groups.no_submit.length;
+  const head = a ? `${fmtInt(a)}/${fmtInt(n)} em không vào, không nộp` : `Không em nào vừa ít vào vừa thiếu bài`;
+  return `${head}; ${fmtInt(b)} em vào nhiều nhưng không nộp.`;
+}

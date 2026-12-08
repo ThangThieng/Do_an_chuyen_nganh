@@ -65,7 +65,7 @@ export default function MatrixView({ rows, columns, renderCell, footer, footerLa
             <thead>
               <tr>
                 <th scope="col" className="matrix-name">Sinh viên</th>
-                {columns.map((c) => <th scope="col" key={c.key} title={c.title ?? c.label}>{c.label}</th>)}
+                {columns.map((c) => <th scope="col" key={c.key} title={c.title ?? c.label} className={c.className}><span>{c.label}</span></th>)}
               </tr>
             </thead>
             <tbody>

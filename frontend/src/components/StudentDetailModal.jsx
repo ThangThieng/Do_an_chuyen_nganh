@@ -13,7 +13,9 @@ import { useState } from "react";
 import { errorMessage, errorText } from "../api/client.js";
 import { useAdminStudentCompare, useAdminStudentDetail, useCreateIntervention, useRiskRule, useStudentCompare,
   useStudentDetail } from "../api/hooks.js";
+import AssignmentTimeline from "../charts/AssignmentTimeline.jsx";
 import { StudentCompareChart, WeeklyActivityChart } from "../charts/StudentCharts.jsx";
+import { useDataScope } from "./DataScopeLine.jsx";
 import { ACTIONS, RISK } from "../theme/tokens.js";
 import { fewAttendanceDays, absenceCountText, fmtDate, fmtDateTime, fmtDaysSince, fmtShortDate, isGradebookAttendance, riskTransitions } from "../utils/format.js";
 import MessageComposer from "./MessageComposer.jsx";
@@ -36,19 +38,6 @@ function Section({ question, conclusion, extra, children }) {
       {children}
     </section>
   );
-}
-
-// Nền nhạt + chữ đậm cùng tông (tag màu preset của Ant Design không đạt tương phản WCAG AA)
-const ASSIGNMENT_TAG = {
-  on_time: { tone: RISK.GREEN, text: "đúng hạn" },
-  late: { tone: RISK.YELLOW, text: "trễ hạn" },
-  missing: { tone: RISK.RED, text: "thiếu" },
-  not_due: { tone: null, text: "chưa tới hạn" },
-};
-
-function assignmentState(a) {
-  if (a.status === "submitted") return a.late ? "late" : "on_time";
-  return a.status === "missing" ? "missing" : "not_due";
 }
 
 function NoteDialog({ action, student, courseId, onClose }) {
@@ -87,6 +76,7 @@ export default function StudentDetailModal({ courseId, userId, onClose, readOnly
   const adminCompare = useAdminStudentCompare(readOnly ? courseId : null, userId);
   const compare = readOnly ? adminCompare : teacherCompare;
   const rule = useRiskRule(courseId);
+  const scope = useDataScope();
   const [note, setNote] = useState(null);
   const [compose, setCompose] = useState(null);
   const [scoreView, setScoreView] = useState("bars");
@@ -159,20 +149,7 @@ export default function StudentDetailModal({ courseId, userId, onClose, readOnly
           </Section>
 
           <Section question="Em có nộp bài đúng hạn không?" conclusion={studentAssignments(s.assignment_detail)}>
-            {s.assignment_detail.length ? (
-              <Space wrap size={[6, 6]}>
-                {s.assignment_detail.map((a) => {
-                  const state = ASSIGNMENT_TAG[assignmentState(a)];
-                  return (
-                    <Tooltip key={a.assign_id ?? a.name} title={`Hạn ${fmtDateTime(a.duedate)}${a.submitted_at ? ` · nộp ${fmtDateTime(a.submitted_at)}` : ""}`}>
-                      <Tag style={state.tone ? { color: state.tone.ink, background: state.tone.tint, borderColor: state.tone.color } : undefined}>
-                        {a.name}{a.kind === "quiz" ? " (trắc nghiệm)" : ""} – {state.text}
-                      </Tag>
-                    </Tooltip>
-                  );
-                })}
-              </Space>
-            ) : <span className="muted">Môn chưa có bài tập</span>}
+            <AssignmentTimeline details={s.assignment_detail} end={scope?.asOf} />
           </Section>
 
           <Section question="Em có học đều và so với lớp thế nào?"

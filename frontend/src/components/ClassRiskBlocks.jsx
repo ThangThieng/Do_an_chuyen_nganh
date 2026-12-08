@@ -64,9 +64,9 @@ export function ReasonCombosBlock({ sum, active, onPick }) {
       conclusion={sum ? reasonCombos(sum.reason_combos) : null}
       empty={sum && !rows.length ? "Không có em nào Nguy cơ cao hoặc Cần lưu ý." : undefined}
       note="Mỗi hàng là một tổ hợp lý do; số trên thanh là số em Nguy cơ cao (đỏ) và Cần lưu ý (vàng). Nhấn một hàng để lọc bảng bên dưới.">
-      <div className="combo-list" role="list">
+      <div className="combo-list">
         {rows.map((r) => (
-          <button key={r.key} type="button" role="listitem" className={`combo-row${active === r.key ? " active" : ""}`}
+          <button key={r.key} type="button" className={`combo-row${active === r.key ? " active" : ""}`}
             aria-pressed={active === r.key} onClick={() => onPick(active === r.key ? null : r.key)}
             aria-label={`${cap(r.label)}: ${r.red} em Nguy cơ cao, ${r.yellow} em Cần lưu ý`}>
             <span className="combo-label">{cap(r.label)}</span>

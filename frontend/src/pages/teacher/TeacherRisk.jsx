@@ -2,13 +2,15 @@
  * GV – Cảnh báo (đề xuất mục 3.6): câu hỏi chính "Em nào trong lớp cần giúp, vì sao?"
  *   0 huy hiệu độ phủ tiêu chí + phạm vi → 1 "Lớp có bao nhiêu em cần giúp?" (3 thẻ + thanh 3 màu, B1)
  *   → 2 "Các em bị cảnh báo vì lý do gì?" (B5, R1 bỏ biểu đồ tròn) → 3 "Em nào cần liên hệ trước?" (bảng)
+ *   (thẻ chuyển Danh sách / Biểu đồ 4 ô – M3, E6.04)
  *   → 4 "Tỷ lệ Nguy cơ cao của lớp thay đổi thế nào qua các tuần?" (B2, H4 – chuyển xuống dưới bảng).
  */
-import { Alert, App, Button, Col, Dropdown, Row } from "antd";
+import { Alert, App, Button, Col, Dropdown, Row, Tabs } from "antd";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { downloadFile, errorMessage, errorText } from "../../api/client.js";
 import { useRiskStudents, useRiskSummary } from "../../api/hooks.js";
+import QuadrantChart from "../../charts/QuadrantChart.jsx";
 import { LevelCardsBlock, ReasonCombosBlock, groupCombos } from "../../components/ClassRiskBlocks.jsx";
 import { PageQuestion, QuestionBlock } from "../../components/common.jsx";
 import CoverageBadge from "../../components/CoverageBadge.jsx";
@@ -69,13 +71,17 @@ export default function TeacherRisk() {
 
         <Col span={24}>
           <QuestionBlock question="Em nào cần liên hệ trước?" bare testId="bang-canh-bao">
-            <RiskStudentTable state={table} setState={update} data={students.data} loading={students.isFetching}
-              onOpen={setOpenUser} rule={rule} criteria={sum?.criteria} comboLabelText={comboText}
-              toolbarExtra={(
-                <Dropdown menu={{ items: [{ key: "xlsx", label: "Excel (.xlsx)" }, { key: "pdf", label: "PDF" }], onClick: onExport }}>
-                  <Button loading={exporting}>Xuất danh sách</Button>
-                </Dropdown>
-              )} />
+            <Tabs items={[
+              { key: "list", label: "Danh sách", children: (
+                <RiskStudentTable state={table} setState={update} data={students.data} loading={students.isFetching}
+                  onOpen={setOpenUser} rule={rule} criteria={sum?.criteria} comboLabelText={comboText}
+                  toolbarExtra={(
+                    <Dropdown menu={{ items: [{ key: "xlsx", label: "Excel (.xlsx)" }, { key: "pdf", label: "PDF" }], onClick: onExport }}>
+                      <Button loading={exporting}>Xuất danh sách</Button>
+                    </Dropdown>
+                  )} />) },
+              { key: "quadrant", label: "Biểu đồ 4 ô", children: <QuadrantChart courseId={courseId} onPick={setOpenUser} /> },
+            ]} />
           </QuestionBlock>
         </Col>
 

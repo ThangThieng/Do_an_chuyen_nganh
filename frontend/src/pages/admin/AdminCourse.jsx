@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { errorText } from "../../api/client.js";
 import { useAdminRiskStudents, useAdminRiskSummary, useCourseStudents } from "../../api/hooks.js";
+import QuadrantChart from "../../charts/QuadrantChart.jsx";
 import { LevelCardsBlock, ReasonCombosBlock, groupCombos } from "../../components/ClassRiskBlocks.jsx";
 import { PageQuestion, QuestionBlock } from "../../components/common.jsx";
 import { CourseStudentsTable } from "../../components/CourseTables.jsx";
@@ -63,6 +64,7 @@ export default function AdminCourse() {
               { key: "risk", label: "Bảng cảnh báo", children: (
                 <RiskStudentTable state={table} setState={update} data={students.data} loading={students.isFetching}
                   onOpen={setOpenUser} rule={sum?.rule} criteria={sum?.criteria} comboLabelText={comboText} />) },
+              { key: "quadrant", label: "Biểu đồ 4 ô", children: <QuadrantChart admin courseId={courseId} onPick={setOpenUser} /> },
               { key: "all", label: "Tất cả sinh viên", children: <CourseStudentsTable courseId={courseId} onPick={setOpenUser} /> },
             ]} />
           </QuestionBlock>

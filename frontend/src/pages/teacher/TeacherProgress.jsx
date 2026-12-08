@@ -1,6 +1,8 @@
 /**
  * GV – Tiến độ lớp (đề xuất mục 3.8): câu hỏi chính "Lớp đang học tới đâu, phần nào bị bỏ lại?".
  * R5 (kế hoạch E3.13): gộp thẻ "Tiến độ lớp" (các thanh tỷ lệ) vào hàng KPI; thẻ Chuyên cần chỉ hiện khi môn có dữ liệu.
+ * 5 khối: KPI → M2 SV × bài tập (E6.02) → M1 SV × tuần (E6.03, R6 bỏ biểu đồ "Sinh viên hoạt động") → nội dung bị bỏ qua
+ * → tỷ lệ nộp bài. Nhấn hàng ma trận -> cửa sổ chi tiết sinh viên.
  */
 import { Alert, Col, Progress, Row, Segmented } from "antd";
 import dayjs from "dayjs";
@@ -11,7 +13,11 @@ import { errorText } from "../../api/client.js";
 import { useCourseProgress } from "../../api/hooks.js";
 import { axis, crosshair } from "../../charts/setup.js";
 import { KpiCard, PageQuestion, QuestionBlock } from "../../components/common.jsx";
+import { ActivityMatrixBlock, AssignmentMatrixBlock } from "../../components/ClassMatrixBlocks.jsx";
 import DataScopeLine from "../../components/DataScopeLine.jsx";
+import StudentDetailModal from "../../components/StudentDetailModal.jsx";
+import { SelectedStudentProvider } from "../../utils/selectedStudent.jsx";
+import useStudentParam from "../../utils/useStudentParam.js";
 import { SERIES } from "../../theme/tokens.js";
 import { lowOpened, submissionChange } from "../../utils/conclusions.js";
 import { NO_DATA, fmtDate, fmtDecimal, fmtInt, fmtPercent } from "../../utils/format.js";
@@ -21,40 +27,10 @@ const periodLabel = (p, granularity) => (granularity === "week" ? `${dayjs(p.per
 export default function TeacherProgress() {
   const { courseId } = useParams();
   const [granularity, setGranularity] = useState("week");
+  const [openUser, setOpenUser, closeUser] = useStudentParam();
   const progress = useCourseProgress(courseId, granularity);
   const d = progress.data;
   const s = d?.summary;
-
-  const activeChart = useMemo(() => {
-    if (!d) return null;
-    const key = granularity === "week" ? "active_students_7d" : "active_students_day";
-    return {
-      data: {
-        labels: d.series.map((p) => periodLabel(p, granularity)),
-        datasets: [{
-          label: granularity === "week" ? "SV hoạt động trong tuần" : "SV hoạt động trong ngày",
-          data: d.series.map((p) => p[key]), borderColor: SERIES.blue, backgroundColor: "rgba(42, 120, 214, 0.10)", fill: "origin", tension: 0.3,
-          pointRadius: granularity === "week" ? 4 : 0, pointBackgroundColor: SERIES.blue, pointBorderColor: "#fff", pointBorderWidth: 2,
-        }],
-      },
-      options: {
-        interaction: { mode: "index", intersect: false },
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              title: (ctx) => {
-                const p = d.series[ctx[0].dataIndex];
-                return granularity === "week" ? `Tuần ${p.period} (${fmtDate(p.period_start)} – ${fmtDate(p.period_end)})` : fmtDate(p.period_start);
-              },
-              label: (ctx) => ` ${fmtInt(ctx.parsed.y)} / ${fmtInt(d.series[ctx.dataIndex].enrolled)} SV hoạt động`,
-            },
-          },
-        },
-        scales: { x: axis({ grid: { display: false }, ticks: { maxTicksLimit: 16, maxRotation: 0 } }), y: axis({ beginAtZero: true, ticks: { precision: 0 } }) },
-      },
-    };
-  }, [d, granularity]);
 
   // Môn không theo dõi hoàn thành hoạt động (dữ liệu thật không có bảng hoàn thành): ẩn mọi chỗ "Hoàn thành".
   const hasCompletion = !!d && (d.summary?.avg_completion_rate != null || d.series.some((p) => p.avg_completion_rate != null));
@@ -111,7 +87,7 @@ export default function TeacherProgress() {
   const submissionSeries = (d?.series ?? []).map((p) => ({ date: p.period_end ?? p.period_start, rate: p.assignment_submission_rate }));
 
   return (
-    <>
+    <SelectedStudentProvider>
     <PageQuestion scope={<DataScopeLine />}>Lớp đang học tới đâu, phần nào bị bỏ lại?</PageQuestion>
     <Row gutter={[16, 16]}>
       <Col span={24}>
@@ -138,6 +114,13 @@ export default function TeacherProgress() {
         </QuestionBlock>
       </Col>
 
+      <Col span={24}>
+        <AssignmentMatrixBlock courseId={courseId} onPick={setOpenUser} />
+      </Col>
+      <Col span={24}>
+        <ActivityMatrixBlock courseId={courseId} onPick={setOpenUser} />
+      </Col>
+
       <Col xs={24} xl={12}>
         <QuestionBlock question="Nội dung nào sinh viên bỏ qua?" bare loading={!d}
           conclusion={d ? lowOpened(sectionItems, 50, "chương") : null}
@@ -159,13 +142,6 @@ export default function TeacherProgress() {
       </Col>
 
       <Col xs={24} xl={12}>
-        <QuestionBlock question="Bao nhiêu sinh viên hoạt động mỗi tuần?" subtitle={granularity === "week" ? "Số SV có truy cập trong mỗi tuần" : "Số SV có truy cập trong mỗi ngày"}
-          extra={granularityControl} loading={progress.isLoading} error={progress.error} fetching={progress.isFetching}
-          table={{ rowKey: "period", dataSource: d?.series ?? [], columns: tableColumns }}>
-          {activeChart && <Line data={activeChart.data} options={activeChart.options} plugins={[crosshair]} role="img" aria-label="Sinh viên hoạt động theo thời gian" />}
-        </QuestionBlock>
-      </Col>
-      <Col span={24}>
         <QuestionBlock question="Tỷ lệ nộp bài thay đổi thế nào?"
           conclusion={d ? submissionChange(submissionSeries) : null}
           note={`Khoảng trống trên đường = chưa có dữ liệu để tính${d?.attendance_from_gradebook ? ". Chuyên cần lấy từ sổ điểm không có lịch sử nên không vẽ theo thời gian" : ""}.`}
@@ -175,6 +151,7 @@ export default function TeacherProgress() {
         </QuestionBlock>
       </Col>
     </Row>
-    </>
+    {openUser && <StudentDetailModal courseId={courseId} userId={openUser} onClose={closeUser} />}
+    </SelectedStudentProvider>
   );
 }
