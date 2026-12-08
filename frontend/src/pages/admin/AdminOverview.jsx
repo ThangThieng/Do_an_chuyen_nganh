@@ -5,7 +5,7 @@
  * (trùng trang Lưu lượng, dữ liệu yếu). Nhấn một Khoa / bộ môn để mở trang Khoa (URL riêng).
  */
 import { useQueryClient } from "@tanstack/react-query";
-import { App, Button, Card, Col, Dropdown, Row, Table } from "antd";
+import { App, Button, Col, Dropdown, Row, Table } from "antd";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { downloadFile, errorMessage } from "../../api/client.js";
@@ -14,11 +14,10 @@ import { ComparisonColumns, RiskShareBars, VolumeColumns, chartHeight } from "..
 import { Delta, KpiCard, PageQuestion, QuestionBlock } from "../../components/common.jsx";
 import DataScopeLine from "../../components/DataScopeLine.jsx";
 import LevelBreadcrumb from "../../components/LevelBreadcrumb.jsx";
-import MetricInfo from "../../components/MetricInfo.jsx";
 import RiskOverviewPanel from "../../components/RiskOverviewPanel.jsx";
 import TermFilterBar from "../../components/TermFilterBar.jsx";
 import { RISK } from "../../theme/tokens.js";
-import { kpiRed } from "../../utils/conclusions.js";
+import { compareGroups, kpiRed } from "../../utils/conclusions.js";
 import { fmtInt, fmtPercent } from "../../utils/format.js";
 import useTerm from "../../utils/useTerm.js";
 
@@ -56,7 +55,9 @@ export default function AdminOverview() {
   const avgLabel = onlyOneFaculty ? "toàn khoa" : "toàn trường";
   const labelKey = byDepartment ? "group_name" : "faculty_name";
   // Hơn 8 khoa: biểu đồ tự chuyển thanh ngang; mặc định hiện 10 khoa đầu (theo quy mô) kèm "Xem tất cả" (Mục 3.2)
-  const faculties = !showAll && allFaculties.length > MANY_FACULTIES ? allFaculties.slice(0, TOP_FACULTIES) : allFaculties;
+  // B4: ghi số SV (lượt ghi danh) cạnh tên – đơn vị nhỏ dễ dao động
+  const faculties = (!showAll && allFaculties.length > MANY_FACULTIES ? allFaculties.slice(0, TOP_FACULTIES) : allFaculties)
+    .map((f) => ({ ...f, [labelKey]: f[labelKey], chart_label: `${f[labelKey]} – ${fmtInt(f.enrolled)} lượt` }));
   const rateKey = focusLevel ? `${focusLevel.toLowerCase()}_rate` : null;
   const highlight = rateKey && school?.[rateKey] != null
     ? (f) => f[rateKey] != null && Number(f[rateKey]) > Number(school[rateKey]) : undefined;
@@ -141,9 +142,11 @@ export default function AdminOverview() {
         </Col>
 
         <Col span={24}>
-          <Card title={byDepartment ? `So sánh giữa các bộ môn / chuyên ngành – ${allFaculties[0]?.faculty_name ?? ""}` : "So sánh giữa các Khoa"}
-            extra={<MetricInfo metric={{ keys: ["enrolled", "unique_students", "active_rate", "risk_level"],
-              note: school ? `${customCourses}/${school.course_count} môn dùng luật cảnh báo riêng (cột "Môn dùng luật riêng" trong bảng).` : undefined }} />}
+          <QuestionBlock question={byDepartment ? "Bộ môn nào cần chú ý?" : "Khoa nào cần chú ý?"} bare testId="khoi-so-sanh"
+            conclusion={allFaculties.length ? compareGroups(allFaculties.map((f) => ({ label: f[labelKey], rate: f.red_rate, n: f.enrolled })),
+              { units: unitLabel }) : null}
+            info={{ keys: ["enrolled", "unique_students", "active_rate", "risk_level"],
+              note: school ? `${customCourses}/${school.course_count} môn dùng luật cảnh báo riêng (cột "Môn dùng luật riêng" trong bảng).` : undefined }}
             loading={compare.isLoading || (onlyOneFaculty && departments.isLoading)}>
             {byDepartment && <div className="muted" style={{ marginBottom: 8 }}>Học kỳ này chỉ có dữ liệu của 1 khoa nên so sánh các bộ môn / chuyên ngành của khoa đó. Nhấn vào một cột hoặc dòng để xem các môn của bộ môn / chuyên ngành đó.</div>}
             {onlyOne && !byDepartment && <div className="muted" style={{ marginBottom: 8 }}>Học kỳ này mới có dữ liệu của 1 khoa.</div>}
@@ -157,14 +160,14 @@ export default function AdminOverview() {
               <Col xs={24} lg={8}>
                 <div className="chart-title">Quy mô (lượt ghi danh)</div>
                 <div style={{ height: chartHeight(faculties.length) }}>
-                  <VolumeColumns items={faculties} labelKey={labelKey} onSelect={openFaculty}
+                  <VolumeColumns items={faculties} labelKey="chart_label" onSelect={openFaculty}
                     highlight={highlight} highlightNote={highlightNote} />
                 </div>
               </Col>
               <Col xs={24} lg={8}>
                 <div className="chart-title">Tỷ lệ tương tác</div>
                 <div style={{ height: chartHeight(faculties.length) }}>
-                  <ComparisonColumns items={faculties} labelKey={labelKey} valueKey="active_rate" label="Tỷ lệ tương tác"
+                  <ComparisonColumns items={faculties} labelKey="chart_label" valueKey="active_rate" label="Tỷ lệ tương tác"
                     reference={school?.active_rate != null ? { value: Number(school.active_rate), label: `TB ${avgLabel} ${fmtPercent(school.active_rate)}` } : undefined}
                     onSelect={openFaculty} highlight={highlight} highlightNote={highlightNote} />
                 </div>
@@ -172,7 +175,7 @@ export default function AdminOverview() {
               <Col xs={24} lg={8}>
                 <div className="chart-title">Phân bố mức rủi ro</div>
                 <div style={{ height: chartHeight(faculties.length) }}>
-                  <RiskShareBars items={faculties} labelKey={labelKey} onSelect={openFaculty}
+                  <RiskShareBars items={faculties} labelKey="chart_label" onSelect={openFaculty}
                     highlight={highlight} highlightNote={highlightNote} />
                 </div>
               </Col>
@@ -200,7 +203,7 @@ export default function AdminOverview() {
                 {showAll ? `Chỉ hiện ${TOP_FACULTIES} ${unitLabel} lớn nhất` : `Xem tất cả ${allFaculties.length} ${unitLabel}`}
               </a>
             )}
-          </Card>
+          </QuestionBlock>
         </Col>
 
         <Col span={24}>

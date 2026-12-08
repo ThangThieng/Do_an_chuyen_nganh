@@ -1,9 +1,10 @@
 /**
- * Trang Khoa – cấp Meso (góp ý 1, 2, 3): KPI của khoa so với toàn trường, biểu đồ tròn + xu hướng rủi ro của khoa,
- * so sánh các môn trong khoa (thanh ngang theo chỉ số chọn được, đường trung bình khoa; phân bố rủi ro 100%),
- * bảng môn học (giữ nguyên cột, thêm % Nguy cơ cao và luật cảnh báo). Nhấn môn -> trang Môn học.
+ * Trang Khoa / Bộ môn (đề xuất mục 3.2): câu hỏi chính "Trong bộ môn này, môn nào cần chú ý?"
+ *   1 KPI → 2 "Môn nào nhiều sinh viên Nguy cơ cao nhất?" (B4: sĩ số cạnh tên, ◇ lớp dưới 20 SV, Ẩn lớp nhỏ, Xếp theo số em)
+ *   → 3 "Môn nào sinh viên ít hoạt động, ít nộp bài?" → 4 tỷ lệ Nguy cơ cao theo tuần (B1, B2) → 5 Danh sách môn (H9).
+ * Nhấn môn -> trang Môn học.
  */
-import { Alert, Card, Col, Input, Row, Segmented, Select } from "antd";
+import { Alert, Col, Input, Row, Segmented, Select, Switch } from "antd";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { errorText } from "../../api/client.js";
@@ -12,7 +13,6 @@ import { ComparisonColumns, RiskShareBars, chartHeight } from "../../charts/Comp
 import { CourseTable } from "../../components/CourseTables.jsx";
 import { Delta, KpiCard } from "../../components/common.jsx";
 import LevelBreadcrumb from "../../components/LevelBreadcrumb.jsx";
-import MetricInfo from "../../components/MetricInfo.jsx";
 import RiskOverviewPanel from "../../components/RiskOverviewPanel.jsx";
 import TermFilterBar from "../../components/TermFilterBar.jsx";
 import { RISK } from "../../theme/tokens.js";
@@ -20,7 +20,7 @@ import { fmtInt, fmtPercent, share } from "../../utils/format.js";
 import useTerm from "../../utils/useTerm.js";
 import { PageQuestion, QuestionBlock } from "../../components/common.jsx";
 import DataScopeLine from "../../components/DataScopeLine.jsx";
-import { kpiRed } from "../../utils/conclusions.js";
+import { SMALL_CLASS, compareGroups, kpiRed } from "../../utils/conclusions.js";
 
 const METRICS = {
   active_rate: { label: "Tỷ lệ tương tác", ref: "avg_active_rate", info: "active_rate" },
@@ -41,6 +41,8 @@ export default function AdminFaculty() {
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [focusLevel, setFocusLevel] = useState(null);
+  const [hideSmall, setHideSmall] = useState(false);       // B4: ẩn lớp dưới 20 SV
+  const [riskSort, setRiskSort] = useState("rate");        // B4: xếp theo tỷ lệ | số em Nguy cơ cao
   const courses = useFacultyCourses(Number(facultyId), term);
   const all = courses.data?.items ?? [];
   // Đang lọc một bộ môn: KPI, biểu đồ tròn, xu hướng, đường trung bình đều tính riêng bộ môn đó (cùng khóa truy vấn
@@ -56,16 +58,19 @@ export default function AdminFaculty() {
   const filtered = useMemo(() => all
     .filter((c) => !dept || c.category_name === dept)
     .filter((c) => !query || `${c.shortname} ${c.fullname}`.toLowerCase().includes(query.toLowerCase()))
-    .map((c) => ({ ...c, label: `${c.shortname} ${c.fullname}` })), [all, dept, query]);
+    .map((c) => ({ ...c, label: `${c.enrolled < SMALL_CLASS ? "◇ " : ""}${c.shortname} – ${c.enrolled} SV` })), [all, dept, query]);
   const limited = !showAll && filtered.length > MANY_COURSES;
   const byMetric = useMemo(() => {
     const withData = filtered.filter((c) => c[metric] != null).sort((a, b) => Number(a[metric]) - Number(b[metric]));
     return limited ? withData.slice(0, TOP_N) : withData;
   }, [filtered, metric, limited]);
   const byRisk = useMemo(() => {
-    const sorted = [...filtered].sort((a, b) => Number(b.red_rate ?? 0) - Number(a.red_rate ?? 0));
+    const key = riskSort === "count" ? "red_count" : "red_rate";
+    const sorted = filtered.filter((c) => !hideSmall || c.enrolled >= SMALL_CLASS)
+      .sort((a, b) => Number(b[key] ?? 0) - Number(a[key] ?? 0));
     return limited ? sorted.slice(0, TOP_N) : sorted;
-  }, [filtered, limited]);
+  }, [filtered, limited, hideSmall, riskSort]);
+  const smallCount = filtered.filter((c) => c.enrolled < SMALL_CLASS).length;
   const noData = filtered.filter((c) => c[metric] == null).length;
   const departments = [...new Set(all.map((c) => c.category_name))];
 
@@ -136,69 +141,79 @@ export default function AdminFaculty() {
         </Col>
 
         <Col span={24}>
-          <RiskOverviewPanel title={scopeName} loading={!summary}
-            summary={summary ? { red: summary.red, yellow: summary.yellow, green: summary.green, total: summary.enrolled } : null}
-            trend={{ term, facultyId: Number(facultyId), categoryId: deptId }} focusLevel={focusLevel} onFocusLevel={setFocusLevel}
-            ruleNote={summary ? `${summary.custom_rule_courses}/${summary.course_count} môn của ${unit} dùng luật cảnh báo riêng do giảng viên đặt; số Đỏ/Vàng/Xanh của các môn đó được chấm theo luật riêng.` : undefined}
-            footnote={summary?.custom_rule_courses
-              ? `${summary.custom_rule_courses}/${summary.course_count} môn của ${unit} đang dùng luật cảnh báo riêng do giảng viên đặt.` : undefined} />
-        </Col>
-
-        <Col span={24}>
-          <Card title={dept ? `So sánh các môn – ${dept}` : "So sánh các môn trong khoa"} loading={courses.isLoading}
+          <QuestionBlock question="Môn nào nhiều sinh viên Nguy cơ cao nhất?" bare loading={courses.isLoading} testId="khoi-mon-do"
+            conclusion={filtered.length ? compareGroups(filtered.map((c) => ({ label: c.shortname, rate: c.red_rate, n: c.enrolled })),
+              { units: "môn" }) : null}
+            info={{ keys: ["risk_level"], note: summary ? `${summary.custom_rule_courses}/${summary.course_count} môn của ${unit} dùng luật cảnh báo riêng.` : undefined }}
             extra={(
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                <Input.Search allowClear placeholder="Tìm môn" style={{ width: 200 }} onSearch={(v) => setQuery(v.trim())} />
-                <MetricInfo metric={{ keys: [m.info, "risk_level"], note: summary ? `${summary.custom_rule_courses}/${summary.course_count} môn của ${unit} dùng luật cảnh báo riêng.` : undefined }} />
-              </div>
-            )}>
-            {dept && (
-              <div className="muted" style={{ marginBottom: 8 }}>
-                Đang xem riêng <b>{dept}</b>: số liệu đầu trang, biểu đồ tròn, xu hướng và đường trung bình chỉ tính các
-                môn của bộ môn này. <a role="button" onClick={() => setDept(undefined)}>Xem cả khoa</a>
+              <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+                <Segmented size="small" value={riskSort} onChange={setRiskSort}
+                  options={[{ label: "Xếp theo tỷ lệ", value: "rate" }, { label: "Xếp theo số em", value: "count" }]} />
+                <label style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 13 }}>
+                  <Switch size="small" checked={hideSmall} onChange={setHideSmall} aria-label="Ẩn lớp dưới 20 SV" /> Ẩn lớp dưới {SMALL_CLASS} SV
+                </label>
               </div>
             )}
+            note={smallCount ? `◇ lớp dưới ${SMALL_CLASS} SV (${smallCount} môn): mỗi em đã hơn 5 điểm %, tỷ lệ dễ dao động.` : undefined}>
             {highlightNote && (
               <div className="focus-note" style={{ marginBottom: 8 }}>
                 Đang tô nổi các môn có tỷ lệ <b>{RISK[focusLevel].label.toLowerCase()}</b> cao hơn trung bình {unit}
                 ({fmtPercent(facultyRate)}). <a role="button" onClick={() => setFocusLevel(null)}>Bỏ chọn</a>
               </div>
             )}
-            <Row gutter={[24, 16]}>
-              <Col xs={24} xl={12}>
-                <div className="chart-title" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-                  <span>Chỉ số theo môn</span>
-                  <Segmented size="small" value={metric} onChange={setMetric}
-                    options={Object.entries(METRICS).map(([value, x]) => ({ value, label: x.label }))} />
-                </div>
-                <div style={{ height: chartHeight(byMetric.length, "horizontal") }}>
-                  <ComparisonColumns items={byMetric} labelKey="label" valueKey={metric} label={m.label}
-                    orientation="horizontal" onSelect={openCourse} highlight={highlight} highlightNote={highlightNote}
-                    reference={summary?.[m.ref] != null ? { value: Number(summary[m.ref]), label: `TB ${unit} ${fmtPercent(summary[m.ref])}` } : undefined} />
-                </div>
-                {noData > 0 && <div className="muted" style={{ fontSize: 12 }}>{noData} môn chưa có dữ liệu {m.label.toLowerCase()} – không vẽ.</div>}
-              </Col>
-              <Col xs={24} xl={12}>
-                <div className="chart-title">Phân bố mức rủi ro theo môn</div>
-                <div style={{ height: chartHeight(byRisk.length, "horizontal") }}>
-                  <RiskShareBars items={byRisk} labelKey="label" orientation="horizontal" onSelect={openCourse}
-                    countKeys={{ RED: "red_count", YELLOW: "yellow_count", GREEN: "green_count" }}
-                    highlight={highlight} highlightNote={highlightNote} />
-                </div>
-              </Col>
-            </Row>
+            <div style={{ height: chartHeight(byRisk.length, "horizontal") }}>
+              <RiskShareBars items={byRisk} labelKey="label" orientation="horizontal" onSelect={openCourse}
+                countKeys={{ RED: "red_count", YELLOW: "yellow_count", GREEN: "green_count" }}
+                highlight={highlight} highlightNote={highlightNote} />
+            </div>
             {filtered.length > MANY_COURSES && (
               <a role="button" onClick={() => setShowAll((v) => !v)}>
-                {showAll ? `Chỉ hiện ${TOP_N} môn thấp nhất` : `Xem tất cả ${filtered.length} môn`}
+                {showAll ? `Chỉ hiện ${TOP_N} môn đầu` : `Xem tất cả ${filtered.length} môn`}
               </a>
             )}
-          </Card>
+          </QuestionBlock>
         </Col>
 
         <Col span={24}>
-          <Card title={dept ? `Bảng môn học – ${dept}` : "Bảng môn học của khoa"}>
+          <QuestionBlock question="Môn nào sinh viên ít hoạt động, ít nộp bài?" bare loading={courses.isLoading} testId="khoi-so-sanh-mon"
+            conclusion={byMetric.length ? (() => {
+              const low = byMetric[0];
+              return `${low.shortname} có ${m.label.toLowerCase()} thấp nhất (${fmtPercent(low[metric])}, ${fmtInt(low.enrolled)} SV); trung bình ${unit} ${fmtPercent(summary?.[m.ref])}.`;
+            })() : null}
+            info={{ keys: [m.info] }}
+            extra={(
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                <Segmented size="small" value={metric} onChange={setMetric}
+                  options={Object.entries(METRICS).map(([value, x]) => ({ value, label: x.label }))} />
+                <Input.Search allowClear placeholder="Tìm môn" style={{ width: 180 }} onSearch={(v) => setQuery(v.trim())} />
+              </div>
+            )}
+            note={noData > 0 ? `${noData} môn chưa có dữ liệu ${m.label.toLowerCase()} – không vẽ.` : undefined}>
+            {dept && (
+              <div className="muted" style={{ marginBottom: 8 }}>
+                Đang xem riêng <b>{dept}</b>. <a role="button" onClick={() => setDept(undefined)}>Xem cả khoa</a>
+              </div>
+            )}
+            <div style={{ height: chartHeight(byMetric.length, "horizontal") }}>
+              <ComparisonColumns items={byMetric} labelKey="label" valueKey={metric} label={m.label}
+                orientation="horizontal" onSelect={openCourse} highlight={highlight} highlightNote={highlightNote}
+                reference={summary?.[m.ref] != null ? { value: Number(summary[m.ref]), label: `TB ${unit} ${fmtPercent(summary[m.ref])}` } : undefined} />
+            </div>
+          </QuestionBlock>
+        </Col>
+
+        <Col span={24}>
+          <RiskOverviewPanel title={scopeName} loading={!summary}
+            question={`Tỷ lệ Nguy cơ cao của ${dept ? "bộ môn" : unit} thay đổi thế nào qua các tuần?`}
+            summary={summary ? { red: summary.red, yellow: summary.yellow, green: summary.green, total: summary.enrolled } : null}
+            trend={{ term, facultyId: Number(facultyId), categoryId: deptId }} focusLevel={focusLevel} onFocusLevel={setFocusLevel}
+            ruleNote={summary ? `${summary.custom_rule_courses}/${summary.course_count} môn của ${unit} dùng luật cảnh báo riêng do giảng viên đặt; số Đỏ/Vàng/Xanh của các môn đó được chấm theo luật riêng.` : undefined} />
+        </Col>
+
+        <Col span={24}>
+          <QuestionBlock question="Danh sách môn" bare testId="danh-sach-mon">
             <CourseTable facultyId={Number(facultyId)} term={term} onPick={openCourse} department={dept} highlight={highlight} />
-          </Card>
+          </QuestionBlock>
         </Col>
       </Row>
     </>

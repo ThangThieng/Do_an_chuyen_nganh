@@ -96,7 +96,8 @@ export function compareGroups(items, { metric = "tỷ lệ Nguy cơ cao", units 
   const { top, ties, excludedSmall } = extremeOf(valid);
   const note = excludedSmall ? " (không tính lớp dưới 20 SV)" : "";
   if (ties.length > 1) {
-    return `${ties.map((i) => i.label).join(" và ")} có ${metric} cao nhất (chênh dưới ${TIE_PP} điểm)${note}.`;
+    return `${ties.map((i) => i.label).join(" và ")} có ${metric} cao nhất (chênh dưới ${TIE_PP} điểm${
+      excludedSmall ? "; không tính lớp dưới 20 SV" : ""}).`;
   }
   return `${top.label} có ${metric} cao nhất (${pct(top.rate)}, ${fmtInt(top.n)} SV)${note}.`;
 }
