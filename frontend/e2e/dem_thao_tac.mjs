@@ -3,6 +3,7 @@
  * CHỈ XEM. Đăng nhập bằng phiên tạo sẵn (python -m tools.phien_dang_nhap admin khanhtnn).
  *
  *   node e2e/dem_thao_tac.mjs truoc      # ghi ../docs/do_luong/ket_qua_dem_truoc.csv
+ *   node e2e/dem_thao_tac.mjs sau        # đường đi trên giao diện mới (E8.01) -> ket_qua_dem_sau.csv
  *
  * Mỗi câu là một hàm nhận đối tượng `c` để đếm: c.click(locator), c.type(locator, text), c.scrollTo(locator).
  * Cuộn = ceil((đáy phần tử − chiều cao khung nhìn) / chiều cao khung nhìn), 0 nếu phần tử đã thấy trọn.
@@ -103,9 +104,75 @@ const TASKS = [
   },
 ];
 
+// ----------------------------------------------------------------------------- web sau (E8.01)
+const conclusionOf = (page, question) => page.locator(`[data-question="${question}"] [data-role="conclusion"]`).first();
+async function readConclusion(c, question, note) {
+  const loc = conclusionOf(c.page, question);
+  await loc.waitFor();
+  await c.scrollTo(loc, note);
+  c.answer = (await loc.innerText()).trim();
+}
+
+const TASKS_SAU = [
+  {
+    id: "T1", user: "khanhtnn", start: "/teacher", tuTinh: "Không",
+    run: async (c) => {
+      await switchCourse(c);
+      await c.scrollTo(c.page.locator(".ant-table-tbody tr.ant-table-row").nth(4), "dòng thứ 5 của bảng (xếp: mức → số lý do → ngày chưa vào)");
+    },
+  },
+  {
+    id: "T2", user: "khanhtnn", start: "/teacher", tuTinh: "Không",
+    run: async (c) => {
+      await switchCourse(c);
+      await c.type(c.page.getByPlaceholder("Tìm MSSV / tên"), studentCode, "MSSV của em");
+      await c.click(c.page.locator(".ant-table-tbody tr.ant-table-row").first(), "dòng của em");
+      await c.page.getByText(/Lý do:/).first().waitFor();
+      c.answer = (await c.page.locator(".ant-modal .ant-alert-message").first().innerText()).trim();
+    },
+  },
+  {
+    id: "T3", user: "khanhtnn", start: "/teacher", tuTinh: "Không",
+    run: async (c) => {
+      await switchCourse(c);
+      await c.click(c.page.getByRole("link", { name: "Tiến độ lớp" }), "menu Tiến độ lớp");
+      await readConclusion(c, "Bài nào cả lớp đang bỏ, em nào hay thiếu?", "kết luận khối SV × bài tập");
+    },
+  },
+  {
+    id: "T4", user: "admin", start: "/admin", tuTinh: "Không",
+    run: async (c) => {
+      await readConclusion(c, "Bộ môn nào cần chú ý?", "kết luận khối Bộ môn nào cần chú ý?");
+    },
+  },
+  {
+    id: "T5", user: "khanhtnn", start: "/teacher", tuTinh: "Có",
+    run: async (c) => {
+      await switchCourse(c);
+      const header = c.page.locator("th").filter({ hasText: "Hoạt động cuối" }).first();
+      await c.click(header, "tiêu đề cột Hoạt động cuối");
+      const first = async () => (await c.page.locator(".ant-table-tbody tr.ant-table-row").first().innerText());
+      if (!/Chưa có hoạt động|\d{2,} ngày/.test(await first())) await c.click(header, "tiêu đề cột lần 2 (đảo chiều)");
+      await c.scrollTo(c.page.locator(".ant-table-tbody tr.ant-table-row").nth(Math.max(0, inactiveCount - 1)),
+        `dòng cuối có ≥ 14 ngày (${inactiveCount} em)`);
+      c.note = `Vẫn đọc từng dòng (${inactiveCount} em). Khối "Em nào không hoạt động từ tuần nào?" đếm theo tuần, không đúng mốc 14 ngày nên không dùng làm câu trả lời`;
+    },
+  },
+  {
+    id: "T6", user: "admin", start: "/admin", tuTinh: "Không",
+    run: async (c) => {
+      await c.click(c.page.locator(".app-nav").getByRole("link", { name: "Lưu lượng", exact: true }), "menu Lưu lượng");
+      const line = c.page.locator('[data-question="Nên bảo trì vào giờ nào?"]').getByText(/Vắng nhất:/).first();
+      await line.waitFor();
+      await c.scrollTo(line, "dòng Đông nhất / Vắng nhất của khối Nên bảo trì vào giờ nào?");
+      c.answer = (await line.innerText()).trim();
+    },
+  },
+];
+
 const browser = await chromium.launch({ channel: process.env.SHOT_CHANNEL ?? "chrome" });
 const rows = [["cau_hoi", "moi_truong", "nhan", "go", "cuon", "tong_thao_tac", "phai_tu_tinh", "ghi_chu", "cac_buoc"]];
-for (const t of TASKS) {
+for (const t of (LABEL === "sau" ? TASKS_SAU : TASKS)) {
   const context = await browser.newContext({ viewport: VIEW, locale: "vi-VN", timezoneId: "Asia/Ho_Chi_Minh" });
   await context.addInitScript((v) => localStorage.setItem("lms.analytics.session", v), session(t.user));
   const page = await context.newPage();
@@ -115,7 +182,7 @@ for (const t of TASKS) {
   await t.run(c);
   const total = c.total + (c.extra ?? 0);
   rows.push([t.id, `web_${LABEL}`, c.clicks, c.types, c.scrolls, c.extra ? `${total} (ước tính)` : total, t.tuTinh,
-    c.note ?? "", c.steps.join(" | ")]);
+    [c.note, c.answer && `Câu trả lời trên màn hình: "${c.answer}"`].filter(Boolean).join(". "), c.steps.join(" | ")]);
   console.log(`${t.id}: ${total} thao tác (nhấn ${c.clicks}, gõ ${c.types}, cuộn ${c.scrolls}${c.extra ? `, +${c.extra} ước tính` : ""})`);
   await context.close();
 }

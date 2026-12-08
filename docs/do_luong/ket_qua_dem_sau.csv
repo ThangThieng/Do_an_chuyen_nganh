@@ -1,0 +1,7 @@
+﻿"cau_hoi","moi_truong","nhan","go","cuon","tong_thao_tac","phai_tu_tinh","ghi_chu","cac_buoc"
+"T1","web_sau","2","0","1","3","Không","","nhấn: ô chọn môn | nhấn: môn 13734 | cuộn 1 màn hình: dòng thứ 5 của bảng (xếp: mức → số lý do → ngày chưa vào)"
+"T2","web_sau","3","1","0","4","Không","Câu trả lời trên màn hình: ""Lý do: 15 ngày chưa truy cập""","nhấn: ô chọn môn | nhấn: môn 13734 | gõ: MSSV của em | nhấn: dòng của em"
+"T3","web_sau","3","0","0","3","Không","Câu trả lời trên màn hình: ""Bài Nộp bài lab 5 có nhiều em thiếu nhất (19/60).""","nhấn: ô chọn môn | nhấn: môn 13734 | nhấn: menu Tiến độ lớp"
+"T4","web_sau","0","0","1","1","Không","Câu trả lời trên màn hình: ""Chuyên ngành Mạng và Truyền thông có tỷ lệ Nguy cơ cao cao nhất (42,4%, 158 SV).""","cuộn 1 màn hình: kết luận khối Bộ môn nào cần chú ý?"
+"T5","web_sau","4","0","2","6","Có","Vẫn đọc từng dòng (14 em). Khối ""Em nào không hoạt động từ tuần nào?"" đếm theo tuần, không đúng mốc 14 ngày nên không dùng làm câu trả lời","nhấn: ô chọn môn | nhấn: môn 13734 | nhấn: tiêu đề cột Hoạt động cuối | nhấn: tiêu đề cột lần 2 (đảo chiều) | cuộn 2 màn hình: dòng cuối có ≥ 14 ngày (14 em)"
+"T6","web_sau","1","0","1","2","Không","Câu trả lời trên màn hình: ""Đông nhất: Thứ 5 13:00–14:00 · Vắng nhất: Chủ nhật 03:00–06:00""","nhấn: menu Lưu lượng | cuộn 1 màn hình: dòng Đông nhất / Vắng nhất của khối Nên bảo trì vào giờ nào?"

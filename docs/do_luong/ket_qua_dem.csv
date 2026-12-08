@@ -1,7 +1,7 @@
 cau_hoi,noi_dung,moodle_tong,moodle_phai_tu_tinh,moodle_duong_di,web_truoc_tong,web_truoc_phai_tu_tinh,web_sau_tong,web_sau_phai_tu_tinh
-T1,5 em nào trong môn 13734 cần liên hệ trước?,chờ đo,,,3,Không,,
-T2,Vì sao em 38001 bị cảnh báo?,chờ đo,,,4,Không,,
-T3,Bài nào trong môn 13734 có nhiều em thiếu nhất?,chờ đo,,,122 (ước tính; không có màn hình trả lời),Có,,
-T4,Bộ môn / chuyên ngành nào có tỷ lệ Nguy cơ cao cao nhất?,chờ đo,,,1,Có,,
-T5,Em nào trong môn 13734 không hoạt động từ 14 ngày trở lên?,chờ đo,,,6,Có,,
-T6,Nên bảo trì hệ thống vào khung giờ nào?,chờ đo,,,3,Không,,
+T1,5 em nào trong môn 13734 cần liên hệ trước?,chờ đo,,,3,Không,3,Không
+T2,Vì sao em 38001 bị cảnh báo?,chờ đo,,,4,Không,4,Không
+T3,Bài nào trong môn 13734 có nhiều em thiếu nhất?,chờ đo,,,122 (ước tính; không có màn hình trả lời),Có,3,Không
+T4,Bộ môn / chuyên ngành nào có tỷ lệ Nguy cơ cao cao nhất?,chờ đo,,,1,Có,1,Không
+T5,Em nào trong môn 13734 không hoạt động từ 14 ngày trở lên?,chờ đo,,,6,Có,6,Có
+T6,Nên bảo trì hệ thống vào khung giờ nào?,chờ đo,,,3,Không,2,Không
