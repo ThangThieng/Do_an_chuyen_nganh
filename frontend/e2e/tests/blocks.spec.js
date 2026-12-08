@@ -7,7 +7,10 @@ import { ADMIN, COURSE, TEACHER, horizontalOverflow, login, requirePassword } fr
 
 const SCREENS = [
   { name: "tong-quan", user: ADMIN, path: "/admin", scope: true, blocks: [
-    "Khoa có bao nhiêu sinh viên cần giúp?",
+    "Khoa có bao nhiêu sinh viên cần giúp?", "Tỷ lệ Nguy cơ cao thay đổi thế nào qua các tuần?",
+  ] },
+  { name: "canh-bao", user: TEACHER, path: `/teacher/courses/${COURSE}/risk`, scope: true, blocks: [
+    "Tỷ lệ Nguy cơ cao của lớp thay đổi thế nào qua các tuần?", "Em nào cần liên hệ trước?",
   ] },
   { name: "luu-luong", user: ADMIN, path: "/admin/traffic", scope: true, blocks: [
     "Đông nhất và vắng nhất vào lúc nào?", "Hệ thống bận theo giờ ra sao?",
