@@ -112,6 +112,8 @@ class AssignmentItem(BaseModel):
     status: str
     submitted_at: datetime | None = None
     late: bool = False
+    # Nguồn hạn chung (dim_assignment, E7.06): duedate | cutoffdate | gradingduedate | timeclose | none; None = chưa chạy job
+    due_source: str | None = None
 
 
 class HistoryPoint(BaseModel):

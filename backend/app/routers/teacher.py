@@ -227,3 +227,9 @@ def quadrant(access: CourseAccess = Depends(course_access), conn: Connection = D
     thresholds = rules_repo.rule_info(conn, access.course_id)["thresholds"]
     return {"course_id": access.course_id, "snapshot_date": snapshot,
             **class_views.quadrant(conn, access.course_id, access.teacher_id, snapshot, thresholds)}
+
+
+@router.get("/courses/{course_id}/module-access", summary="M4 – % sinh viên đã mở từng nội dung (bảng V018)")
+def module_access(access: CourseAccess = Depends(course_access), conn: Connection = Depends(get_conn)) -> dict:
+    snapshot = _snapshot(conn, access)
+    return {"course_id": access.course_id, **class_views.module_access(conn, access.course_id, snapshot)}

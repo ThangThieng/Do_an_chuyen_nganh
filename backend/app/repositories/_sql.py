@@ -40,3 +40,11 @@ def order_by(sort: str, order: str, allowed: Mapping[str, str], tie_breaker: str
 
 def offset(page: int, page_size: int) -> int:
     return (page - 1) * page_size
+
+
+# Mục điểm danh trong sổ điểm (bảng V018, job course_content) – tách lý do thiếu chuyên cần (H9, kế hoạch E7.07).
+# Dòng mới nhất tới ngày xét; chưa chạy job -> NULL (lý do chung "Không có dữ liệu chuyên cần").
+USAGE_JOIN = """LEFT JOIN LATERAL (
+            SELECT x.attendance_items, x.attendance_graded FROM analytics.fact_course_usage x
+            WHERE x.course_id = {course} AND x.stat_date <= {day}
+            ORDER BY x.stat_date DESC LIMIT 1) u ON TRUE"""

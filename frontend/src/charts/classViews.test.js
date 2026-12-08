@@ -86,3 +86,11 @@ describe("stackPoints (M3)", () => {
     expect(s.find((g) => g.level === "RED").members).toHaveLength(2);
   });
 });
+
+describe("timelineRows – nguồn hạn (E7.06)", () => {
+  it("giữ due_source của bài", async () => {
+    const { timelineRows } = await import("./classViews.js");
+    const t = timelineRows([{ assign_id: 9, name: "X", status: "missing", duedate: "2026-10-01T00:00:00+07:00", due_source: "cutoffdate" }], null, null);
+    expect(t.rows[0].dueSource).toBe("cutoffdate");
+  });
+});

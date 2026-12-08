@@ -122,3 +122,15 @@ describe("quadrantSummary (M3)", () => {
       .toBe("5 em chưa có bài tới hạn, chưa vẽ được biểu đồ.");
   });
 });
+
+describe("catalogUsage / lowQuartile (M6)", () => {
+  it("đếm môn không có bài tập hay bài kiểm tra", async () => {
+    const { catalogUsage, lowQuartile } = await import("./conclusions.js");
+    const u = (a, q) => ({ usage: { assignments: a, quizzes: q } });
+    expect(catalogUsage([u(0, 0), u(3, 0), u(0, 1), { usage: null }])).toBe("1/3 môn không có bài tập hay bài kiểm tra nào trên Moodle.");
+    expect(catalogUsage([u(1, 0)])).toBe("Mọi môn (1) đều có bài tập hoặc bài kiểm tra trên Moodle.");
+    expect(lowQuartile([0, 4, 8, 12, 16])).toBe(4);
+    expect(lowQuartile([])).toBeNull();
+    expect(lowQuartile([0, 0, 0, 1, 2])).toBeNull();          // quá nửa bằng 0: không tô
+  });
+});

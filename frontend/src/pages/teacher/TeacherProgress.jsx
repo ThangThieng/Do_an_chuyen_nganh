@@ -4,7 +4,7 @@
  * 5 khối: KPI → M2 SV × bài tập (E6.02) → M1 SV × tuần (E6.03, R6 bỏ biểu đồ "Sinh viên hoạt động") → nội dung bị bỏ qua
  * → tỷ lệ nộp bài. Nhấn hàng ma trận -> cửa sổ chi tiết sinh viên.
  */
-import { Alert, Col, Progress, Row, Segmented } from "antd";
+import { Alert, Col, Row, Segmented } from "antd";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import { Line } from "react-chartjs-2";
@@ -14,12 +14,13 @@ import { useCourseProgress } from "../../api/hooks.js";
 import { axis, crosshair } from "../../charts/setup.js";
 import { KpiCard, PageQuestion, QuestionBlock } from "../../components/common.jsx";
 import { ActivityMatrixBlock, AssignmentMatrixBlock } from "../../components/ClassMatrixBlocks.jsx";
+import ContentAccessBlock from "../../components/ContentAccessBlock.jsx";
 import DataScopeLine from "../../components/DataScopeLine.jsx";
 import StudentDetailModal from "../../components/StudentDetailModal.jsx";
 import { SelectedStudentProvider } from "../../utils/selectedStudent.jsx";
 import useStudentParam from "../../utils/useStudentParam.js";
 import { SERIES } from "../../theme/tokens.js";
-import { lowOpened, submissionChange } from "../../utils/conclusions.js";
+import { submissionChange } from "../../utils/conclusions.js";
 import { NO_DATA, fmtDate, fmtDecimal, fmtInt, fmtPercent } from "../../utils/format.js";
 
 const periodLabel = (p, granularity) => (granularity === "week" ? `${dayjs(p.period_start).format("DD/MM")}` : dayjs(p.period_start).format("DD/MM"));
@@ -34,7 +35,6 @@ export default function TeacherProgress() {
 
   // Môn không theo dõi hoàn thành hoạt động (dữ liệu thật không có bảng hoàn thành): ẩn mọi chỗ "Hoàn thành".
   const hasCompletion = !!d && (d.summary?.avg_completion_rate != null || d.series.some((p) => p.avg_completion_rate != null));
-  const accessSections = !!d && d.sections.some((sec) => sec.access_rate != null);
 
   const ratesChart = useMemo(() => {
     if (!d) return null;
@@ -83,7 +83,6 @@ export default function TeacherProgress() {
   );
 
   const attendanceApplies = s?.attendance_rate != null;
-  const sectionItems = (d?.sections ?? []).map((sec) => ({ rate: accessSections ? sec.access_rate : sec.completion_rate }));
   const submissionSeries = (d?.series ?? []).map((p) => ({ date: p.period_end ?? p.period_start, rate: p.assignment_submission_rate }));
 
   return (
@@ -122,23 +121,7 @@ export default function TeacherProgress() {
       </Col>
 
       <Col xs={24} xl={12}>
-        <QuestionBlock question="Nội dung nào sinh viên bỏ qua?" bare loading={!d}
-          conclusion={d ? lowOpened(sectionItems, 50, "chương") : null}
-          note={accessSections ? "Tỷ lệ sinh viên đã mở ít nhất một nội dung của chương, theo nhật ký truy cập (chỉ có từ ngày đầu của nhật ký, nên với môn mở sớm hơn, các chương đầu có thể thấp hơn thực tế)." : undefined}
-          empty={d && !d.sections.length ? "Chưa có nội dung nào để tính mức tiếp cận." : undefined}>
-          {d && d.sections.map((sec) => {
-            const value = accessSections ? sec.access_rate : sec.completion_rate;
-            const verb = accessSections ? "đã mở nội dung" : "hoàn thành";
-            return (
-              <div key={sec.section} style={{ display: "grid", gridTemplateColumns: "minmax(90px, 160px) 1fr 64px", gap: 12, alignItems: "center", marginBottom: 6 }}>
-                <span title={sec.name} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sec.name}</span>
-                <Progress percent={Number(value)} showInfo={false} strokeColor={SERIES.blue} trailColor="#e8eef8" size="small"
-                  aria-label={`${sec.name}: ${verb} ${fmtPercent(value, 0)}`} />
-                <span className="tabular" style={{ textAlign: "right" }}>{fmtPercent(value, 0)}</span>
-              </div>
-            );
-          })}
-        </QuestionBlock>
+        <ContentAccessBlock courseId={courseId} progress={d} />
       </Col>
 
       <Col xs={24} xl={12}>

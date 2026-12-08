@@ -14,9 +14,14 @@ function statusText(r) {
   return r.status === "missing" ? "Chưa nộp" : "Chưa tới hạn";
 }
 
+// Bài không đặt hạn nộp: hạn lấy từ hạn khóa nộp / hạn chấm bài (E7.06, B-11)
+const DUE_SOURCE_NOTE = { cutoffdate: " (hạn khóa nộp)", gradingduedate: " (hạn chấm bài)" };
+
 function rowName(r) {
   return `${r.name}${r.kind === "quiz" ? " (trắc nghiệm)" : ""}`;
 }
+
+const dueText = (r) => `Hạn ${fmtDateTime(r.duedate)}${DUE_SOURCE_NOTE[r.dueSource] ?? ""}`;
 
 export default function AssignmentTimeline({ details, start, end }) {
   const screens = Grid.useBreakpoint();
@@ -33,7 +38,7 @@ export default function AssignmentTimeline({ details, start, end }) {
               <span className="timeline-symbol" style={{ background: s.fill, color: s.ink }} aria-hidden>{s.symbol}</span>
               <b>{rowName(r)}</b>
               <div className="muted">
-                Hạn {fmtDateTime(r.duedate)} · {r.submitted_at ? `nộp ${fmtDateTime(r.submitted_at)}` : statusText(r)}
+                {dueText(r)} · {r.submitted_at ? `nộp ${fmtDateTime(r.submitted_at)}` : statusText(r)}
                 {r.status === "late" && ` (${statusText(r).toLowerCase()})`}
               </div>
             </li>
@@ -56,16 +61,20 @@ export default function AssignmentTimeline({ details, start, end }) {
       </div>
       {t.rows.map((r) => {
         const s = ASSIGNMENT_STATUS[r.status];
-        const title = `Hạn ${fmtDateTime(r.duedate)}${r.submitted_at ? ` · nộp ${fmtDateTime(r.submitted_at)}` : ""}`;
+        // Màu dấu trên trục: "Thiếu" có chữ trắng trên nền đỏ đậm -> dùng màu nền, các trạng thái khác dùng màu chữ
+        const mark = r.status === "missing" ? s.fill : s.ink;
+        const title = `${dueText(r)}${r.submitted_at ? ` · nộp ${fmtDateTime(r.submitted_at)}` : ""}`;
         const a = r.posSubmit != null && r.posDue != null ? Math.min(r.posDue, r.posSubmit) : null;
         const b = r.posSubmit != null && r.posDue != null ? Math.max(r.posDue, r.posSubmit) : null;
         return (
           <div className="timeline-row" role="row" key={r.key} data-status={r.status}>
-            <span role="cell" className="timeline-name" title={rowName(r)}>{rowName(r)}</span>
+            <span role="cell" className="timeline-name" title={rowName(r)}>
+              {rowName(r)}{DUE_SOURCE_NOTE[r.dueSource] && <span className="muted">{DUE_SOURCE_NOTE[r.dueSource]}</span>}
+            </span>
             <span role="cell" className="timeline-track" title={title}>
-              {a != null && <span className="timeline-gap" style={{ left: `${a}%`, width: `${b - a}%`, background: s.ink }} />}
-              {r.posDue != null && <span className="timeline-due" style={{ left: `${r.posDue}%`, color: s.ink }} aria-hidden>◆</span>}
-              {r.posSubmit != null && <span className="timeline-dot" style={{ left: `${r.posSubmit}%`, background: s.ink }} aria-hidden />}
+              {a != null && <span className="timeline-gap" style={{ left: `${a}%`, width: `${b - a}%`, background: mark }} />}
+              {r.posDue != null && <span className="timeline-due" style={{ left: `${r.posDue}%`, color: mark }} aria-hidden>◆</span>}
+              {r.posSubmit != null && <span className="timeline-dot" style={{ left: `${r.posSubmit}%`, background: mark }} aria-hidden />}
             </span>
             <span role="cell" className="timeline-status" style={{ background: s.fill, color: s.ink }}>
               {s.symbol} {statusText(r)}

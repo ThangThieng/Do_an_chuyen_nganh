@@ -44,6 +44,9 @@ BACKUP_TABLES = (
     "fact_server_traffic_hourly",
     "fact_course_progress_daily",
     "fact_student_risk_summary",
+    "fact_course_module_access",       # V018 – nội dung môn (đề xuất M4, M6)
+    "fact_course_usage",
+    "dim_assignment",
     "message_template",
     "auto_prompt_rule",
     "intervention_log",

@@ -62,6 +62,21 @@ class CatalogTeacher(BaseModel):
     is_editing: bool = True                    # giảng viên chính (editingteacher); False = trợ giảng (teacher)
 
 
+class CatalogUsage(BaseModel):
+    """M6 – mức dùng Moodle của môn (bảng fact_course_usage)."""
+    stat_date: date
+    assignments: int
+    quizzes: int
+    resources: int
+    urls: int
+    forums: int
+    other_modules: int
+    last_module_added: datetime | None = None
+    teacher_active_days: int
+    attendance_items: int
+    attendance_graded: int
+
+
 class CatalogCourse(BaseModel):
     course_id: int
     faculty_id: int
@@ -78,6 +93,7 @@ class CatalogCourse(BaseModel):
     rule_label: str | None = None
     rule_preset: str | None = None
     rule_updated_at: datetime | None = None
+    usage: CatalogUsage | None = None          # None: chưa chạy job course_content
 
 
 class CatalogOut(ItemList[CatalogCourse]):

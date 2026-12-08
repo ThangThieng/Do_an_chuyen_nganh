@@ -664,3 +664,11 @@ body {
 /* Hàng đo độ rộng cột của bảng Ant Design (aria-hidden) chứa bản sao nút "?" ở tiêu đề – ẩn để phím Tab không vào
    (visibility giữ nguyên bố cục nên việc đo cột không đổi). */
 .ant-table-measure-row { visibility: hidden; }
+
+/* M4 – khối nội dung bị bỏ qua (E7.04) */
+.content-bar { display: grid; grid-template-columns: minmax(120px, 46%) 1fr 48px; gap: 12px; align-items: center; margin-bottom: 6px; }
+.content-bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.content-kind { margin-right: 6px; font-size: 11px; line-height: 16px; padding: 0 4px; }
+
+/* M6 – ô thuộc nhóm 25% môn thấp nhất của cột (E7.05): nền nhạt, vẫn ghi số */
+.cell-low { display: inline-block; min-width: 28px; padding: 0 6px; border-radius: 3px; background: #fdf3d8; color: #7a5800; font-weight: 600; }

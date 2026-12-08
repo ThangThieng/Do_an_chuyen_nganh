@@ -115,3 +115,34 @@ def quadrant(conn: Connection, course_id: int, teacher_id: int | None, snapshot_
                        "y": round(100 * r["submitted_assignments"] / r["total_assignments"], 1)})
     return {"points": points, "excluded": excluded, "class_median_14d": med, "x_split": x_split, "y_split": y_split,
             "n": len(rows)}
+
+
+MODULE_LABEL = {"resource": "Tệp", "url": "Liên kết", "assign": "Bài tập", "quiz": "Bài kiểm tra", "forum": "Diễn đàn",
+                "attendance": "Điểm danh", "folder": "Thư mục", "page": "Trang", "googlemeet": "Google Meet",
+                "lesson": "Bài học", "choice": "Bình chọn", "videotime": "Video", "h5pactivity": "H5P",
+                "feedback": "Phản hồi", "scorm": "SCORM"}
+
+
+def module_access(conn: Connection, course_id: int, stat_date: date) -> dict:
+    """
+    M4: % SV đã mở từng nội dung (bảng V018, job course_content). Nội dung không có tên (resource, url ... – B-10, B-25)
+    ghi "loại + chương + vị trí". Ngày dùng: ngày mới nhất ≤ stat_date có số liệu.
+    """
+    day = fetch_value(conn, """SELECT MAX(stat_date) FROM analytics.fact_course_module_access
+                               WHERE course_id = :c AND stat_date <= :d""", {"c": course_id, "d": stat_date})
+    if day is None:
+        return {"stat_date": None, "items": []}
+    rows = fetch_all(conn, """
+        SELECT cmid, module, name, section_no, section_name, position, enrolled, students_opened
+        FROM analytics.fact_course_module_access WHERE course_id = :c AND stat_date = :d
+        ORDER BY section_no, position""", {"c": course_id, "d": day})
+    items, ordinal = [], {}
+    for r in rows:
+        kind = MODULE_LABEL.get(r["module"], r["module"])
+        # Thứ tự trong CÙNG LOẠI ở chương ("Tệp 2 – Chủ đề 4" = tệp thứ 2 của chương), không phải vị trí lẫn loại khác
+        key = (r["section_no"], r["module"])
+        ordinal[key] = ordinal.get(key, 0) + 1
+        label = r["name"] or f"{kind} {ordinal[key]} – {r['section_name']}"
+        rate = round(100 * r["students_opened"] / r["enrolled"], 1) if r["enrolled"] else None
+        items.append({**r, "kind_label": kind, "label": label, "named": r["name"] is not None, "rate": rate})
+    return {"stat_date": day, "items": items}

@@ -25,7 +25,7 @@ def test_risk_summary_criteria_counts(client, admin_headers, courses):
         crit = body["criteria"]
         assert crit["applicable"] == 1 + crit["attendance"]["applicable"] + crit["assignment"]["applicable"]
         if not crit["attendance"]["applicable"]:
-            assert crit["attendance"]["reason"] in ("few_days", "none")
+            assert crit["attendance"]["reason"] in ("few_days", "item_no_grades", "not_used", "none")
         counts[crit["applicable"]] = counts.get(crit["applicable"], 0) + 1
     if len(courses) == 38:
         assert counts == {3: 8, 2: 27, 1: 3}
@@ -158,3 +158,54 @@ def test_quadrant_threshold_min_1(client, admin_headers, courses):
         if q["class_median_14d"] == 0:
             zero += 1
     assert zero == 9
+
+
+def test_module_access_endpoint(client, db, accounts, teacher_headers):
+    """E7.04 / M4 – tổng số mục = số dòng fact_course_module_access của môn; mục không tên có nhãn loại + chương."""
+    c = accounts["course"]
+    headers = teacher_headers
+    snap = db.execute("SELECT MAX(stat_date) FROM analytics.fact_course_module_access WHERE course_id = %s",
+                      (c["course_id"],)).fetchone()[0]
+    n = db.execute("SELECT COUNT(*) FROM analytics.fact_course_module_access WHERE course_id = %s AND stat_date = %s",
+                   (c["course_id"], snap)).fetchone()[0]
+    body = client.get(f"{API}/teacher/courses/{c['course_id']}/module-access", headers=headers).json()
+    assert len(body["items"]) == n > 0
+    for it in body["items"]:
+        assert it["label"] and (it["named"] or " – " in it["label"])
+        assert it["rate"] is None or 0 <= it["rate"] <= 100
+
+
+def test_catalog_usage_columns(client, admin_headers, db):
+    """E7.05 / M6 – cột mức dùng Moodle khớp fact_course_usage; số môn không có bài tập hay bài kiểm tra (B-25: 3/38)."""
+    items = client.get(f"{API}/admin/catalog/courses", headers=admin_headers).json()["items"]
+    with_usage = [c for c in items if c["usage"]]
+    assert len(with_usage) == len(items) == 38
+    none = [c for c in with_usage if c["usage"]["assignments"] + c["usage"]["quizzes"] == 0]
+    expected = db.execute("""SELECT COUNT(*) FROM analytics.fact_course_usage
+        WHERE stat_date = (SELECT MAX(stat_date) FROM analytics.fact_course_usage) AND assignments + quizzes = 0""").fetchone()[0]
+    assert len(none) == expected == 3
+
+
+def test_detail_due_source(client, admin_headers, db):
+    """E7.06 / M5 – bài không đặt hạn nộp mang nhãn nguồn hạn (hạn khóa / hạn chấm) đúng dim_assignment."""
+    row = db.execute("""
+        SELECT f.course_id, f.user_id, d.assign_id, d.due_source
+        FROM analytics.fact_student_risk_summary f, jsonb_array_elements(f.assignment_detail) x
+        JOIN analytics.dim_assignment d ON d.assign_id = (x->>'assign_id')::bigint
+        WHERE f.snapshot_date = (SELECT MAX(snapshot_date) FROM analytics.fact_student_risk_summary)
+          AND d.due_source IN ('cutoffdate', 'gradingduedate')
+        LIMIT 1""").fetchone()
+    assert row, "dữ liệu kiểm thử cần ít nhất một bài không đặt hạn nộp"
+    course_id, user_id, assign_id, source = row
+    body = client.get(f"{API}/admin/courses/{course_id}/students/{user_id}", headers=admin_headers).json()
+    item = next(a for a in body["assignment_detail"] if a["assign_id"] == assign_id)
+    assert item["due_source"] == source
+
+
+def test_criteria_reason_items(client, admin_headers, db):
+    """E7.07 / H9 – lý do thiếu chuyên cần tách "có mục chưa có điểm" (8 môn) / "không dùng điểm danh" (16 môn)."""
+    items = client.get(f"{API}/admin/enrollment/faculties/2/courses", headers=admin_headers).json()["items"]
+    reasons = [c["criteria"]["attendance"]["reason"] for c in items if c.get("criteria")]
+    assert reasons.count("item_no_grades") == 8
+    assert reasons.count("not_used") == 16
+    assert "none" not in reasons

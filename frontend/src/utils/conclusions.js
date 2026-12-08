@@ -246,3 +246,26 @@ export function quadrantSummary(groups, excluded = 0) {
   const head = a ? `${fmtInt(a)}/${fmtInt(n)} em không vào, không nộp` : `Không em nào vừa ít vào vừa thiếu bài`;
   return `${head}; ${fmtInt(b)} em vào nhiều nhưng không nộp.`;
 }
+
+/** M6 – Danh mục: courses [{usage: {assignments, quizzes} | null}]. */
+export function catalogUsage(courses) {
+  const withUsage = (courses ?? []).filter((c) => c.usage);
+  if (!withUsage.length) return alt.noData("mức dùng Moodle", "danh mục");
+  const k = withUsage.filter((c) => c.usage.assignments + c.usage.quizzes === 0).length;
+  return k
+    ? `${fmtInt(k)}/${fmtInt(withUsage.length)} môn không có bài tập hay bài kiểm tra nào trên Moodle.`
+    : `Mọi môn (${fmtInt(withUsage.length)}) đều có bài tập hoặc bài kiểm tra trên Moodle.`;
+}
+
+/**
+ * Ngưỡng "thấp" của một cột số: phân vị 25% (nội suy tuyến tính) – ô ≤ ngưỡng tô nhạt. values: mảng số.
+ * Trả null (không tô) khi quá nửa số ô ≤ ngưỡng – vd cột Bài kiểm tra gần như toàn 0, tô cả cột không còn ý nghĩa.
+ */
+export function lowQuartile(values) {
+  const v = (values ?? []).filter((x) => x != null && !Number.isNaN(Number(x))).map(Number).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const pos = (v.length - 1) * 0.25;
+  const lo = Math.floor(pos);
+  const q = v[lo] + (v[Math.min(lo + 1, v.length - 1)] - v[lo]) * (pos - lo);
+  return v.filter((x) => x <= q).length > v.length / 2 ? null : q;
+}

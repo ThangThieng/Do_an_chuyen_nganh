@@ -13,7 +13,7 @@ from datetime import date
 from sqlalchemy import Connection
 
 from backend.app.core.db import fetch_all, fetch_one, fetch_value
-from backend.app.repositories._sql import LEVEL_RANK, like_pattern, offset, order_by, where
+from backend.app.repositories._sql import USAGE_JOIN, LEVEL_RANK, like_pattern, offset, order_by, where
 from backend.app.repositories.admin import latest_courses_cte
 
 TEACHER_FILTER = "teacher_ids @> ARRAY[CAST(:teacher_id AS integer)]"
@@ -73,8 +73,11 @@ def risk_summary(conn: Connection, course_id: int, teacher_id: int | None, snaps
                COALESCE(BOOL_OR(total_sessions > 0), FALSE)         AS attendance_applicable,
                MAX(attendance_days)                                 AS attendance_days,
                COALESCE(BOOL_OR(attendance_source = 'GRADEBOOK'), FALSE) AS attendance_from_gradebook,
-               COALESCE(BOOL_OR(total_assignments > 0), FALSE)      AS assignment_applicable
+               COALESCE(BOOL_OR(total_assignments > 0), FALSE)      AS assignment_applicable,
+               MAX(u.attendance_items)                              AS attendance_items,
+               MAX(u.attendance_graded)                             AS attendance_graded
         FROM analytics.fact_student_risk_summary
+        {USAGE_JOIN.format(course=":course_id", day=":snapshot_date")}
         WHERE course_id = :course_id AND snapshot_date = :snapshot_date AND {tf(teacher_id)}""",
         {"course_id": course_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id})
 
@@ -97,11 +100,23 @@ def reason_combos(conn: Connection, course_id: int, teacher_id: int | None, snap
 def criteria_of(row: dict) -> dict:
     """
     Độ phủ tiêu chí của môn (đề xuất H9, H5; kế hoạch E3.04): C2 luôn áp dụng; C1 khi có SV được chấm chuyên cần;
-    C3 khi đã có bài tới hạn. Lý do C1 không áp dụng: "few_days" (theo sổ điểm nhưng điểm danh dưới 3 ngày) | "none".
+    C3 khi đã có bài tới hạn. Lý do C1 không áp dụng: "few_days" (theo sổ điểm nhưng điểm danh dưới 3 ngày) |
+    "item_no_grades" (có mục điểm danh, chưa có điểm nào) | "not_used" (không có mục điểm danh) – hai lý do sau cần
+    bảng fact_course_usage (E7.07); chưa có thì "none".
     """
     att, asg = bool(row["attendance_applicable"]), bool(row["assignment_applicable"])
     days = row["attendance_days"]
-    reason = "ok" if att else ("few_days" if row["attendance_from_gradebook"] and days else "none")
+    items, graded = row.get("attendance_items"), row.get("attendance_graded")
+    if att:
+        reason = "ok"
+    elif row["attendance_from_gradebook"] and days:
+        reason = "few_days"
+    elif items is not None and items > 0 and not graded:
+        reason = "item_no_grades"
+    elif items == 0:
+        reason = "not_used"
+    else:
+        reason = "none"
     return {"applicable": 1 + att + asg,
             "attendance": {"applicable": att, "reason": reason, "days": days},
             "assignment": {"applicable": asg, "reason": "ok" if asg else "none_due"}}
@@ -167,6 +182,19 @@ def students(conn: Connection, course_id: int, teacher_id: int | None, snapshot_
 
 def student_detail(conn: Connection, course_id: int, user_id: int, teacher_id: int | None,
                    snapshot_date: date) -> dict | None:
+    row = _student_detail_row(conn, course_id, user_id, teacher_id, snapshot_date)
+    if row and row.get("assignment_detail"):
+        # M5 – nguồn hạn chung của bài (bảng dim_assignment, E7.06): bài không đặt hạn nộp dùng hạn khóa / hạn chấm
+        ids = [int(a["assign_id"]) for a in row["assignment_detail"] if a.get("assign_id") is not None]
+        src = {r["assign_id"]: r["due_source"] for r in fetch_all(conn, """
+            SELECT assign_id, due_source FROM analytics.dim_assignment WHERE assign_id = ANY(:ids)""", {"ids": ids})}
+        row["assignment_detail"] = [{**a, "due_source": src.get(int(a["assign_id"])) if a.get("assign_id") is not None else None}
+                                    for a in row["assignment_detail"]]
+    return row
+
+
+def _student_detail_row(conn: Connection, course_id: int, user_id: int, teacher_id: int | None,
+                        snapshot_date: date) -> dict | None:
     return fetch_one(conn, f"""
         SELECT snapshot_date, course_id, course_shortname, course_fullname, faculty_name, academic_year, semester,
                {STUDENT_LIST_COLUMNS}, active_actions, weekly_activity, assignment_detail, class_avg_access,

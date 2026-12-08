@@ -12,7 +12,7 @@ from sqlalchemy import Connection
 
 from backend.app.core.cache import cached
 from backend.app.core.db import fetch_all, fetch_one, fetch_value
-from backend.app.repositories._sql import IS_ACTIVE_IN_TERM, like_pattern, offset, order_by, where
+from backend.app.repositories._sql import USAGE_JOIN, IS_ACTIVE_IN_TERM, like_pattern, offset, order_by, where
 
 
 def latest_courses_cte(*, faculty_id: int | None = None, course_id: int | None = None,
@@ -161,7 +161,8 @@ def faculty_courses(conn: Connection, faculty_id: int, academic_year: str, semes
                rule_scope, rule_label,
                COALESCE(a14.active_14d, 0) AS active_14d,
                ROUND(100.0 * COALESCE(a14.active_14d, 0) / NULLIF(total_enrolled_students, 0), 2) AS active_14d_rate,
-               cov.attendance_applicable, cov.attendance_days, cov.attendance_from_gradebook, cov.assignment_applicable
+               cov.attendance_applicable, cov.attendance_days, cov.attendance_from_gradebook, cov.assignment_applicable,
+               u.attendance_items, u.attendance_graded
         FROM latest
         LEFT JOIN {RULE_OF_ROW} USING (rule_set_id)
         {ACTIVE_14D_JOIN}
@@ -176,6 +177,7 @@ def faculty_courses(conn: Connection, faculty_id: int, academic_year: str, semes
               AND r.snapshot_date = (SELECT MAX(x.snapshot_date) FROM analytics.fact_student_risk_summary x
                                      WHERE x.course_id = latest.course_id AND x.snapshot_date <= :today)
         ) cov ON TRUE
+        {USAGE_JOIN.format(course="latest.course_id", day=":today")}
         ORDER BY {order_by(sort, order, COURSE_SORTS, "course_shortname, course_id")}""",
         {"ay": academic_year, "sem": semester, "today": today, "faculty_id": faculty_id})
 
