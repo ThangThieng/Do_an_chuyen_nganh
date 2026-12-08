@@ -302,6 +302,43 @@ COMPARE_METRICS = (
 )
 
 
+def activity_group(conn: Connection, course_id: int, user_id: int, teacher_id: int | None, snapshot_date: date) -> dict | None:
+    """
+    B6 (đề xuất 4.2, kế hoạch E5.06): vị trí của em trong lớp theo số lượt truy cập 14 ngày, nói theo NHÓM (không nói thứ
+    hạng vì nhiều em bằng nhau). Em 0 lượt: group "zero" (kèm số em cùng 0 lượt). Em > 0 lượt: phân vị trên các em > 0 lượt
+    (cume_dist): <= 0,25 "low", >= 0,75 "high", còn lại "mid".
+    """
+    return fetch_one(conn, f"""
+        WITH cls AS (
+            SELECT user_id, access_count_14d AS v
+            FROM analytics.fact_student_risk_summary
+            WHERE course_id = :course_id AND snapshot_date = :snapshot_date AND {tf(teacher_id)}
+        ), pos AS (
+            SELECT user_id, CUME_DIST() OVER (ORDER BY v) AS cd FROM cls WHERE v > 0
+        )
+        SELECT (SELECT COUNT(*) FROM cls)                   AS n,
+               (SELECT COUNT(*) FROM cls WHERE v = 0)       AS zero_count,
+               me.v                                         AS value,
+               CASE WHEN me.v = 0 THEN 'zero'
+                    WHEN p.cd <= 0.25 THEN 'low' WHEN p.cd >= 0.75 THEN 'high' ELSE 'mid' END AS "group"
+        FROM cls me LEFT JOIN pos p ON p.user_id = me.user_id
+        WHERE me.user_id = :user_id""",
+        {"course_id": course_id, "user_id": user_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id})
+
+
+def class_weekly(conn: Connection, course_id: int, teacher_id: int | None, snapshot_date: date) -> list[dict]:
+    """B8 (kế hoạch E5.08): lượt xem + thao tác trung bình của lớp theo tuần (bỏ tuần chưa có nhật ký)."""
+    rows = fetch_all(conn, f"""
+        SELECT (w->>'week')::int AS week,
+               ROUND(AVG((w->>'views')::int + (w->>'actions')::int), 1) AS avg_total
+        FROM analytics.fact_student_risk_summary f, jsonb_array_elements(f.weekly_activity) w
+        WHERE f.course_id = :course_id AND f.snapshot_date = :snapshot_date AND {tf(teacher_id, "f.")}
+          AND NOT COALESCE((w->>'no_log')::boolean, FALSE)
+        GROUP BY 1 ORDER BY 1""",
+        {"course_id": course_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id})
+    return [{"week": r["week"], "avg_total": float(r["avg_total"])} for r in rows]
+
+
 def compare_metrics(row: dict) -> list[dict]:
     """Các cặp (sinh viên, trung bình lớp) cho biểu đồ so sánh – dùng chung cho giảng viên và quản trị viên."""
     return [dict(key=k, label=label, unit=unit, student=row[s_col], class_avg=row[c_col])

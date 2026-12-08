@@ -56,26 +56,29 @@ export function StudentCompareChart({ metrics: all }) {
  * (môn lấy chuyên cần từ sổ điểm hoặc không có điểm danh thì không có dữ liệu theo tuần).
  * gradebook: chuyên cần của SV lấy từ sổ điểm (chỉ có tỷ lệ cả kỳ).
  */
-export function WeeklyActivityChart({ weeks, gradebook = false }) {
+export function WeeklyActivityChart({ weeks, gradebook = false, classWeekly = [] }) {
   const hasSessions = weeks.some((w) => w.sessions > 0);
   // Tuần trước khi có nhật ký (môn mở trước ngày đầu của log): để trống, không vẽ 0
   const noLog = weeks.filter((w) => w.no_log).map((w) => w.week);
   const noSessionText = gradebook ? "Chuyên cần chỉ có tỷ lệ cả kỳ (theo sổ điểm), không có theo tuần"
     : hasSessions ? "Tuần không có buổi điểm danh" : "Môn không có dữ liệu điểm danh";
+  const classAvg = new Map(classWeekly.map((c) => [c.week, Number(c.avg_total)]));
   const { data, options } = useMemo(() => ({
     data: {
       labels: weeks.map((w) => `T${w.week}`),
+      // B8 (kế hoạch E5.08): lượt hoạt động của em (xem + thao tác) cạnh đường "Trung bình lớp" nét đứt
       datasets: [
         {
-          label: "Lượt xem", data: weeks.map((w) => (w.no_log ? null : w.views)), borderColor: SERIES.blue, backgroundColor: SERIES.blue, tension: 0.3,
+          label: "Lượt hoạt động của em", data: weeks.map((w) => (w.no_log ? null : w.views + w.actions)), borderColor: SERIES.blue,
+          backgroundColor: SERIES.blue, tension: 0.3, borderWidth: 2.5,
           pointRadius: weeks.map((w) => (w.attended == null ? 0 : 5)),
           pointBackgroundColor: weeks.map((w) => (w.attended ? SERIES.blue : "#ffffff")),
           pointBorderColor: SERIES.blue, pointBorderWidth: 2, pointStyle: "circle",
         },
-        {
-          label: "Thao tác (nộp bài, đăng bài)", data: weeks.map((w) => (w.no_log ? null : w.actions)), borderColor: SERIES.aqua,
-          backgroundColor: SERIES.aqua, tension: 0.3, pointStyle: "line",
-        },
+        ...(classWeekly.length ? [{
+          label: "Trung bình lớp", data: weeks.map((w) => classAvg.get(w.week) ?? null), borderColor: CHROME.secondary,
+          backgroundColor: CHROME.secondary, borderDash: [6, 4], tension: 0.3, pointRadius: 0, pointStyle: "line",
+        }] : []),
       ],
     },
     options: {
@@ -88,14 +91,15 @@ export function WeeklyActivityChart({ weeks, gradebook = false }) {
             afterBody: (ctx) => {
               const w = weeks[ctx[0].dataIndex];
               if (w.no_log) return "Chưa có nhật ký cho tuần này";
-              return w.sessions ? `Điểm danh: có mặt ${w.present}/${w.sessions} buổi` : noSessionText;
+              const parts = [`Xem ${fmtInt(w.views)} · thao tác ${fmtInt(w.actions)}`];
+              return w.sessions ? [...parts, `Điểm danh: có mặt ${w.present}/${w.sessions} buổi`] : [...parts, noSessionText];
             },
           },
         },
       },
       scales: { x: axis({ grid: { display: false } }), y: axis({ beginAtZero: true, ticks: { precision: 0 } }) },
     },
-  }), [weeks, noSessionText]);
+  }), [weeks, noSessionText, classWeekly]); // eslint-disable-line react-hooks/exhaustive-deps
   const noLogText = noLog.length
     ? `Tuần ${noLog[0]}${noLog.length > 1 ? `–${noLog[noLog.length - 1]}` : ""} để trống: môn mở trước ngày đầu của nhật ký nên chưa có số liệu.`
     : null;

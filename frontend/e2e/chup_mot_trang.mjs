@@ -1,9 +1,9 @@
 // Chụp nhanh một trang để tự kiểm (không phải script nghiệm thu). node e2e/chup_mot_trang.mjs <user> <url> <file> [width]
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
-const [user, url, file, width = "1366"] = process.argv.slice(2);
+const [user, url, file, width = "1366", height = "800"] = process.argv.slice(2);
 const b = await chromium.launch({ channel: "chrome" });
-const ctx = await b.newContext({ viewport: { width: Number(width), height: 800 }, locale: "vi-VN" });
+const ctx = await b.newContext({ viewport: { width: Number(width), height: Number(height) }, locale: "vi-VN" });
 await ctx.addInitScript((v) => localStorage.setItem("lms.analytics.session", v), readFileSync(`../var/phien/${user}.json`, "utf-8"));
 const p = await ctx.newPage();
 const errs = [];

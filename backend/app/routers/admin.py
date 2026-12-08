@@ -180,6 +180,7 @@ def course_student_detail(course_id: int = Path(ge=1), user_id: int = Path(ge=1)
     row["missing_assignments"] = f"{row['missing_assignments_count']}/{row['total_assignments']}"
     row["risk_history"] = teacher_repo.risk_history(conn, course_id, user_id, None, today())
     row["interventions"] = teacher_repo.interventions(conn, course_id, user_id)
+    row["class_weekly"] = teacher_repo.class_weekly(conn, course_id, None, snapshot)
     row["data_updated_at"] = stamp(conn)
     return row
 
@@ -193,4 +194,5 @@ def course_student_compare(course_id: int = Path(ge=1), user_id: int = Path(ge=1
     if row is None:
         raise not_found("Sinh viên không có trong danh sách lớp hiện tại")
     return {"course_id": course_id, "user_id": user_id, "snapshot_date": snapshot,
-            "metrics": teacher_repo.compare_metrics(row), "data_updated_at": stamp(conn)}
+            "metrics": teacher_repo.compare_metrics(row), "data_updated_at": stamp(conn),
+            "activity_group": teacher_repo.activity_group(conn, course_id, user_id, None, snapshot)}

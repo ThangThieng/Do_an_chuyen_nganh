@@ -136,6 +136,7 @@ class InterventionOut(BaseModel):
 
 
 class StudentDetailOut(RiskStudent, Stamped):
+    class_weekly: list[dict] = []          # B8: [{week, avg_total}] trung bình lớp theo tuần
     snapshot_date: date
     course_id: int
     course_shortname: str
@@ -229,6 +230,7 @@ class CompareMetric(BaseModel):
 
 
 class CompareOut(Stamped):
+    activity_group: dict | None = None     # B6: {group: zero|low|mid|high, zero_count, n, value}
     course_id: int
     user_id: int
     snapshot_date: date

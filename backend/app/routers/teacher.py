@@ -130,6 +130,7 @@ def student_detail(user_id: int = Path(ge=1), access: CourseAccess = Depends(cou
     row = _with_missing(row)
     row["risk_history"] = teacher_repo.risk_history(conn, access.course_id, user_id, access.teacher_id, today())
     row["interventions"] = teacher_repo.interventions(conn, access.course_id, user_id)
+    row["class_weekly"] = teacher_repo.class_weekly(conn, access.course_id, access.teacher_id, snapshot)
     row["data_updated_at"] = stamp(conn)
     return row
 
@@ -186,7 +187,8 @@ def compare(user_id: int = Path(ge=1), access: CourseAccess = Depends(course_acc
     if row is None:
         raise not_found("Sinh viên không có trong danh sách lớp hiện tại")
     return {"course_id": access.course_id, "user_id": user_id, "snapshot_date": snapshot,
-            "metrics": teacher_repo.compare_metrics(row), "data_updated_at": stamp(conn)}
+            "metrics": teacher_repo.compare_metrics(row), "data_updated_at": stamp(conn),
+            "activity_group": teacher_repo.activity_group(conn, access.course_id, user_id, access.teacher_id, snapshot)}
 
 
 @router.get("/courses/{course_id}/export", summary="Xuất danh sách cảnh báo của môn (Excel/PDF)",

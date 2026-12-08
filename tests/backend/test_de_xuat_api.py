@@ -78,3 +78,18 @@ def test_reason_combos_sum_and_filter(client, admin_headers, courses):
     rows = client.get(f"{API}/admin/courses/{cid}/risk-students",
                       params={"combo": key, "risk_level": top["level"], "page_size": 200}, headers=admin_headers).json()
     assert rows["total"] == top["n"]
+
+
+def test_activity_group_and_class_weekly(client, admin_headers, db):
+    """E5.06 / B6, E5.08 / B8: nhóm hoạt động 14 ngày của một em; đường trung bình lớp theo tuần."""
+    row = db.execute("""SELECT course_id, user_id FROM analytics.fact_student_risk_summary
+                        WHERE snapshot_date = (SELECT MAX(snapshot_date) FROM analytics.fact_student_risk_summary)
+                          AND access_count_14d = 0 LIMIT 1""").fetchone()
+    cid, uid = row
+    cmp = client.get(f"{API}/admin/courses/{cid}/students/{uid}/compare", headers=admin_headers).json()
+    g = cmp["activity_group"]
+    assert g["group"] == "zero" and g["value"] == 0 and 1 <= g["zero_count"] <= g["n"]
+    det = client.get(f"{API}/admin/courses/{cid}/students/{uid}", headers=admin_headers).json()
+    weeks = det["class_weekly"]
+    assert weeks and all(w["avg_total"] >= 0 for w in weeks)
+    assert [w["week"] for w in weeks] == sorted(w["week"] for w in weeks)
