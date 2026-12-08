@@ -18,6 +18,9 @@ import TermFilterBar from "../../components/TermFilterBar.jsx";
 import { RISK } from "../../theme/tokens.js";
 import { fmtInt, fmtPercent, share } from "../../utils/format.js";
 import useTerm from "../../utils/useTerm.js";
+import { PageQuestion, QuestionBlock } from "../../components/common.jsx";
+import DataScopeLine from "../../components/DataScopeLine.jsx";
+import { kpiRed } from "../../utils/conclusions.js";
 
 const METRICS = {
   active_rate: { label: "Tỷ lệ tương tác", ref: "avg_active_rate", info: "active_rate" },
@@ -83,7 +86,7 @@ export default function AdminFaculty() {
 
   return (
     <>
-      <LevelBreadcrumb level="faculty" faculty={{ id: facultyId, name: facultyName }} search={search} />
+      <LevelBreadcrumb level="faculty" faculty={{ id: facultyId, name: facultyName }} dept={dept} search={search} />
       <div className="filter-bar">
         <TermFilterBar filters={filters} term={term} onTermChange={setTerm} facultyId={Number(facultyId)}
           onFacultyChange={(id) => navigate(id ? `/admin/faculties/${id}${search}` : `/admin${search}`)} />
@@ -91,7 +94,16 @@ export default function AdminFaculty() {
           aria-label="Lọc bộ môn / chuyên ngành" options={departments.map((d) => ({ value: d, label: d }))} />
       </div>
 
+      <PageQuestion scope={<DataScopeLine />}>
+        {singleFaculty ? `Trong ${dept ? `bộ môn ${dept}` : "các bộ môn của khoa"}, môn nào cần chú ý?` : `Trong ${facultyName}, môn nào cần chú ý?`}
+      </PageQuestion>
       <Row gutter={[16, 16]}>
+        <Col span={24}>
+        <QuestionBlock bare testId="khoi-kpi" loading={!summary}
+          question={singleFaculty ? (dept ? "Bộ môn có bao nhiêu sinh viên cần giúp?" : "Các bộ môn có bao nhiêu sinh viên cần giúp?") : "Khoa có bao nhiêu sinh viên cần giúp?"}
+          conclusion={summary ? kpiRed({ red: summary.red, total: summary.enrolled,
+            prevRate: summary.red_rate != null && summary.red_rate_delta_week != null ? Number(summary.red_rate) - Number(summary.red_rate_delta_week) : null }) : null}>
+        <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} xl={5}>
           <KpiCard label="Số môn" loading={!summary} value={fmtInt(summary?.course_count)}
             hint={dept ? `của ${dept}` : `${departments.length} bộ môn / chuyên ngành`} />
@@ -118,6 +130,9 @@ export default function AdminFaculty() {
             hint={<>{fmtPercent(summary?.red_rate)} · <Delta value={summary?.red_rate_delta_week} /></>}
             detail={`${vsSchool(`Toàn trường ${fmtPercent(summary?.school_red_rate)}. `) ?? ""}${summary?.custom_rule_courses ? `${summary.custom_rule_courses} môn dùng luật cảnh báo riêng.` : ""}`}
             info="risk_level" />
+        </Col>
+        </Row>
+        </QuestionBlock>
         </Col>
 
         <Col span={24}>

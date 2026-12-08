@@ -38,6 +38,7 @@ export default function AdminCourse() {
     <>
       <LevelBreadcrumb level={openUser ? "student" : "course"} search={search}
         faculty={header ? { id: header.faculty_id, name: header.faculty_name } : undefined}
+        dept={header?.category_name}
         course={{ id: courseId, name: courseName }} />
       <Row gutter={[16, 16]}>
         {RISK_LEVELS.map((level) => {
