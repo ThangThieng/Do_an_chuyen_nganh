@@ -1,6 +1,7 @@
 /**
- * Góp ý 2 – Đồ thị xu hướng mức rủi ro: 3 đường % Đỏ/Vàng/Xanh theo tuần học (hoặc theo ngày), chốt tại ngày cuối
- * mỗi tuần. Nhãn giá trị ở cuối đường (không chồng nhau), tooltip đủ 3 mức + số tuyệt đối, vạch dọc mảnh tại ngày
+ * Đồ thị tỷ lệ Nguy cơ cao theo tuần học (hoặc theo ngày), chốt tại ngày cuối mỗi tuần.
+ * B2 (đề xuất 4.2, kế hoạch E5.02): ba đường luôn cộng 100% nên thừa một đường – đường "% Nguy cơ cao" là chính (đậm,
+ * nhãn số ở đỉnh cao nhất), "% Cần lưu ý" nét mờ, bỏ đường "An toàn" (chế độ "Bảng" vẫn đủ 3 mức). Nhãn giá trị ở cuối đường (không chồng nhau), tooltip đủ 3 mức + số tuyệt đối, vạch dọc mảnh tại ngày
  * luật cảnh báo đổi (để không hiểu nhầm thay đổi do luật là thay đổi thật).
  */
 import { useMemo } from "react";
@@ -9,7 +10,30 @@ import { CHROME, RISK, RISK_LEVELS } from "../theme/tokens.js";
 import { fmtDate, fmtInt, fmtPercent } from "../utils/format.js";
 import { axis, crosshair } from "./setup.js";
 
-const DASH = { RED: [], YELLOW: [6, 4], GREEN: [2, 3] };
+const LINES = ["RED", "YELLOW"];
+const DASH = { RED: [], YELLOW: [6, 4] };
+const LINE_COLOR = { RED: RISK.RED.color, YELLOW: "rgba(224, 161, 0, 0.45)" };
+
+/** Nhãn số tại đỉnh cao nhất của đường Nguy cơ cao. */
+const peakLabel = {
+  id: "peakLabel",
+  afterDatasetsDraw(chart) {
+    const ds = chart.data.datasets[0];
+    const meta = chart.getDatasetMeta(0);
+    if (!ds || meta.hidden) return;
+    const values = ds.data.map((v) => (v == null ? -1 : v));
+    const idx = values.indexOf(Math.max(...values));
+    if (idx < 0 || values[idx] < 0) return;
+    const el = meta.data[idx];
+    const { ctx } = chart;
+    ctx.save();
+    ctx.font = "700 12px system-ui, Segoe UI, Arial";
+    ctx.fillStyle = RISK.RED.ink;
+    ctx.textAlign = "center";
+    ctx.fillText(`cao nhất ${fmtPercent(values[idx], 1)}`, el.x, el.y - 10);
+    ctx.restore();
+  },
+};
 const RATE_KEY = { RED: "red_rate", YELLOW: "yellow_rate", GREEN: "green_rate" };
 const COUNT_KEY = { RED: "red", YELLOW: "yellow", GREEN: "green" };
 
@@ -69,16 +93,17 @@ export default function RiskTrendChart({ series, ruleChanges = [], granularity =
     return {
       data: {
         labels: series.map((p) => p.period),
-        datasets: RISK_LEVELS.map((lv) => ({
-          label: RISK[lv].label, short: RISK[lv].short,
+        datasets: LINES.map((lv) => ({
+          label: `% ${RISK[lv].label}`, short: RISK[lv].short,
           data: series.map((p) => (p[RATE_KEY[lv]] == null ? null : Number(p[RATE_KEY[lv]]))),
-          borderColor: RISK[lv].color, backgroundColor: RISK[lv].color, borderDash: DASH[lv],
-          pointRadius: granularity === "week" ? 3 : 0, pointBackgroundColor: RISK[lv].color,
+          borderColor: LINE_COLOR[lv], backgroundColor: LINE_COLOR[lv], borderDash: DASH[lv],
+          borderWidth: lv === "RED" ? 3 : 1.5,
+          pointRadius: granularity === "week" && lv === "RED" ? 3.5 : 0, pointBackgroundColor: LINE_COLOR[lv],
           pointBorderColor: "#fff", pointBorderWidth: 1.5, tension: 0.25, spanGaps: false,
         })),
       },
       options: {
-        layout: { padding: { right: 78, top: 4 } },
+        layout: { padding: { right: 78, top: 18 } },
         interaction: { mode: "index", intersect: false },
         plugins: {
           legend: { position: "top", align: "start", labels: { usePointStyle: false, boxWidth: 18, boxHeight: 3 } },
@@ -92,7 +117,7 @@ export default function RiskTrendChart({ series, ruleChanges = [], granularity =
               },
               label: (ctx) => {
                 const p = series[ctx.dataIndex];
-                const lv = RISK_LEVELS[ctx.datasetIndex];
+                const lv = LINES[ctx.datasetIndex];
                 return ` ${RISK[lv].label}: ${fmtPercent(ctx.raw, 1)} (${fmtInt(p[COUNT_KEY[lv]])}/${fmtInt(p.total)})`;
               },
               footer: (ctx) => {
@@ -108,12 +133,12 @@ export default function RiskTrendChart({ series, ruleChanges = [], granularity =
           y: axis({ min: 0, max: 100, ticks: { callback: (v) => `${v}%`, stepSize: 20 } }),
         },
       },
-      plugins: [crosshair, endLabels, ruleMarks],
+      plugins: [crosshair, endLabels, ruleMarks, peakLabel],
     };
   }, [series, ruleChanges, granularity]);
 
   return <Line data={data} options={options} plugins={plugins} role="img"
-    aria-label="Đồ thị xu hướng tỷ lệ sinh viên theo mức rủi ro" />;
+    aria-label="Đồ thị tỷ lệ Nguy cơ cao và Cần lưu ý theo thời gian" />;
 }
 
 export const trendTableColumns = [
