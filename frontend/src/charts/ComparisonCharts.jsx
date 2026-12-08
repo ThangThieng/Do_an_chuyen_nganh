@@ -2,7 +2,7 @@
  * Góp ý 1 – Biểu đồ so sánh đặt cạnh bảng số:
  *   ComparisonColumns  một chỉ số theo từng mục (khoa / môn): cột dọc khi ít mục, thanh ngang khi nhiều mục hoặc tên dài,
  *                      đường tham chiếu (trung bình trường/khoa), nhãn giá trị ở đầu cột.
- *   VolumeColumns      quy mô: lượt ghi danh có / không tương tác (cột chồng).
+ *   VolumeColumns      quy mô: lượt ghi danh (E8.06: bỏ tách có / không tương tác – chỉ số đã bão hòa, B9).
  *   RiskShareBars      phân bố mức rủi ro 100% Đỏ/Vàng/Xanh theo từng mục.
  * Mọi cột cùng một màu (màu không dùng để phân biệt khoa/môn) nên số mục tăng bao nhiêu cũng không thiếu màu.
  * Trục luôn bắt đầu từ 0. Nhấn vào cột/thanh -> onSelect(item) (drill-down).
@@ -165,9 +165,7 @@ export function VolumeColumns({ items, labelKey, orientation = "auto", onSelect,
     data: {
       labels: items.map((i) => axisLabel(i[labelKey], horizontal)),
       datasets: [
-        { label: "Có tương tác", data: items.map((i) => i.active), backgroundColor: colorsFor(items, SERIES.blue, highlight),
-          borderColor: CHROME.surface, borderWidth: horizontal ? { right: 2 } : { top: 2 }, maxBarThickness: horizontal ? 18 : 40 },
-        { label: "Không tương tác", data: items.map((i) => i.inactive), backgroundColor: colorsFor(items, CHROME.neutral, highlight),
+        { label: "Lượt ghi danh", data: items.map((i) => i.enrolled), backgroundColor: colorsFor(items, SERIES.blue, highlight),
           borderRadius: 4, borderSkipped: "start", maxBarThickness: horizontal ? 18 : 40 },
       ],
     },
@@ -175,7 +173,7 @@ export function VolumeColumns({ items, labelKey, orientation = "auto", onSelect,
       indexAxis: horizontal ? "y" : "x",
       interaction: { mode: "index", intersect: false },
       plugins: {
-        legend: { position: "top", align: "start", labels: { usePointStyle: false, boxWidth: 12, boxHeight: 12 } },
+        legend: { display: false },
         tooltip: {
           callbacks: {
             title: fullTitle(items, labelKey),
@@ -183,8 +181,7 @@ export function VolumeColumns({ items, labelKey, orientation = "auto", onSelect,
             footer: (ctx) => {
               const it = items[ctx[0].dataIndex];
               const note = highlightFooter(items, highlight, highlightNote)(ctx);
-              return [`Tổng: ${fmtInt(it.enrolled)} lượt ghi danh${it.unique_students ? ` · ${fmtInt(it.unique_students)} sinh viên` : ""}`,
-                ...(note ? [note] : [])];
+              return [...(it.unique_students ? [`${fmtInt(it.unique_students)} sinh viên`] : []), ...(note ? [note] : [])];
             },
           },
         },
@@ -199,7 +196,7 @@ export function VolumeColumns({ items, labelKey, orientation = "auto", onSelect,
     },
   }), [items, labelKey, horizontal, highlight, highlightNote]);
   return <Bar ref={ref} data={data} options={options} onClick={onClick} style={{ cursor: onSelect ? "pointer" : "default" }}
-    role="img" aria-label="Biểu đồ quy mô lượt ghi danh có và không tương tác" />;
+    role="img" aria-label="Biểu đồ quy mô lượt ghi danh" />;
 }
 
 const RATE_KEY = { RED: "red_rate", YELLOW: "yellow_rate", GREEN: "green_rate" };
