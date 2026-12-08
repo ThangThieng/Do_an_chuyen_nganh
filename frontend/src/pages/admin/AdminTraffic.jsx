@@ -7,7 +7,8 @@ import { Col, DatePicker, Row, Select, Table } from "antd";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState } from "react";
 import { useFilters, useTrafficHeatmap, useTrafficHourly } from "../../api/hooks.js";
-import TrafficDualAxisChart, { PeakLegend, trafficColumnsFor } from "../../charts/TrafficDualAxisChart.jsx";
+import { PeakLegend, trafficColumnsFor } from "../../charts/TrafficDualAxisChart.jsx";
+import TrafficSmallMultiples from "../../charts/TrafficSmallMultiples.jsx";
 import TrafficHeatmap, {
   HEATMAP_SCOPE_NOTE, OperationHints, heatmapRange, heatmapTableColumns, operationHints,
 } from "../../charts/TrafficHeatmap.jsx";
@@ -108,10 +109,10 @@ export default function AdminTraffic() {
           <QuestionBlock
             question="Hệ thống bận theo giờ ra sao?"
             subtitle={<>Lượt hoạt động = số sự kiện trong nhật ký Moodle (các môn học), không phải số lượt tải trang <PeakLegend inline /></>}
-            loading={hourly.isLoading} error={hourly.error} fetching={hourly.isFetching} height={360}
+            loading={hourly.isLoading} error={hourly.error} fetching={hourly.isFetching} bare
             table={{ rowKey: "stat_hour", dataSource: items ?? [], columns: trafficColumnsFor(items) }}
           >
-            {items && <TrafficDualAxisChart items={items} labelFormat={days <= 1 ? "HH:mm" : "DD/MM HH:mm"} />}
+            {items && <TrafficSmallMultiples items={items} labelFormat={days <= 1 ? "HH:mm" : "DD/MM HH:mm"} />}
           </QuestionBlock>
         </Col>
 
