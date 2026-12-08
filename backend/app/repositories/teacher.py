@@ -79,6 +79,21 @@ def risk_summary(conn: Connection, course_id: int, teacher_id: int | None, snaps
         {"course_id": course_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id})
 
 
+def reason_combos(conn: Connection, course_id: int, teacher_id: int | None, snapshot_date: date) -> list[dict]:
+    """
+    B5 (đề xuất 4.2, kế hoạch E5.05): số em Nguy cơ cao / Cần lưu ý theo tổ hợp lý do. C1, C3 gộp theo có / không
+    (nhãn "vắng học", "thiếu bài"); C2 giữ 0/1/2 (ít vào môn / không vào môn). Khóa tổ hợp "a-i-s" dùng để lọc bảng.
+    """
+    return fetch_all(conn, f"""
+        SELECT (score_attendance > 0)::int AS a, score_inactivity AS i, (score_assignment > 0)::int AS s,
+               risk_level AS level, COUNT(*) AS n
+        FROM analytics.fact_student_risk_summary
+        WHERE course_id = :course_id AND snapshot_date = :snapshot_date AND {tf(teacher_id)}
+          AND risk_level IN ('RED', 'YELLOW')
+        GROUP BY 1, 2, 3, 4
+        ORDER BY n DESC""", {"course_id": course_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id})
+
+
 def criteria_of(row: dict) -> dict:
     """
     Độ phủ tiêu chí của môn (đề xuất H9, H5; kế hoạch E3.04): C2 luôn áp dụng; C1 khi có SV được chấm chuyên cần;
@@ -113,7 +128,7 @@ STUDENT_LIST_COLUMNS = """user_id, student_code, student_name, email, risk_level
 
 
 def students(conn: Connection, course_id: int, teacher_id: int | None, snapshot_date: date, *,
-             risk_levels: list[str], criterion: str | None, search: str | None,
+             risk_levels: list[str], criterion: str | None, search: str | None, combo: str | None = None,
              sort: str, order: str, page: int, page_size: int) -> tuple[list[dict], int]:
     conditions = ["course_id = :course_id", "snapshot_date = :snapshot_date", tf(teacher_id)]
     params: dict = {"course_id": course_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id}
@@ -122,6 +137,10 @@ def students(conn: Connection, course_id: int, teacher_id: int | None, snapshot_
         params["levels"] = risk_levels
     if criterion:
         conditions.append(f"{CRITERION_COLUMNS[criterion]} > 0")
+    if combo:   # B5: tổ hợp lý do "C1-C2-C3" (C1, C3 > 0 gộp thành 1 vì nhãn chỉ phân biệt có / không; C2 giữ 0/1/2)
+        a_, i_, s_ = (int(x) for x in combo.split("-"))
+        conditions.append("(score_attendance > 0) = :c_a AND score_inactivity = :c_i AND (score_assignment > 0) = :c_s")
+        params.update(c_a=bool(a_), c_i=i_, c_s=bool(s_))
     if search:
         conditions.append("(student_code ILIKE :q OR student_name ILIKE :q OR email ILIKE :q)")
         params["q"] = like_pattern(search)

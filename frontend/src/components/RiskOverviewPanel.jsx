@@ -18,7 +18,7 @@ import { QuestionBlock } from "./common.jsx";
 export const TREND_NOTE = "Số bài đã tới hạn tăng dần theo học kỳ, nên tỷ lệ Nguy cơ cao có thể tăng mà sinh viên không sa sút.";
 
 export default function RiskOverviewPanel({ title, question, summary, loading, trend, courseId, centerLabel = "lượt ghi danh",
-  footnote, focusLevel, onFocusLevel, ruleNote }) {
+  footnote, focusLevel, onFocusLevel, ruleNote, showBar = true }) {
   const [granularity, setGranularity] = useState("week");
   const query = useRiskTrend({ ...trend, granularity });
   const series = query.data?.series ?? [];
@@ -35,7 +35,7 @@ export default function RiskOverviewPanel({ title, question, summary, loading, t
       loading={loading || query.isLoading} error={query.error} fetching={query.isFetching} bare
       note={`${startNote}${TREND_NOTE}${footnote ? ` ${footnote}` : ""}`}
       table={{ rowKey: "period", dataSource: series, columns: trendTableColumns }}>
-      {summary && (
+      {showBar && summary && (
         <div style={{ marginBottom: 12 }}>
           <RiskStackBar summary={summary} unit={centerLabel} selected={focusLevel ? [focusLevel] : []}
             onToggle={onFocusLevel ? (lv) => onFocusLevel(focusLevel === lv ? null : lv) : undefined} />

@@ -47,8 +47,8 @@ const SORT_LABELS = { student_code: "MSSV", student_name: "Họ tên", absence_r
 export const LOG_SCOPE_NOTE = "Nhật ký chỉ ghi hoạt động trong môn học; sinh viên học ngoài Moodle có thể bị tính là không vào môn. "
   + "Bài đã nộp và bài kiểm tra đã làm vẫn được tính là có hoạt động.";
 
-export default function RiskStudentTable({ state, setState, data, loading, onOpen, rule, criteria, toolbarExtra }) {
-  const { levels, criterion, sort, page } = state;
+export default function RiskStudentTable({ state, setState, data, loading, onOpen, rule, criteria, toolbarExtra, comboLabelText }) {
+  const { levels, criterion, sort, page, combo } = state;
   const { selected, select } = useSelectedStudent();
   const resetPage = { page: { ...page, current: 1 } };
   const sortOrder = (key) => (sort.key === key ? (sort.order === "asc" ? "ascend" : "descend") : null);
@@ -104,6 +104,11 @@ export default function RiskStudentTable({ state, setState, data, loading, onOpe
           options={RISK_LEVELS.map((l) => ({ value: l, label: RISK[l].label }))} />
         <Select allowClear placeholder="Tiêu chí" style={{ width: 160 }} value={criterion} aria-label="Lọc tiêu chí"
           onChange={(v) => setState({ criterion: v, ...resetPage })} options={criteriaOptions} />
+        {combo && (
+          <Tag closable color="blue" onClose={() => setState({ combo: null, ...resetPage })} data-role="combo-filter">
+            Lý do: {comboLabelText ?? combo}
+          </Tag>
+        )}
         {picker}
         {toolbarExtra}
       </Space>
@@ -127,12 +132,12 @@ export default function RiskStudentTable({ state, setState, data, loading, onOpe
 
 export function studentParams(state) {
   return {
-    risk_level: state.levels, criterion: state.criterion, search: state.search || undefined,
+    risk_level: state.levels, criterion: state.criterion, search: state.search || undefined, combo: state.combo || undefined,
     sort: state.sort.key ? SORT_FIELDS[state.sort.key] : "visible", order: state.sort.order,
     page: state.page.current, page_size: state.page.pageSize,
   };
 }
 
-export const INITIAL_TABLE_STATE = { levels: [], criterion: undefined, search: "", sort: { key: null, order: "desc" },
+export const INITIAL_TABLE_STATE = { levels: [], criterion: undefined, combo: null, search: "", sort: { key: null, order: "desc" },
   page: { current: 1, pageSize: 50 } };
 

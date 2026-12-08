@@ -141,6 +141,7 @@ def course_risk_summary(course_id: int = Path(ge=1), conn: Connection = Depends(
         "by_criterion_red": {k: row[f"{k}_red"] for k in ("attendance", "inactivity", "assignment")},
         "attendance_no_data": row["attendance_no_data"], "data_updated_at": stamp(conn),
         "criteria": teacher_repo.criteria_of(row),
+        "reason_combos": teacher_repo.reason_combos(conn, course_id, None, snapshot),
         "prev_week": teacher_repo.counts_at(conn, course_id, None, snapshot - timedelta(days=7)),
         "rule": rules_repo.rule_info(conn, course_id),
     }
@@ -152,6 +153,7 @@ def course_risk_students(course_id: int = Path(ge=1),
                          risk_level: list[RiskLevel] = Query(default=[]),
                          criterion: Literal["attendance", "inactivity", "assignment"] | None = Query(None),
                          search: str | None = Query(None, max_length=100),
+                         combo: str | None = Query(None, pattern=r"^[01]-[012]-[01]$", description="tổ hợp lý do a-i-s (B5)"),
                          sort: Literal["risk", "visible", "risk_score", "student_code", "student_name", "absence_rate",
                                        "missing_assignments", "days_since_last_access", "last_access_time"] = "risk",
                          order: Literal["asc", "desc"] = "desc",
@@ -159,7 +161,7 @@ def course_risk_students(course_id: int = Path(ge=1),
                          conn: Connection = Depends(get_conn)) -> dict:
     snapshot = _admin_snapshot(conn, course_id)
     items, total = teacher_repo.students(conn, course_id, None, snapshot, risk_levels=sorted(set(risk_level)),
-                                         criterion=criterion, search=search, sort=sort, order=order, page=page,
+                                         criterion=criterion, search=search, combo=combo, sort=sort, order=order, page=page,
                                          page_size=page_size)
     for r in items:
         r["missing_assignments"] = f"{r['missing_assignments_count']}/{r['total_assignments']}"

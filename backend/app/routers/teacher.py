@@ -84,6 +84,7 @@ def risk_summary(access: CourseAccess = Depends(course_access), conn: Connection
         "by_criterion_red": {k: row[f"{k}_red"] for k in ("attendance", "inactivity", "assignment")},
         "attendance_no_data": row["attendance_no_data"], "data_updated_at": stamp(conn),
         "criteria": teacher_repo.criteria_of(row),
+        "reason_combos": teacher_repo.reason_combos(conn, access.course_id, access.teacher_id, snapshot),
         "prev_week": teacher_repo.counts_at(conn, access.course_id, access.teacher_id, snapshot - timedelta(days=7)),
         "rule": rules_repo.rule_info(conn, access.course_id),
     }
@@ -106,13 +107,14 @@ def students(access: CourseAccess = Depends(course_access),
              risk_level: list[RiskLevel] = Query(default=[], description="Lặp tham số để chọn nhiều mức"),
              criterion: Literal["attendance", "inactivity", "assignment"] | None = Query(None),
              search: str | None = Query(None, max_length=100, description="MSSV, họ tên hoặc email"),
+             combo: str | None = Query(None, pattern=r"^[01]-[012]-[01]$", description="tổ hợp lý do a-i-s (B5)"),
              sort: StudentSort = "risk", order: Literal["asc", "desc"] = "desc",
              page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
              conn: Connection = Depends(get_conn)) -> dict:
     snapshot = _snapshot(conn, access)
     items, total = teacher_repo.students(conn, access.course_id, access.teacher_id, snapshot,
                                          risk_levels=sorted(set(risk_level)), criterion=criterion, search=search,
-                                         sort=sort, order=order, page=page, page_size=page_size)
+                                         combo=combo, sort=sort, order=order, page=page, page_size=page_size)
     return {"course_id": access.course_id, "snapshot_date": snapshot, "items": [_with_missing(r) for r in items],
             "total": total, "page": page, "page_size": page_size, "data_updated_at": stamp(conn)}
 

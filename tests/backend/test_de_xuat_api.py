@@ -64,3 +64,17 @@ def test_report_and_course_list_have_criteria(client, admin_headers, courses):
     c = items[0]
     summ = client.get(f"{API}/admin/courses/{c['course_id']}/risk-summary", headers=admin_headers).json()
     assert c["criteria"]["applicable"] == summ["criteria"]["applicable"]
+
+
+def test_reason_combos_sum_and_filter(client, admin_headers, courses):
+    """E5.05 / B5: tổng các tổ hợp = số em Đỏ + Vàng; lọc theo tổ hợp trả đúng số em."""
+    big = max(courses, key=lambda c: c["red_count"])
+    cid = big["course_id"]
+    summ = client.get(f"{API}/admin/courses/{cid}/risk-summary", headers=admin_headers).json()
+    combos = summ["reason_combos"]
+    assert sum(c["n"] for c in combos) == summ["red"] + summ["yellow"]
+    top = combos[0]
+    key = f"{top['a']}-{top['i']}-{top['s']}"
+    rows = client.get(f"{API}/admin/courses/{cid}/risk-students",
+                      params={"combo": key, "risk_level": top["level"], "page_size": 200}, headers=admin_headers).json()
+    assert rows["total"] == top["n"]
