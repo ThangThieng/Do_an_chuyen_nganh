@@ -111,3 +111,50 @@ def test_active_14d_rate(client, admin_headers, db, courses):
     rates = sorted(float(i["active_14d_rate"]) for i in items if i["active_14d_rate"] is not None)
     if len(rates) == 38:      # dữ liệu thật 12/11: trung vị theo môn 81,2%
         assert round((rates[18] + rates[19]) / 2, 1) == 81.2
+
+
+def test_class_views_m1_m2_m3(client, admin_headers, db, courses):
+    """E6.02 / M2, E6.03 / M1, E6.04 / M3 – số liệu khớp bảng fact."""
+    big = max(courses, key=lambda c: c["enrolled"])
+    cid = big["course_id"]
+    snap = db.execute("SELECT MAX(snapshot_date) FROM analytics.fact_student_risk_summary WHERE course_id = %s",
+                      (cid,)).fetchone()[0]
+    missing_total, n_students = db.execute("""SELECT COALESCE(SUM(missing_assignments_count), 0), COUNT(*)
+        FROM analytics.fact_student_risk_summary WHERE course_id = %s AND snapshot_date = %s""", (cid, snap)).fetchone()
+    m2 = client.get(f"{API}/admin/courses/{cid}/assignment-matrix", headers=admin_headers).json()
+    assert sum(c["missing"] for c in m2["columns"]) == missing_total          # tổng ô thiếu = tổng bài thiếu của môn
+    assert len(m2["rows"]) == n_students
+    assert all(len(r["cells"]) == len(m2["columns"]) for r in m2["rows"])
+    m1 = client.get(f"{API}/admin/courses/{cid}/activity-matrix", headers=admin_headers).json()
+    assert len(m1["rows"]) == n_students
+    for w in m1["weeks"]:
+        if w["no_log"]:
+            assert all(r["cells"][w["week"] - 1] is None for r in m1["rows"])
+    m3 = client.get(f"{API}/admin/courses/{cid}/quadrant", headers=admin_headers).json()
+    no_due = db.execute("""SELECT COUNT(*) FROM analytics.fact_student_risk_summary
+        WHERE course_id = %s AND snapshot_date = %s AND total_assignments = 0""", (cid, snap)).fetchone()[0]
+    assert m3["excluded"] == no_due and len(m3["points"]) + no_due == n_students
+    assert m3["x_split"] >= 1 and m3["y_split"] == 80.0
+
+
+def test_activity_matrix_bins(client, admin_headers, courses):
+    """E6.03 / M1 – phân bố ô theo mức màu của cả 38 môn khớp Phụ lục 1 kế hoạch (19.852 ô; 45,4% bằng 0)."""
+    bins = [0, 0, 0, 0, 0]
+    for c in courses:
+        m = client.get(f"{API}/admin/courses/{c['course_id']}/activity-matrix", headers=admin_headers).json()
+        for r in m["rows"]:
+            for v in r["cells"]:
+                if v is not None:
+                    bins[0 if v == 0 else 1 if v <= 5 else 2 if v <= 20 else 3 if v <= 50 else 4] += 1
+    assert bins == [9007, 2254, 2967, 3751, 1873]
+
+
+def test_quadrant_threshold_min_1(client, admin_headers, courses):
+    """E6.04 / M3 – môn có trung vị 14 ngày bằng 0 vẫn có đường chia tại 1 lượt (9/38 môn)."""
+    zero = 0
+    for c in courses:
+        q = client.get(f"{API}/admin/courses/{c['course_id']}/quadrant", headers=admin_headers).json()
+        assert q["x_split"] == max(0.5 * q["class_median_14d"], 1.0)
+        if q["class_median_14d"] == 0:
+            zero += 1
+    assert zero == 9

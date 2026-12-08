@@ -18,6 +18,7 @@ from backend.app.core.config import today
 from backend.app.core.db import get_conn
 from backend.app.core.security import CurrentUser
 from backend.app.repositories import admin as admin_repo
+from backend.app.repositories import class_views
 from backend.app.repositories import rules as rules_repo
 from backend.app.repositories import teacher as teacher_repo
 from backend.app.repositories import trends as trends_repo
@@ -203,3 +204,26 @@ def export(access: CourseAccess = Depends(course_access), format: ExportFormat =
                    ("Mức rủi ro", RISK_LABELS[risk_level] if risk_level else "Tất cả")]
     return export_response(conn, filters, format, title=f"Danh sách cảnh báo sinh viên – {header['shortname']}",
                            filename_stem=f"canh_bao_{header['shortname']}_{today():%Y%m%d}", description=description)
+
+
+# ----------------------------------------------------------------------------- Biểu đồ mới cấp lớp (đề xuất 4.3)
+@router.get("/courses/{course_id}/assignment-matrix", summary="M2 – bảng sinh viên × bài tập")
+def assignment_matrix(access: CourseAccess = Depends(course_access), conn: Connection = Depends(get_conn)) -> dict:
+    snapshot = _snapshot(conn, access)
+    return {"course_id": access.course_id, "snapshot_date": snapshot,
+            **class_views.assignment_matrix(conn, access.course_id, access.teacher_id, snapshot)}
+
+
+@router.get("/courses/{course_id}/activity-matrix", summary="M1 – bảng màu sinh viên × tuần")
+def activity_matrix(access: CourseAccess = Depends(course_access), conn: Connection = Depends(get_conn)) -> dict:
+    snapshot = _snapshot(conn, access)
+    return {"course_id": access.course_id, "snapshot_date": snapshot,
+            **class_views.activity_matrix(conn, access.course_id, access.teacher_id, snapshot)}
+
+
+@router.get("/courses/{course_id}/quadrant", summary="M3 – biểu đồ 4 ô (truy cập 14 ngày × % bài đã nộp)")
+def quadrant(access: CourseAccess = Depends(course_access), conn: Connection = Depends(get_conn)) -> dict:
+    snapshot = _snapshot(conn, access)
+    thresholds = rules_repo.rule_info(conn, access.course_id)["thresholds"]
+    return {"course_id": access.course_id, "snapshot_date": snapshot,
+            **class_views.quadrant(conn, access.course_id, access.teacher_id, snapshot, thresholds)}

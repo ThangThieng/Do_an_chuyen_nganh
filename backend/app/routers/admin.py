@@ -10,6 +10,7 @@ from sqlalchemy import Connection
 from backend.app.core.config import today
 from backend.app.core.db import get_conn
 from backend.app.repositories import admin as admin_repo
+from backend.app.repositories import class_views
 from backend.app.repositories import rules as rules_repo
 from backend.app.repositories import teacher as teacher_repo
 from backend.app.repositories import trends as trends_repo
@@ -196,3 +197,26 @@ def course_student_compare(course_id: int = Path(ge=1), user_id: int = Path(ge=1
     return {"course_id": course_id, "user_id": user_id, "snapshot_date": snapshot,
             "metrics": teacher_repo.compare_metrics(row), "data_updated_at": stamp(conn),
             "activity_group": teacher_repo.activity_group(conn, course_id, user_id, None, snapshot)}
+
+
+# ----------------------------------------------------------------------------- Biểu đồ mới cấp lớp (chỉ xem)
+@router.get("/courses/{course_id}/assignment-matrix", summary="Trang Môn học (chỉ đọc): M2 – sinh viên × bài tập")
+def course_assignment_matrix(course_id: int = Path(ge=1), conn: Connection = Depends(get_conn)) -> dict:
+    snapshot = _admin_snapshot(conn, course_id)
+    return {"course_id": course_id, "snapshot_date": snapshot,
+            **class_views.assignment_matrix(conn, course_id, None, snapshot)}
+
+
+@router.get("/courses/{course_id}/activity-matrix", summary="Trang Môn học (chỉ đọc): M1 – sinh viên × tuần")
+def course_activity_matrix(course_id: int = Path(ge=1), conn: Connection = Depends(get_conn)) -> dict:
+    snapshot = _admin_snapshot(conn, course_id)
+    return {"course_id": course_id, "snapshot_date": snapshot,
+            **class_views.activity_matrix(conn, course_id, None, snapshot)}
+
+
+@router.get("/courses/{course_id}/quadrant", summary="Trang Môn học (chỉ đọc): M3 – biểu đồ 4 ô")
+def course_quadrant(course_id: int = Path(ge=1), conn: Connection = Depends(get_conn)) -> dict:
+    snapshot = _admin_snapshot(conn, course_id)
+    thresholds = rules_repo.rule_info(conn, course_id)["thresholds"]
+    return {"course_id": course_id, "snapshot_date": snapshot,
+            **class_views.quadrant(conn, course_id, None, snapshot, thresholds)}
