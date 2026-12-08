@@ -10,15 +10,11 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { errorMessage, errorText } from "../../api/client.js";
-import { useRiskSummary, useCourseRules, usePreviewRules, useResetRules, useSaveRules } from "../../api/hooks.js";
+import { useCourseRules, usePreviewRules, useResetRules, useSaveRules } from "../../api/hooks.js";
 import { RiskBadge } from "../../components/common.jsx";
 import MetricInfo from "../../components/MetricInfo.jsx";
 import { RISK, RISK_LEVELS, SERIES } from "../../theme/tokens.js";
 import { fmtDateTime, fmtInt } from "../../utils/format.js";
-import { PageQuestion } from "../../components/common.jsx";
-import DataScopeLine, { useDataScope } from "../../components/DataScopeLine.jsx";
-import { dayLabel } from "../../utils/conclusions.js";
-import { coverageText } from "../../components/CoverageBadge.jsx";
 
 const PCT_KEYS = ["absence_yellow", "absence_red", "missing_yellow", "missing_red", "low_access_ratio"];
 const EXTRA_LABEL = {
@@ -93,12 +89,9 @@ function Stack({ counts, total }) {
 }
 
 export default function TeacherRules() {
-  const scope = useDataScope();
-  const today = dayLabel(scope?.asOf, scope?.frozen);   // H2: "ngày 12/11 (tính đến 15:00)" khi đồng hồ cố định
   const { courseId } = useParams();
   const { message } = App.useApp();
   const rules = useCourseRules(courseId);
-  const coverage = useRiskSummary(courseId).data?.criteria;   // H9: tiêu chí nào không áp dụng được ở môn này
   const preview = usePreviewRules(courseId);
   const save = useSaveRules(courseId);
   const reset = useResetRules(courseId);
@@ -140,7 +133,7 @@ export default function TeacherRules() {
   async function onSave() {
     try {
       const res = await save.mutateAsync({ preset, params, note: note || undefined });
-      message.success(`Đã lưu luật ${res.active.label} và áp dụng cho ${fmtInt(res.applied.total)} sinh viên (số liệu ${today})`);
+      message.success(`Đã lưu luật ${res.active.label} và áp dụng cho ${fmtInt(res.applied.total)} sinh viên hôm nay`);
       setNote("");
     } catch (err) {
       message.error(await errorMessage(err));
@@ -158,16 +151,10 @@ export default function TeacherRules() {
   const pv = preview.data;
   const presetDesc = data.presets.find((x) => x.code === preset)?.description;
   return (
-    <>
-    <PageQuestion scope={<DataScopeLine />}>Luật cảnh báo của môn nên chặt hay lỏng đến đâu?</PageQuestion>
     <Row gutter={[16, 16]}>
       <Col xs={24} xl={14}>
         <Space direction="vertical" size={16} style={{ width: "100%" }}>
           {!canEdit && <Alert type="info" message="Chỉ giảng viên chính của môn được thay đổi luật cảnh báo; bạn có thể xem và xem trước." />}
-          {coverage && coverage.applicable < 3 && (
-            <Alert type="warning" showIcon data-role="coverage-note"
-              message={`${coverageText(coverage)}. Ngưỡng của tiêu chí không áp dụng được vẫn lưu nhưng chưa dùng để chấm môn này.`} />
-          )}
           <Card title="Mẫu luật cho môn này" extra={<MetricInfo metric={{ keys: ["risk_level", "risk_score"], courseId }} />}>
             <Segmented className="wrap-segmented" value={preset} onChange={choosePreset} disabled={!canEdit}
               options={[...data.presets.map((p) => ({ value: p.code, label: p.name })), { value: "CUSTOM", label: "Tùy chỉnh" }]} />
@@ -258,7 +245,7 @@ export default function TeacherRules() {
 
       <Col xs={24} xl={10}>
         <Space direction="vertical" size={16} style={{ width: "100%" }}>
-          <Card title="Nếu lưu luật này, bao nhiêu em đổi mức?">
+          <Card title="Tác động nếu áp dụng">
             {errors.length > 0 && <Alert type="error" style={{ marginBottom: 12 }} message="Chưa hợp lệ"
               description={<ul style={{ margin: 0, paddingLeft: 18 }}>{errors.map((e) => <li key={e}>{e}</li>)}</ul>} />}
             {preview.isPending && !pv && <Skeleton active />}
@@ -296,7 +283,7 @@ export default function TeacherRules() {
                   )}
                 </Space>
                 <div className="muted small" style={{ marginTop: 8 }}>
-                  Áp dụng ngay cho số liệu {today}; các ngày trước giữ luật cũ (đồ thị xu hướng có vạch đánh dấu ngày đổi luật).
+                  Áp dụng ngay cho số liệu hôm nay; các ngày trước giữ luật cũ (đồ thị xu hướng có vạch đánh dấu ngày đổi luật).
                 </div>
               </>
             )}
@@ -314,6 +301,5 @@ export default function TeacherRules() {
         </Space>
       </Col>
     </Row>
-    </>
   );
 }

@@ -15,24 +15,12 @@ export const useEtlStatus = () => useQuery({
   queryKey: ["etl-status"], queryFn: () => get("/etl/status"), refetchInterval: 5 * 60_000,
 });
 
-/**
- * H1 (kế hoạch E4.01): chỉ tự làm mới khi số liệu chạy theo thời gian thực. Đồng hồ hệ thống cố định (LMS_AS_OF) thì
- * con số không bao giờ đổi – không gọi lại. Chưa biết trạng thái đồng hồ: chưa làm mới.
- */
-export function useLiveRefresh(ms) {
-  const { data } = useQuery({ queryKey: ["meta-freshness"], queryFn: () => get("/meta/freshness"), staleTime: 60_000 });
-  return data?.clock_frozen === false ? ms : false;
-}
-
 // ----------------------------------------------------------------------------- Admin 1.1
-export function useKpis(term, facultyId) {
-  const refetchInterval = useLiveRefresh(60_000);
-  return useQuery({
-    queryKey: ["kpis", term, facultyId],
-    queryFn: () => get("/admin/overview/kpis", { ...termParams(term), faculty_id: facultyId }),
-    enabled: !!term, placeholderData: keepPreviousData, refetchInterval,
-  });
-}
+export const useKpis = (term, facultyId) => useQuery({
+  queryKey: ["kpis", term, facultyId],
+  queryFn: () => get("/admin/overview/kpis", { ...termParams(term), faculty_id: facultyId }),
+  enabled: !!term, placeholderData: keepPreviousData, refetchInterval: 60_000,
+});
 
 export const useEnrollmentByFaculty = (term) => useQuery({
   queryKey: ["by-faculty", term],
@@ -60,10 +48,10 @@ export const useTrafficHourly = (from, to) => useQuery({
   placeholderData: keepPreviousData,
 });
 
-export function useTrafficRealtime() {
-  const refetchInterval = useLiveRefresh(60_000);   // SPEC 5.1: gọi lại mỗi 60 giây – chỉ khi chạy thời gian thực (H1)
-  return useQuery({ queryKey: ["traffic-realtime"], queryFn: () => get("/admin/traffic/realtime"), refetchInterval });
-}
+export const useTrafficRealtime = () => useQuery({
+  queryKey: ["traffic-realtime"], queryFn: () => get("/admin/traffic/realtime"),
+  refetchInterval: 60_000,           // SPEC 5.1: frontend gọi lại mỗi 60 giây
+});
 
 export const useTrafficHeatmap = (weeks) => useQuery({
   queryKey: ["traffic-heatmap", weeks], queryFn: () => get("/admin/traffic/heatmap", { weeks }),
@@ -337,10 +325,3 @@ export function useChannelTest() {
     },
   });
 }
-
-/** Biểu đồ mới cấp lớp (giai đoạn 6): kind = assignment-matrix | activity-matrix | quadrant; admin = trang Môn học chỉ xem. */
-export const useClassView = (kind, courseId, admin = false) => useQuery({
-  queryKey: ["class-view", kind, admin ? "admin" : "teacher", courseId],
-  queryFn: () => get(`/${admin ? "admin" : "teacher"}/courses/${courseId}/${kind}`),
-  enabled: !!courseId,
-});

@@ -5,7 +5,7 @@
  */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { ADMIN, FACULTY, TEACHER, login, requirePassword, waitForCharts } from "./helpers.js";
+import { ADMIN, TEACHER, login, requirePassword, waitForCharts } from "./helpers.js";
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
@@ -34,11 +34,11 @@ test("Admin – tổng quan", async ({ page }, testInfo) => {
 test("Giảng viên – cảnh báo và Modal chi tiết", async ({ page }, testInfo) => {
   requirePassword(test);
   await login(page, TEACHER);
-  await expect(page.getByText("Em nào cần liên hệ trước?", { exact: true })).toBeVisible();
+  await expect(page.getByText("Bảng cảnh báo sinh viên", { exact: true })).toBeVisible();
   await waitForCharts(page, 1);
   await audit(page, testInfo, "teacher-risk");
-  await page.locator('[data-testid="bang-canh-bao"]').locator("tbody tr.ant-table-row").first().click();
-  await expect(page.getByRole("dialog").getByText("Em có học đều và so với lớp thế nào?")).toBeVisible();
+  await page.locator(".ant-card", { hasText: "Bảng cảnh báo sinh viên" }).locator("tbody tr.ant-table-row").first().click();
+  await expect(page.getByRole("dialog").getByText("So sánh với trung bình lớp")).toBeVisible();
   await page.waitForTimeout(600);
   await audit(page, testInfo, "teacher-modal");
   await page.getByRole("dialog").getByRole("button", { name: "Gửi tin nhắn Moodle" }).click();
@@ -50,14 +50,13 @@ test("Giảng viên – cảnh báo và Modal chi tiết", async ({ page }, test
 test("Admin – trang Khoa, trang Môn học, Kênh gửi tin", async ({ page }, testInfo) => {
   requirePassword(test);
   await login(page, ADMIN);
-  // Dữ liệu thật chỉ có 1 khoa: trang Tổng quan không còn bảng so sánh khoa – đi thẳng tới trang Khoa
-  await page.goto(`/admin/faculties/${FACULTY}`);
-  await expect(page.getByText("Môn nào nhiều sinh viên Nguy cơ cao nhất?", { exact: true })).toBeVisible();
-  await waitForCharts(page, 3);
+  await page.locator(".ant-card", { hasText: "So sánh giữa các Khoa" }).locator("tbody tr.ant-table-row").first().click();
+  await expect(page.getByText("So sánh các môn trong khoa", { exact: true })).toBeVisible();
+  await waitForCharts(page, 4);
   await audit(page, testInfo, "admin-faculty");
-  await page.locator('[data-testid="danh-sach-mon"]').locator("tbody tr.ant-table-row").first().click();
-  await expect(page.getByText(/Luật cảnh báo: /)).toBeVisible();
-  await waitForCharts(page, 1);
+  await page.locator(".ant-card", { hasText: "Bảng môn học của khoa" }).locator("tbody tr.ant-table-row").first().click();
+  await expect(page.getByText(/luật cảnh báo: /)).toBeVisible();
+  await waitForCharts(page, 2);
   await audit(page, testInfo, "admin-course");
   await page.getByRole("button", { name: /Nguồn & cách tính/ }).first().click();
   await expect(page.locator(".ant-drawer-open").getByText(/mdl_/).first()).toBeVisible();

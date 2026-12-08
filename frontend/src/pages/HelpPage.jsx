@@ -3,30 +3,29 @@
  * v1.2: ngưỡng, trọng số và luật xếp mức ĐỌC TỪ API (/meta/risk-rule) – cùng luật mà ETL dùng, không viết cứng;
  * với giảng viên hiện luật của môn đang chọn (có thể là luật riêng của môn).
  */
-import { Card, Col, Collapse, Descriptions, Row, Skeleton } from "antd";
+import { Card, Col, Collapse, Descriptions, Row, Skeleton, Tag } from "antd";
 import { useMatch } from "react-router-dom";
 import { useFilters, useMetaMetrics, useRiskRule } from "../api/hooks.js";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { RiskExplain } from "../components/MetricInfo.jsx";
+import { LevelRules, RuleTable } from "../components/MetricInfo.jsx";
 import { fmtDateTime } from "../utils/format.js";
 
 const APP_VERSION = "1.2.0";
 
 const ADMIN_GUIDE = [
   {
-    key: "overview", label: "Tổng quan – từ khoa xuống bộ môn, môn học, sinh viên",
+    key: "overview", label: "Tổng quan – từ toàn trường xuống khoa, môn học, sinh viên",
     children: (
       <ol>
-        <li>Mỗi khối có <b>tiêu đề là một câu hỏi</b> và một <b>dòng kết luận</b> ngay dưới tiêu đề trả lời câu hỏi đó bằng số
-          liệu. Đầu mỗi trang ghi phạm vi dữ liệu ("Dữ liệu từ 13/09 đến 15:00 ngày 12/11/2026").</li>
-        <li>Trang Tổng quan (cấp <b>Khoa</b>) có 3 khối: <i>Khoa có bao nhiêu sinh viên cần giúp?</i> (thẻ số, gồm % sinh viên
-          hoạt động 14 ngày qua), <i>Tỷ lệ Nguy cơ cao thay đổi thế nào qua các tuần?</i> (thanh 3 màu và đường % Nguy cơ cao
-          từ 27/09) và <i>Bộ môn nào cần chú ý?</i> (quy mô, % hoạt động 14 ngày, phân bố mức rủi ro theo bộ môn).</li>
-        <li>Nhấn một bộ môn để mở <b>trang Bộ môn</b>: <i>Môn nào nhiều sinh viên Nguy cơ cao nhất?</i> (xếp theo tỷ lệ hoặc theo
-          số em, có thể ẩn lớp dưới 20 sinh viên – đánh dấu ◇), <i>Môn nào sinh viên ít hoạt động, ít nộp bài?</i>, xu hướng của
-          bộ môn và danh sách môn. Cột <b>Tiêu chí đánh giá</b> cho biết môn được chấm 3/3, 2/3 hay 1/3 tiêu chí và vì sao.</li>
-        <li>Nhấn một môn để mở <b>trang Môn học</b> (cùng bố cục với trang Cảnh báo của giảng viên, chỉ xem); nhấn một sinh viên để xem chi tiết.</li>
-        <li>Thanh cấp xem (Khoa › Bộ môn › Môn học › Sinh viên) ở đầu trang cho biết đang ở cấp nào; nút Back của trình duyệt và F5 giữ đúng cấp và học kỳ.</li>
+        <li>Trang Tổng quan là bức tranh toàn trường: thẻ KPI, biểu đồ tròn và đồ thị xu hướng mức rủi ro, so sánh giữa các khoa
+          (quy mô, tỷ lệ tương tác, phân bố rủi ro) kèm bảng tóm tắt, và lưu lượng hệ thống.</li>
+        <li>Nhấn vào cột hoặc dòng của một khoa để mở <b>trang Khoa</b>: so sánh các môn trong khoa và bảng môn học.</li>
+        <li>Khi dữ liệu chỉ có <b>một khoa</b> (như dữ liệu Khoa CNTT hiện tại), khối so sánh tự chuyển sang so sánh các
+          <b> bộ môn / chuyên ngành</b> của khoa đó, các đường trung bình ghi "toàn khoa", và ô chọn khoa trên thanh lọc được thay
+          bằng ô chọn bộ môn. Nhấn một bộ môn để mở trang Khoa đã lọc sẵn bộ môn đó: số liệu đầu trang, biểu đồ tròn, xu hướng
+          và đường trung bình khi ấy chỉ tính các môn của bộ môn.</li>
+        <li>Nhấn vào một môn để mở <b>trang Môn học</b>: biểu đồ rủi ro của lớp, bảng cảnh báo, danh sách sinh viên; nhấn một sinh viên để xem chi tiết.</li>
+        <li>Thanh cấp xem (Toàn trường › Khoa › Môn học) ở đầu trang cho biết đang ở cấp nào; nút Back của trình duyệt và F5 giữ đúng cấp và học kỳ.</li>
         <li>Liên kết <b>Nguồn &amp; cách tính</b> trên mỗi biểu đồ cho biết số liệu lấy từ bảng Moodle nào và tính như thế nào.</li>
       </ol>
     ),
@@ -35,12 +34,10 @@ const ADMIN_GUIDE = [
     key: "traffic", label: "Lưu lượng – theo dõi tải hệ thống",
     children: (
       <p>
-        Chọn khoảng ngày (ngày 12/11 tính đến 15:00, 7 ngày, 30 ngày, cả giai đoạn). <i>Đông nhất và vắng nhất vào lúc nào?</i>:
-        ba thẻ so sánh – giờ đông nhất trong ngày (gấp mấy lần trung bình), khung vắng nhất trong tuần, lượt hoạt động so với khoảng
-        liền trước. <i>Hệ thống bận theo giờ ra sao?</i>: hai biểu đồ nhỏ chung trục thời gian (lượt hoạt động / giờ và người online
-        / giờ), vùng tô là giờ cao điểm. <i>Nên bảo trì vào giờ nào?</i>: bảng màu giờ × thứ (màu càng đậm càng đông) trong 1–12
-        tuần gần nhất. Cuối trang là 10 giờ đông người nhất. Số liệu ước tính từ nhật ký hoạt động trong các môn học (không có
-        đăng nhập, trang chủ, ứng dụng điện thoại), chỉ tính người dùng thật – nên chỉ dùng để so sánh giờ đông / vắng.
+        Chọn khoảng ngày để xem số lượt hoạt động và số người online theo giờ trên biểu đồ hai trục. Thẻ <b>Online hiện tại</b> tự làm mới
+        mỗi 60 giây. Biểu đồ <b>Giờ đông / giờ vắng</b> tô màu theo số người online trung bình của từng giờ trong tuần (màu càng
+        đậm càng đông) trong 1–12 tuần gần nhất, kèm dòng tóm tắt giờ đông nhất và khung giờ vắng nhất. Số liệu ước tính từ nhật ký
+        hoạt động trong các môn học của Moodle.
       </p>
     ),
   },
@@ -55,14 +52,7 @@ const ADMIN_GUIDE = [
   },
   {
     key: "catalog", label: "Danh mục – môn học và giảng viên phụ trách",
-    children: (
-      <p>
-        Tra cứu môn học theo học kỳ và khoa, kèm giảng viên phụ trách và <b>mức độ dùng Moodle</b> của từng môn: số bài tập, số bài
-        kiểm tra, số tài nguyên (tệp), ngày thêm hoạt động cuối, số ngày giảng viên vào môn. Ô tô nhạt là nhóm 25% môn thấp nhất của
-        cột. Chỉ đếm nội dung sinh viên nhìn thấy; Moodle chỉ lưu ngày <b>thêm</b> hoạt động, không lưu ngày sửa; số ngày giảng viên
-        vào môn chỉ tính từ 13/09/2026. Danh mục được quản lý trong Moodle và nạp sang qua ETL, nên không sửa được tại đây.
-      </p>
-    ),
+    children: <p>Tra cứu môn học theo học kỳ và khoa, kèm giảng viên phụ trách và sĩ số. Danh mục được quản lý trong Moodle và nạp sang qua ETL, nên không sửa được tại đây.</p>,
   },
   {
     key: "system", label: "Hệ thống – người dùng, nhật ký ETL, sao lưu",
@@ -81,56 +71,29 @@ const TEACHER_GUIDE = [
   {
     key: "risk", label: "Cảnh báo – tìm sinh viên cần hỗ trợ",
     children: (
-      <>
-        <ol>
-          <li>Chọn môn ở ô chọn môn trên thanh tiêu đề.</li>
-          <li>Đầu trang có huy hiệu <b>Đánh giá 3/3 tiêu chí</b> (hoặc 2/3, 1/3 kèm lý do, ví dụ môn không có dữ liệu chuyên cần).</li>
-          <li><i>Lớp có bao nhiêu em cần giúp?</i>: ba thẻ <b>Nguy cơ cao</b>, <b>Cần lưu ý</b>, <b>An toàn</b> và thanh 3 màu.
-            Bấm một thẻ hoặc một đoạn màu để bảng bên dưới chỉ còn các em ở mức đó.</li>
-          <li><i>Các em bị cảnh báo vì lý do gì?</i>: mỗi hàng là một tổ hợp lý do bằng lời (ví dụ "chỉ vì không vào môn"), xếp từ
-            nhiều xuống ít; bấm một hàng để lọc bảng.</li>
-          <li><i>Em nào cần liên hệ trước?</i> có hai thẻ. <b>Danh sách</b> xếp theo mức → số lý do → số ngày chưa vào môn (dòng
-            "Xếp theo" ghi ngay trên bảng); cạnh mức ghi "Đỏ vì: …". Cột Vắng chỉ có ở môn có dữ liệu chuyên cần. <b>Biểu đồ 4 ô</b>
-            đặt mỗi em theo lượt truy cập 14 ngày (ngang) và % bài đã nộp (dọc), chia theo đúng ngưỡng của luật.</li>
-          <li>Bấm vào một em để xem: vì sao em bị xếp mức này, em đang ở đâu so với ngưỡng từng tiêu chí, dòng thời gian bài tập
-            (◆ hạn nộp · ● lúc nộp), hoạt động theo tuần so với trung bình lớp, và những gì đã làm với em.</li>
-          <li>Đồ thị <i>Tỷ lệ Nguy cơ cao của lớp thay đổi thế nào qua các tuần?</i> bắt đầu từ 27/09 (đủ 14 ngày nhật ký). Số bài
-            đã tới hạn tăng dần theo học kỳ nên tỷ lệ có thể tăng mà sinh viên không sa sút.</li>
-          <li>Trong cửa sổ sinh viên có nút gửi tin nhắn Moodle, gửi email, ghi chú, hẹn gặp. Mọi việc đã làm đều được lưu lại
-            để lần sau biết đã liên hệ hay chưa.</li>
-        </ol>
-        <p className="muted">
-          Dấu hiệu nào chưa có dữ liệu (môn không điểm danh hoặc mới điểm danh dưới 3 buổi, sinh viên chưa có bài nào đến hạn) thì
-          ghi “bỏ qua” và không tính vào điểm. MSSV lấy từ Moodle; nếu Moodle để trống thì lấy 7 chữ số trong tên đăng nhập.
-        </p>
-      </>
+      <ol>
+        <li>Chọn môn ở ô chọn môn trên thanh tiêu đề.</li>
+        <li>Nhấn một thẻ đèn giao thông hoặc một lát cắt trên biểu đồ tròn để lọc bảng theo mức rủi ro.</li>
+        <li>Bảng sắp xếp sẵn Đỏ → Vàng → Xanh, trong cùng mức thì điểm rủi ro cao đứng trước. Có thể lọc theo từng tiêu chí và xuất danh sách ra Excel/PDF.</li>
+        <li>Đồ thị xu hướng cạnh biểu đồ tròn cho biết lớp đang tốt lên hay xấu đi theo từng tuần.</li>
+        <li>Nhấn một dòng để xem lý do cảnh báo, bảng phân tích điểm rủi ro, so sánh với lớp, hoạt động theo tuần và bài tập.</li>
+        <li>MSSV lấy từ mã số sinh viên trong Moodle; nếu Moodle để trống thì hệ thống suy từ tên đăng nhập (cụm 7 chữ số), nên có thể thiếu ở một vài sinh viên.</li>
+        <li>Môn không có dữ liệu điểm danh hoặc chưa có bài tới hạn: tiêu chí đó ghi “không áp dụng” và không tính vào điểm rủi ro; khi chỉ còn 2 tiêu chí, ngưỡng “tổng điểm” để xếp Nguy cơ cao hạ từ 4 xuống 3.</li>
+        <li>Nút <b>Gửi tin nhắn Moodle</b> / <b>Gửi email</b> mở trình soạn tin có sẵn số liệu của sinh viên; <b>Ghi chú</b>, <b>Hẹn gặp</b> ghi vào nhật ký can thiệp.</li>
+      </ol>
     ),
   },
   {
     key: "progress", label: "Tiến độ lớp – lớp đang đi tới đâu",
-    children: (
-      <ul>
-        <li><i>Lớp đang học thế nào?</i>: số sinh viên đang học, số em hoạt động 7 ngày qua, % nộp bài trên số bài đã tới hạn,
-          chuyên cần (chỉ khi môn có dữ liệu).</li>
-        <li><i>Bài nào cả lớp đang bỏ, em nào hay thiếu?</i>: bảng em × bài, mỗi ô có ký hiệu ✓ đúng hạn, ! trễ, ✗ thiếu,
-          – chưa tới hạn; cuối cột ghi số em thiếu. Mặc định chỉ hiện em Nguy cơ cao và Cần lưu ý; nút <b>Hiện cả lớp</b>.</li>
-        <li><i>Em nào không hoạt động từ tuần nào?</i>: bảng em × tuần, màu càng đậm càng nhiều lượt (0 / 1–5 / 6–20 / 21–50 /
-          trên 50); ô xám là tuần chưa có hoặc chỉ có một phần nhật ký; dòng cuối là số em hoạt động mỗi tuần.</li>
-        <li><i>Nội dung nào sinh viên bỏ qua?</i>: thẻ <b>Theo chương</b> và <b>Theo tài nguyên</b> – phần trăm sinh viên đã mở,
-          xếp từ thấp lên. Tên tệp không có trong dữ liệu nên tài nguyên ghi dạng "Tệp 2 – Chủ đề 4".</li>
-        <li><i>Tỷ lệ nộp bài thay đổi thế nào?</i>: tỷ lệ nộp bài theo tuần (bấm “Theo ngày” để xem từng ngày).</li>
-      </ul>
-    ),
+    children: <p>Ba thanh tiến độ (hoàn thành hoạt động, nộp bài, chuyên cần), tiến độ từng chương, số sinh viên hoạt động theo ngày hoặc tuần và biểu đồ tỷ lệ tiến độ theo thời gian.</p>,
   },
   {
     key: "rules", label: "Thiết lập cảnh báo – luật riêng cho môn",
     children: (
       <ol>
-        <li>Mặc định mọi môn dùng luật chung của trường. Môn có đặc thù (thực hành, đồ án…) có thể chọn một mẫu có sẵn rồi chỉnh
-          các ngưỡng, ví dụ cho phép vắng nhiều hơn hay coi việc bỏ 2 bài liên tiếp là nguy cơ cao.</li>
-        <li>Trước khi lưu, khối <b>Nếu lưu luật này, bao nhiêu em đổi mức?</b> cho biết bao nhiêu sinh viên sẽ đổi màu.</li>
-        <li><b>Lưu và áp dụng</b> có hiệu lực ngay với số liệu của ngày mới nhất; số liệu các ngày trước giữ nguyên. <b>Khôi phục mặc
-          định</b> quay về luật chung của trường.</li>
+        <li>Chọn mẫu phù hợp loại môn (Lý thuyết, Thực hành, Đồ án) rồi tinh chỉnh ngưỡng, trọng số, luật bổ sung (vd “bỏ nộp 2 bài liên tiếp → nguy cơ cao”).</li>
+        <li>Khối <b>Tác động nếu áp dụng</b> cho biết bao nhiêu sinh viên đổi mức trước khi lưu.</li>
+        <li><b>Lưu và áp dụng</b> tạo phiên bản mới, áp dụng ngay cho số liệu hôm nay; các ngày trước giữ luật cũ. <b>Khôi phục mặc định</b> quay về luật của trường.</li>
       </ol>
     ),
   },
@@ -138,11 +101,9 @@ const TEACHER_GUIDE = [
     key: "interventions", label: "Can thiệp – liên hệ và nhắc sinh viên",
     children: (
       <ol>
-        <li><b>Cần liên hệ</b>: danh sách bạn đỏ / vàng chưa được liên hệ gần đây. Chọn nhiều bạn rồi soạn tin một lần; nội dung
-          tự điền số liệu riêng của từng người và sửa được trước khi gửi.</li>
-        <li><b>Đã gửi</b>: xem tin nào đã tới nơi, tin nào lỗi để gửi lại, tin nào đang chờ duyệt.</li>
-        <li><b>Nhắc tự động</b>: đặt điều kiện (ví dụ không vào môn quá 7 ngày, vừa chuyển sang nguy cơ cao, quá hạn nộp bài) để
-          hệ thống tự soạn tin; chọn tự gửi hoặc chờ bạn duyệt. Nút <b>Chạy thử</b> cho xem ai sẽ nhận trước khi bật.</li>
+        <li><b>Cần liên hệ</b>: sinh viên Đỏ/Vàng chưa được liên hệ gần đây; chọn nhiều sinh viên rồi soạn tin – nội dung tự điền theo số liệu từng người, sửa được trước khi gửi.</li>
+        <li><b>Đã gửi</b>: trạng thái từng tin và mã xác nhận (mã tin nhắn Moodle hoặc Message-ID email); duyệt tin chờ duyệt, gửi lại tin lỗi.</li>
+        <li><b>Nhắc tự động</b>: đặt quy tắc (không truy cập quá n ngày, vừa chuyển sang Nguy cơ cao, quá hạn nộp bài), chọn tự gửi hoặc chờ duyệt; dùng <b>Chạy thử</b> để xem ai sẽ nhận.</li>
       </ol>
     ),
   },
@@ -173,7 +134,6 @@ export default function HelpPage() {
   const guide = [...(user.role === "ADMIN" ? ADMIN_GUIDE : TEACHER_GUIDE), ...COMMON_GUIDE];
   const r = rule.data;
   const tables = [...new Set((metrics.data?.items ?? []).flatMap((m) => m.moodle_tables))];
-  const byKey = Object.fromEntries((metrics.data?.items ?? []).map((m) => [m.key, m]));
 
   return (
     <Row gutter={[16, 16]}>
@@ -182,7 +142,20 @@ export default function HelpPage() {
           <Collapse items={guide} defaultActiveKey={[guide[0].key]} />
         </Card>
         <Card title="Cách hệ thống xếp mức rủi ro" style={{ marginTop: 16 }} className="help-body">
-          {!r || metrics.isLoading ? <Skeleton active /> : <div className="explain"><RiskExplain rule={r} byKey={byKey} /></div>}
+          {!r ? <Skeleton active /> : (
+            <>
+              <p>
+                {r.scope === "COURSE"
+                  ? <>Môn đang chọn dùng <Tag color="orange">luật riêng {r.label}</Tag> do giảng viên đặt. </>
+                  : <>Luật mặc định của trường <Tag>{r.label}</Tag>. </>}
+                Mỗi sinh viên trong mỗi môn được chấm 0, 1 hoặc 2 điểm cho từng tiêu chí; điểm rủi ro 0–100 = <code>{r.score_formula}</code>.
+              </p>
+              <RuleTable rule={r} />
+              <LevelRules rule={r} />
+              {r.extra_rules?.length > 0 && <p>Luật bổ sung của môn: {r.extra_rules.map((x) => x.text).join("; ")}.</p>}
+            </>
+          )}
+          <p className="muted">Mức rủi ro là tín hiệu để giảng viên chú ý, không phải kết luận về kết quả học tập của sinh viên.</p>
         </Card>
       </Col>
       <Col xs={24} xl={9}>

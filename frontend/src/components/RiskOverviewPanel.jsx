@@ -1,49 +1,46 @@
 /**
- * Khối "Tỷ lệ Nguy cơ cao thay đổi thế nào qua các tuần?" cho một phạm vi (khoa / bộ môn / môn) – đề xuất mục 3.1 khối 2,
- * 3.2 khối 4. B1 (kế hoạch E5.01): thanh ngang 3 màu thay biểu đồ tròn; B2 (E5.02): đường % Nguy cơ cao là chính;
- * H4: bắt đầu khi đủ 14 ngày nhật ký, chú thích số bài tới hạn tăng dần.
+ * Góp ý 2 – Biểu đồ tròn + đồ thị xu hướng cho một phạm vi (toàn trường / khoa / môn): một thành phần dùng ở mọi cấp.
  * summary: {red, yellow, green, total} của snapshot hiện tại; trend: tham số useRiskTrend.
- * focusLevel / onFocusLevel: nhấn một đoạn của thanh 3 màu để chọn mức – trang cha tô nổi các khoa / bộ môn / môn có tỷ lệ
- * mức đó cao hơn trung bình. Nhấn lại để bỏ chọn. ruleNote: ghi chú luật riêng, hiện trong "Nguồn & cách tính".
+ * focusLevel / onFocusLevel (tùy chọn): nhấn lát cắt hoặc dòng chú thích để chọn một mức – trang cha dùng để tô nổi
+ * các khoa/môn có tỷ lệ mức đó cao (kế hoạch Mục 3.2). Nhấn lại để bỏ chọn.
+ * ruleNote: ghi chú về luật riêng trong phạm vi (cấp Khoa/Toàn trường), hiện trong ngăn "Nguồn & cách tính".
  */
-import { Segmented } from "antd";
+import { Card, Col, Row, Segmented } from "antd";
 import { useState } from "react";
 import { useRiskTrend } from "../api/hooks.js";
-import RiskStackBar from "../charts/RiskStackBar.jsx";
+import RiskDoughnut from "../charts/RiskDoughnut.jsx";
 import RiskTrendChart, { trendTableColumns } from "../charts/RiskTrendChart.jsx";
-import { trendPeak } from "../utils/conclusions.js";
 import { fmtDate } from "../utils/format.js";
-import { QuestionBlock } from "./common.jsx";
+import { ChartCard } from "./common.jsx";
+import MetricInfo from "./MetricInfo.jsx";
 
-export const TREND_NOTE = "Số bài đã tới hạn tăng dần theo học kỳ, nên tỷ lệ Nguy cơ cao có thể tăng mà sinh viên không sa sút.";
-
-export default function RiskOverviewPanel({ title, question, summary, loading, trend, courseId, centerLabel = "lượt ghi danh",
-  footnote, focusLevel, onFocusLevel, ruleNote, showBar = true }) {
+export default function RiskOverviewPanel({ title, summary, loading, trend, courseId, centerLabel = "lượt ghi danh",
+  footnote, focusLevel, onFocusLevel, ruleNote }) {
   const [granularity, setGranularity] = useState("week");
   const query = useRiskTrend({ ...trend, granularity });
-  const series = query.data?.series ?? [];
-  const startNote = query.data?.hidden_before
-    ? `Bắt đầu từ ${fmtDate(query.data.hidden_before)}: trước ngày này chưa đủ 14 ngày nhật ký để đánh giá tiêu chí không vào môn. ` : "";
+  const info = { keys: ["risk_level", "risk_score"], courseId, note: ruleNote };
   return (
-    <QuestionBlock
-      question={question ?? `Tỷ lệ Nguy cơ cao${title && title !== "toàn trường" ? ` – ${title}` : ""} thay đổi thế nào qua các tuần?`}
-      testId="khoi-xu-huong"
-      conclusion={query.data ? trendPeak(series) : null}
-      info={{ keys: ["risk_trend", "risk_level"], courseId, note: ruleNote }}
-      extra={<Segmented size="small" value={granularity} onChange={setGranularity}
-        options={[{ label: "Theo tuần", value: "week" }, { label: "Theo ngày", value: "day" }]} />}
-      loading={loading || query.isLoading} error={query.error} fetching={query.isFetching} bare
-      note={`${startNote}${TREND_NOTE}${footnote ? ` ${footnote}` : ""}`}
-      table={{ rowKey: "period", dataSource: series, columns: trendTableColumns }}>
-      {showBar && summary && (
-        <div style={{ marginBottom: 12 }}>
-          <RiskStackBar summary={summary} unit={centerLabel} selected={focusLevel ? [focusLevel] : []}
-            onToggle={onFocusLevel ? (lv) => onFocusLevel(focusLevel === lv ? null : lv) : undefined} />
-        </div>
-      )}
-      <div className="chart-box" style={{ height: 250 }}>
-        {query.data && <RiskTrendChart series={series} ruleChanges={query.data.rule_changes} granularity={granularity} />}
-      </div>
-    </QuestionBlock>
+    <Row gutter={[16, 16]}>
+      <Col xs={24} xl={9}>
+        <Card title={`Phân bố mức rủi ro${title ? ` – ${title}` : ""}`} loading={loading} style={{ height: "100%" }}
+          extra={<MetricInfo metric={info} />}>
+          {summary && <RiskDoughnut summary={summary} centerLabel={centerLabel}
+            selectedLevels={focusLevel ? [focusLevel] : []}
+            onToggleLevel={onFocusLevel ? (lv) => onFocusLevel(focusLevel === lv ? null : lv) : undefined} />}
+          {footnote && <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>{footnote}</div>}
+        </Card>
+      </Col>
+      <Col xs={24} xl={15}>
+        <ChartCard title="Xu hướng mức rủi ro theo thời gian" info={{ keys: ["risk_trend", "risk_level"], courseId, note: ruleNote }}
+          extra={<Segmented size="small" value={granularity} onChange={setGranularity}
+            options={[{ label: "Theo tuần", value: "week" }, { label: "Theo ngày", value: "day" }]} />}
+          subtitle={query.data?.hidden_before ? `Bắt đầu từ ${fmtDate(query.data.hidden_before)}: tuần đầu tiên có nhật ký chưa đủ dữ liệu để đánh giá mức tương tác` : undefined}
+          loading={query.isLoading} error={query.error} fetching={query.isFetching} height={250}
+          table={{ rowKey: "period", dataSource: query.data?.series ?? [], columns: trendTableColumns }}>
+          {query.data && <RiskTrendChart series={query.data.series} ruleChanges={query.data.rule_changes}
+            granularity={granularity} />}
+        </ChartCard>
+      </Col>
+    </Row>
   );
 }

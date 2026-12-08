@@ -5,8 +5,6 @@ import { errorMessage, errorText } from "../../api/client.js";
 import { useResetPassword, useSetUserActive, useUsers } from "../../api/hooks.js";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { fmtDateTime, fmtInt } from "../../utils/format.js";
-import { PageQuestion } from "../../components/common.jsx";
-import { useVisibleColumns } from "../../components/table/ColumnPicker.jsx";
 
 const ROLE_TAG = { ADMIN: <Tag color="geekblue">Quản trị viên</Tag>, TEACHER: <Tag color="cyan">Giảng viên</Tag> };
 
@@ -46,7 +44,7 @@ export default function AdminUsers() {
   const columns = [
     { title: "Tên đăng nhập", dataIndex: "username", sorter: (a, b) => a.username.localeCompare(b.username) },
     { title: "Họ tên", dataIndex: "full_name", render: (v) => v ?? "–" },
-    { title: "Email", dataIndex: "email", render: (v) => v ?? "–", optional: true, pickLabel: "Email" },
+    { title: "Email", dataIndex: "email", render: (v) => v ?? "–" },
     { title: "Vai trò", dataIndex: "role", render: (v) => ROLE_TAG[v] },
     { title: "Số môn phụ trách", dataIndex: "course_count", align: "right", render: (v, u) => (u.role === "TEACHER" ? fmtInt(v) : "–") },
     {
@@ -54,7 +52,7 @@ export default function AdminUsers() {
       render: (v) => (v ? <Tag color="green">Đang hoạt động</Tag> : <Tag color="red">Đã khóa</Tag>),
     },
     { title: "Đăng nhập gần nhất", dataIndex: "last_login_at", render: (v) => (v ? fmtDateTime(v) : "Chưa đăng nhập") },
-    { optional: true, pickLabel: "Đổi mật khẩu gần nhất", title: "Đổi mật khẩu gần nhất", dataIndex: "password_changed_at", render: (v) => (v ? fmtDateTime(v) : "–") },
+    { title: "Đổi mật khẩu gần nhất", dataIndex: "password_changed_at", render: (v) => (v ? fmtDateTime(v) : "–") },
     {
       title: "Thao tác", key: "actions", fixed: "right",
       render: (_, u) => (u.user_id === me.id ? <span className="muted">Tài khoản của bạn</span> : (
@@ -76,11 +74,9 @@ export default function AdminUsers() {
       )),
     },
   ];
-  const { visible: visibleColumns, picker: columnPicker } = useVisibleColumns("nguoi-dung", columns);
 
   return (
     <>
-      <PageQuestion>Ai được dùng hệ thống, tài khoản nào đang bị khóa?</PageQuestion>
       <div className="filter-bar">
         <b>Quản lý người dùng</b>
         <Segmented value={role} onChange={setRole}
@@ -88,9 +84,9 @@ export default function AdminUsers() {
         <Input.Search allowClear placeholder="Tìm theo tên đăng nhập, họ tên, email" style={{ width: 320 }}
           value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Tìm người dùng" />
       </div>
-      <Card title="Tài khoản nào đang dùng hệ thống?" extra={<span style={{ display: "flex", gap: 8, alignItems: "center" }}>{columnPicker}{data && <span className="muted">{fmtInt(rows.length)} / {fmtInt(data.length)} tài khoản</span>}</span>}>
+      <Card title="Tài khoản Dashboard" extra={data && <span className="muted">{fmtInt(rows.length)} / {fmtInt(data.length)} tài khoản</span>}>
         {error && <Alert type="error" showIcon message={errorText(error)} style={{ marginBottom: 12 }} />}
-        <Table rowKey="user_id" size="small" loading={isLoading} columns={visibleColumns} dataSource={rows}
+        <Table rowKey="user_id" size="small" loading={isLoading} columns={columns} dataSource={rows}
           scroll={{ x: "max-content" }} pagination={{ pageSize: 20, hideOnSinglePage: true }}
           rowClassName={(u) => (u.is_active ? "" : "row-inactive")} />
         <div className="muted" style={{ marginTop: 8, fontSize: 12 }}>

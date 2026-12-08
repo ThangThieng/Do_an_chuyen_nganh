@@ -8,8 +8,6 @@ import { RiskBadge } from "../../components/common.jsx";
 import TermFilterBar, { isSingleFaculty } from "../../components/TermFilterBar.jsx";
 import { RISK, RISK_LEVELS } from "../../theme/tokens.js";
 import { fmtDate, fmtDateTime, fmtDaysSince, fmtDecimal, fmtInt, fmtPercent } from "../../utils/format.js";
-import { PageQuestion } from "../../components/common.jsx";
-import DataScopeLine from "../../components/DataScopeLine.jsx";
 
 const REPORT_TYPES = [
   { value: "enrollment", label: "Quy mô đào tạo & tương tác môn học" },
@@ -88,7 +86,6 @@ export default function AdminReports() {
 
   return (
     <>
-      <PageQuestion scope={<DataScopeLine />}>Tôi cần xuất số liệu gì, cho ai?</PageQuestion>
       <div className="filter-bar">
         <b>Loại báo cáo:</b>
         <Select aria-label="Loại báo cáo" style={{ width: 300 }} value={form.report_type} options={REPORT_TYPES}

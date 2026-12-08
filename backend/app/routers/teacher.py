@@ -18,7 +18,6 @@ from backend.app.core.config import today
 from backend.app.core.db import get_conn
 from backend.app.core.security import CurrentUser
 from backend.app.repositories import admin as admin_repo
-from backend.app.repositories import class_views
 from backend.app.repositories import rules as rules_repo
 from backend.app.repositories import teacher as teacher_repo
 from backend.app.repositories import trends as trends_repo
@@ -34,7 +33,7 @@ from backend.app.services.formatting import RISK_LABELS
 
 router = APIRouter(prefix="/teacher", tags=["Giảng viên"])
 
-StudentSort = Literal["risk", "visible", "risk_score", "student_code", "student_name", "absence_rate", "missing_assignments",
+StudentSort = Literal["risk", "risk_score", "student_code", "student_name", "absence_rate", "missing_assignments",
                       "days_since_last_access", "last_access_time"]
 
 
@@ -84,8 +83,6 @@ def risk_summary(access: CourseAccess = Depends(course_access), conn: Connection
         "by_criterion": {k: row[k] for k in ("attendance", "inactivity", "assignment")},
         "by_criterion_red": {k: row[f"{k}_red"] for k in ("attendance", "inactivity", "assignment")},
         "attendance_no_data": row["attendance_no_data"], "data_updated_at": stamp(conn),
-        "criteria": teacher_repo.criteria_of(row),
-        "reason_combos": teacher_repo.reason_combos(conn, access.course_id, access.teacher_id, snapshot),
         "prev_week": teacher_repo.counts_at(conn, access.course_id, access.teacher_id, snapshot - timedelta(days=7)),
         "rule": rules_repo.rule_info(conn, access.course_id),
     }
@@ -108,14 +105,13 @@ def students(access: CourseAccess = Depends(course_access),
              risk_level: list[RiskLevel] = Query(default=[], description="Lặp tham số để chọn nhiều mức"),
              criterion: Literal["attendance", "inactivity", "assignment"] | None = Query(None),
              search: str | None = Query(None, max_length=100, description="MSSV, họ tên hoặc email"),
-             combo: str | None = Query(None, pattern=r"^[01]-[012]-[01]$", description="tổ hợp lý do a-i-s (B5)"),
              sort: StudentSort = "risk", order: Literal["asc", "desc"] = "desc",
              page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=200),
              conn: Connection = Depends(get_conn)) -> dict:
     snapshot = _snapshot(conn, access)
     items, total = teacher_repo.students(conn, access.course_id, access.teacher_id, snapshot,
                                          risk_levels=sorted(set(risk_level)), criterion=criterion, search=search,
-                                         combo=combo, sort=sort, order=order, page=page, page_size=page_size)
+                                         sort=sort, order=order, page=page, page_size=page_size)
     return {"course_id": access.course_id, "snapshot_date": snapshot, "items": [_with_missing(r) for r in items],
             "total": total, "page": page, "page_size": page_size, "data_updated_at": stamp(conn)}
 
@@ -131,7 +127,6 @@ def student_detail(user_id: int = Path(ge=1), access: CourseAccess = Depends(cou
     row = _with_missing(row)
     row["risk_history"] = teacher_repo.risk_history(conn, access.course_id, user_id, access.teacher_id, today())
     row["interventions"] = teacher_repo.interventions(conn, access.course_id, user_id)
-    row["class_weekly"] = teacher_repo.class_weekly(conn, access.course_id, access.teacher_id, snapshot)
     row["data_updated_at"] = stamp(conn)
     return row
 
@@ -188,8 +183,7 @@ def compare(user_id: int = Path(ge=1), access: CourseAccess = Depends(course_acc
     if row is None:
         raise not_found("Sinh viên không có trong danh sách lớp hiện tại")
     return {"course_id": access.course_id, "user_id": user_id, "snapshot_date": snapshot,
-            "metrics": teacher_repo.compare_metrics(row), "data_updated_at": stamp(conn),
-            "activity_group": teacher_repo.activity_group(conn, access.course_id, user_id, access.teacher_id, snapshot)}
+            "metrics": teacher_repo.compare_metrics(row), "data_updated_at": stamp(conn)}
 
 
 @router.get("/courses/{course_id}/export", summary="Xuất danh sách cảnh báo của môn (Excel/PDF)",
@@ -204,32 +198,3 @@ def export(access: CourseAccess = Depends(course_access), format: ExportFormat =
                    ("Mức rủi ro", RISK_LABELS[risk_level] if risk_level else "Tất cả")]
     return export_response(conn, filters, format, title=f"Danh sách cảnh báo sinh viên – {header['shortname']}",
                            filename_stem=f"canh_bao_{header['shortname']}_{today():%Y%m%d}", description=description)
-
-
-# ----------------------------------------------------------------------------- Biểu đồ mới cấp lớp (đề xuất 4.3)
-@router.get("/courses/{course_id}/assignment-matrix", summary="M2 – bảng sinh viên × bài tập")
-def assignment_matrix(access: CourseAccess = Depends(course_access), conn: Connection = Depends(get_conn)) -> dict:
-    snapshot = _snapshot(conn, access)
-    return {"course_id": access.course_id, "snapshot_date": snapshot,
-            **class_views.assignment_matrix(conn, access.course_id, access.teacher_id, snapshot)}
-
-
-@router.get("/courses/{course_id}/activity-matrix", summary="M1 – bảng màu sinh viên × tuần")
-def activity_matrix(access: CourseAccess = Depends(course_access), conn: Connection = Depends(get_conn)) -> dict:
-    snapshot = _snapshot(conn, access)
-    return {"course_id": access.course_id, "snapshot_date": snapshot,
-            **class_views.activity_matrix(conn, access.course_id, access.teacher_id, snapshot)}
-
-
-@router.get("/courses/{course_id}/quadrant", summary="M3 – biểu đồ 4 ô (truy cập 14 ngày × % bài đã nộp)")
-def quadrant(access: CourseAccess = Depends(course_access), conn: Connection = Depends(get_conn)) -> dict:
-    snapshot = _snapshot(conn, access)
-    thresholds = rules_repo.rule_info(conn, access.course_id)["thresholds"]
-    return {"course_id": access.course_id, "snapshot_date": snapshot,
-            **class_views.quadrant(conn, access.course_id, access.teacher_id, snapshot, thresholds)}
-
-
-@router.get("/courses/{course_id}/module-access", summary="M4 – % sinh viên đã mở từng nội dung (bảng V018)")
-def module_access(access: CourseAccess = Depends(course_access), conn: Connection = Depends(get_conn)) -> dict:
-    snapshot = _snapshot(conn, access)
-    return {"course_id": access.course_id, **class_views.module_access(conn, access.course_id, snapshot)}

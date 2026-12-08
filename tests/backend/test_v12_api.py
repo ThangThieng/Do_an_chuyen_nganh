@@ -120,7 +120,7 @@ def test_school_trend_ends_at_current_distribution(client, admin_headers):
     cmp = client.get(f"{API}/admin/compare/faculties", headers=admin_headers).json()["school"]
     trend = client.get(f"{API}/admin/risk-trend", headers=admin_headers).json()
     last = trend["series"][-1]
-    # Tuần đầu có thể bị ẩn khi nhật ký chưa đủ 14 ngày (hidden_before, H4) -> chỉ yêu cầu nhãn tuần "T<n>"
+    # Tuần đầu có thể bị ẩn khi nhật ký chưa đủ 7 ngày (hidden_before) -> chỉ yêu cầu nhãn tuần "T<n>"
     assert trend["scope"] == "school" and trend["series"][0]["period"].startswith("T")
     assert (last["red"], last["yellow"], last["green"]) == (cmp["red"], cmp["yellow"], cmp["green"])
     daily = client.get(f"{API}/admin/risk-trend", params={"granularity": "day"}, headers=admin_headers).json()["series"]

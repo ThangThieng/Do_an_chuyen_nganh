@@ -4,8 +4,6 @@ import { useState } from "react";
 import { errorText } from "../../api/client.js";
 import { useEtlRuns, useEtlStatus } from "../../api/hooks.js";
 import { fmtDateTime, fmtDecimal, fmtInt } from "../../utils/format.js";
-import { PageQuestion } from "../../components/common.jsx";
-import { useVisibleColumns } from "../../components/table/ColumnPicker.jsx";
 
 const JOBS = {
   traffic: { label: "Lưu lượng", schedule: "5 phút/lần" },
@@ -29,10 +27,10 @@ export default function AdminEtlLog() {
   const runs = useEtlRuns({ job_name: jobName, status, limit: 500 });
 
   const columns = [
-    { title: "Mã lần chạy", dataIndex: "run_id", align: "right", optional: true, pickLabel: "Mã lần chạy" },
+    { title: "Mã lần chạy", dataIndex: "run_id", align: "right" },
     { title: "Job", dataIndex: "job_name", render: jobLabel },
     { title: "Bắt đầu", dataIndex: "started_at", render: fmtDateTime },
-    { optional: true, pickLabel: "Kết thúc", title: "Kết thúc", dataIndex: "finished_at", render: (v) => (v ? fmtDateTime(v) : "–") },
+    { title: "Kết thúc", dataIndex: "finished_at", render: (v) => (v ? fmtDateTime(v) : "–") },
     { title: "Thời gian (giây)", dataIndex: "duration_seconds", align: "right", render: (v) => (v == null ? "–" : fmtDecimal(v, 2)) },
     { title: "Trạng thái", dataIndex: "status", render: (v) => STATUS_TAG[v] },
     { title: "Dòng đọc", dataIndex: "rows_extracted", align: "right", render: (v) => (v == null ? "–" : fmtInt(v)) },
@@ -42,11 +40,9 @@ export default function AdminEtlLog() {
       render: (v) => (v ? <Tooltip title={v}><span style={{ color: "var(--red)" }}>{v}</span></Tooltip> : ""),
     },
   ];
-  const { visible: visibleColumns, picker: columnPicker } = useVisibleColumns("nhat-ky-etl", columns);
 
   return (
     <>
-      <PageQuestion>Số liệu được cập nhật lần cuối lúc nào, có lần chạy nào lỗi không?</PageQuestion>
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
         {(latest ?? []).map((j) => (
           <Col key={j.job_name} xs={12} md={8} xl={4}>
@@ -65,9 +61,9 @@ export default function AdminEtlLog() {
         <Select aria-label="Trạng thái" allowClear placeholder="Mọi trạng thái" style={{ width: 180 }} value={status} onChange={setStatus}
           options={[{ value: "SUCCESS", label: "Thành công" }, { value: "FAILED", label: "Lỗi" }, { value: "RUNNING", label: "Đang chạy" }]} />
       </div>
-      <Card title="Các lần chạy gần đây có lỗi không?" extra={<span style={{ display: "flex", gap: 8, alignItems: "center" }}>{columnPicker}{runs.data && <span className="muted">{fmtInt(runs.data.items.length)} / {fmtInt(runs.data.total)} lần chạy (mới nhất trước)</span>}</span>}>
+      <Card title="Các lần chạy" extra={runs.data && <span className="muted">{fmtInt(runs.data.items.length)} / {fmtInt(runs.data.total)} lần chạy (mới nhất trước)</span>}>
         {runs.error && <Alert type="error" showIcon message={errorText(runs.error)} style={{ marginBottom: 12 }} />}
-        <Table rowKey="run_id" size="small" loading={runs.isLoading} columns={visibleColumns} dataSource={runs.data?.items ?? []}
+        <Table rowKey="run_id" size="small" loading={runs.isLoading} columns={columns} dataSource={runs.data?.items ?? []}
           scroll={{ x: "max-content" }} pagination={{ pageSize: 20, showSizeChanger: false }} />
       </Card>
     </>

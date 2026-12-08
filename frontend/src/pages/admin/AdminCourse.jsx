@@ -1,24 +1,21 @@
 /**
- * Trang Môn học của quản trị viên – chỉ xem (đề xuất mục 3.3): bố cục GIỐNG trang Cảnh báo của giảng viên (3.6) để người
- * xem không phải học hai cách đọc – mức + thanh 3 màu, lý do bị cảnh báo, "Em nào cần liên hệ trước?" (thêm thẻ "Tất cả
- * sinh viên"), tỷ lệ Nguy cơ cao theo tuần. Không có gửi tin và đổi luật (việc của giảng viên phụ trách).
+ * Trang Môn học – cấp Micro của quản trị viên (chỉ đọc): biểu đồ tròn + xu hướng rủi ro của môn, bảng cảnh báo có
+ * điểm từng tiêu chí, danh sách sinh viên có/không tương tác (giữ nguyên từ v1.1), cửa sổ chi tiết sinh viên.
+ * Gửi tin và đổi luật cảnh báo là việc của giảng viên phụ trách nên không có ở đây.
  */
-import { Alert, Col, Row, Tabs } from "antd";
+import { Alert, Card, Col, Row, Tabs } from "antd";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { errorText } from "../../api/client.js";
 import { useAdminRiskStudents, useAdminRiskSummary, useCourseStudents } from "../../api/hooks.js";
-import QuadrantChart from "../../charts/QuadrantChart.jsx";
-import { LevelCardsBlock, ReasonCombosBlock, groupCombos } from "../../components/ClassRiskBlocks.jsx";
-import { PageQuestion, QuestionBlock } from "../../components/common.jsx";
 import { CourseStudentsTable } from "../../components/CourseTables.jsx";
-import CoverageBadge from "../../components/CoverageBadge.jsx";
-import DataScopeLine from "../../components/DataScopeLine.jsx";
+import { Delta, KpiCard } from "../../components/common.jsx";
 import LevelBreadcrumb from "../../components/LevelBreadcrumb.jsx";
 import RiskOverviewPanel from "../../components/RiskOverviewPanel.jsx";
 import RiskStudentTable, { INITIAL_TABLE_STATE, studentParams } from "../../components/RiskStudentTable.jsx";
 import StudentDetailModal from "../../components/StudentDetailModal.jsx";
-import { SelectedStudentProvider } from "../../utils/selectedStudent.jsx";
+import { RISK, RISK_LEVELS } from "../../theme/tokens.js";
+import { fmtDate, fmtInt, fmtPercent, share } from "../../utils/format.js";
 import useStudentParam from "../../utils/useStudentParam.js";
 import useTerm from "../../utils/useTerm.js";
 
@@ -32,50 +29,46 @@ export default function AdminCourse() {
   const students = useAdminRiskStudents(courseId, studentParams(table));
   const header = useCourseStudents(courseId, { page: 1, page_size: 1 }).data?.course;
   const sum = summary.data;
-  const toggleLevel = (level) => update({
-    levels: table.levels.includes(level) ? table.levels.filter((l) => l !== level) : [...table.levels, level],
-    page: { ...table.page, current: 1 },
-  });
 
   if (summary.error) {
     return <Alert type="error" showIcon message="Không mở được môn học" description={errorText(summary.error)} />;
   }
   const courseName = header ? `${header.shortname} – ${header.fullname}` : "Môn học";
-  const comboText = groupCombos(sum?.reason_combos).find((r) => r.key === table.combo)?.label;
   return (
-    <SelectedStudentProvider>
+    <>
       <LevelBreadcrumb level={openUser ? "student" : "course"} search={search}
         faculty={header ? { id: header.faculty_id, name: header.faculty_name } : undefined}
-        dept={header?.category_name}
         course={{ id: courseId, name: courseName }} />
-      <PageQuestion scope={<span style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-        <CoverageBadge criteria={sum?.criteria} /><DataScopeLine /></span>}>Em nào trong lớp cần giúp, vì sao?</PageQuestion>
       <Row gutter={[16, 16]}>
-        <Col xs={24} xl={12}>
-          <LevelCardsBlock sum={sum} levels={table.levels} onToggleLevel={toggleLevel} />
-        </Col>
-        <Col xs={24} xl={12}>
-          <ReasonCombosBlock sum={sum} active={table.combo}
-            onPick={(combo) => update({ combo, page: { ...table.page, current: 1 } })} />
+        {RISK_LEVELS.map((level) => {
+          const key = level.toLowerCase();
+          const prev = sum?.prev_week?.[key];
+          return (
+            <Col xs={24} sm={8} key={level}>
+              <KpiCard label={RISK[level].label} loading={!sum} accent={RISK[level].color}
+                value={<>{fmtInt(sum?.[key])} SV <span className="muted" style={{ fontSize: 14, fontWeight: 400 }}>({fmtPercent(share(sum?.[key], sum?.total), 0)})</span></>}
+                hint={prev != null ? <Delta value={sum[key] - prev} unit="sv" betterWhen={level === "GREEN" ? "up" : "down"} /> : undefined} />
+            </Col>
+          );
+        })}
+        <Col span={24}>
+          <RiskOverviewPanel title={header?.shortname} loading={!sum} courseId={courseId} centerLabel="sinh viên"
+            summary={sum ? { red: sum.red, yellow: sum.yellow, green: sum.green, total: sum.total } : null}
+            trend={{ term, courseId: Number(courseId) }}
+            footnote={sum ? `Snapshot ${fmtDate(sum.snapshot_date)} · luật cảnh báo: ${sum.rule?.scope === "COURSE" ? `riêng của môn (${sum.rule.label})` : "mặc định của trường"}` : undefined} />
         </Col>
         <Col span={24}>
-          <QuestionBlock question="Em nào cần liên hệ trước?" bare testId="bang-canh-bao">
+          <Card>
             <Tabs items={[
               { key: "risk", label: "Bảng cảnh báo", children: (
                 <RiskStudentTable state={table} setState={update} data={students.data} loading={students.isFetching}
-                  onOpen={setOpenUser} rule={sum?.rule} criteria={sum?.criteria} comboLabelText={comboText} />) },
-              { key: "quadrant", label: "Biểu đồ 4 ô", children: <QuadrantChart admin courseId={courseId} onPick={setOpenUser} /> },
+                  onOpen={setOpenUser} rule={sum?.rule} />) },
               { key: "all", label: "Tất cả sinh viên", children: <CourseStudentsTable courseId={courseId} onPick={setOpenUser} /> },
             ]} />
-          </QuestionBlock>
-        </Col>
-        <Col span={24}>
-          <RiskOverviewPanel question="Tỷ lệ Nguy cơ cao của lớp thay đổi thế nào qua các tuần?" showBar={false}
-            loading={!sum} courseId={courseId} trend={{ term, courseId: Number(courseId) }}
-            footnote={sum ? `Luật cảnh báo: ${sum.rule?.scope === "COURSE" ? `riêng của môn (${sum.rule.label})` : "mặc định của trường"}.` : undefined} />
+          </Card>
         </Col>
       </Row>
       {openUser && <StudentDetailModal readOnly courseId={courseId} userId={openUser} onClose={closeUser} />}
-    </SelectedStudentProvider>
+    </>
   );
 }

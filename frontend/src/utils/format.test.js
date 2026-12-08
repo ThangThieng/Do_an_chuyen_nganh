@@ -19,7 +19,7 @@ describe("định dạng số vi-VN", () => {
   });
   it("số ngày chưa truy cập", () => {
     expect(fmtDaysSince(null)).toBe("Chưa có hoạt động");
-    expect(fmtDaysSince(0)).toBe("Trong ngày");
+    expect(fmtDaysSince(0)).toBe("Hôm nay");
     expect(fmtDaysSince(16)).toBe("16 ngày trước");
   });
 });

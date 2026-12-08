@@ -52,8 +52,6 @@ class RiskSummaryOut(Stamped):
     attendance_no_data: int
     prev_week: dict | None = None   # {snapshot_date, red, yellow, green, total} của 7 ngày trước
     rule: dict | None = None        # luật đang áp dụng cho môn: {rule_set_id, scope, label, preset, thresholds, ...}
-    reason_combos: list[dict] = []  # B5: [{a, i, s, level, n}] em Đỏ / Vàng theo tổ hợp lý do
-    criteria: dict | None = None    # độ phủ tiêu chí: {applicable: 1..3, attendance: {...}, assignment: {...}} (E3.04)
 
 
 class RiskStudent(BaseModel):
@@ -112,8 +110,6 @@ class AssignmentItem(BaseModel):
     status: str
     submitted_at: datetime | None = None
     late: bool = False
-    # Nguồn hạn chung (dim_assignment, E7.06): duedate | cutoffdate | gradingduedate | timeclose | none; None = chưa chạy job
-    due_source: str | None = None
 
 
 class HistoryPoint(BaseModel):
@@ -138,7 +134,6 @@ class InterventionOut(BaseModel):
 
 
 class StudentDetailOut(RiskStudent, Stamped):
-    class_weekly: list[dict] = []          # B8: [{week, avg_total}] trung bình lớp theo tuần
     snapshot_date: date
     course_id: int
     course_shortname: str
@@ -232,7 +227,6 @@ class CompareMetric(BaseModel):
 
 
 class CompareOut(Stamped):
-    activity_group: dict | None = None     # B6: {group: zero|low|mid|high, zero_count, n, value}
     course_id: int
     user_id: int
     snapshot_date: date

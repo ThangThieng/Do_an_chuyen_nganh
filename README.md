@@ -340,13 +340,6 @@ Dữ liệu nằm trong các volume `pgdata` (CSDL), `backups` (bản sao lưu) 
 
 > Phần này dành cho người dùng cuối: quản trị viên và giảng viên. Không cần biết lập trình.
 > Trong web cũng có trang **Trợ giúp** (menu bên trái) tóm tắt cách dùng theo đúng vai trò đang đăng nhập.
-> Cập nhật 08/12/2026 theo đợt sửa giao diện. **Ảnh minh họa trong phần này chụp trước đợt sửa**; ảnh giao diện mới (đã che tên
-> sinh viên) tạo bằng `SHOT_MASK=1 node e2e/de_xuat_shots.mjs sau` trong `frontend/`, lưu ở `var/anh_de_xuat/sau_che_ten/`
-> (ngoài Git). Lý do của từng khối: [docs/BANG_LY_DO_TUNG_KHOI.md](docs/BANG_LY_DO_TUNG_KHOI.md).
->
-> **Quy ước chung của mọi trang:** tiêu đề khối là **một câu hỏi**; ngay dưới là **một dòng kết luận** trả lời câu hỏi bằng
-> số liệu; đầu trang ghi câu hỏi chính và phạm vi dữ liệu ("Dữ liệu từ 13/09 đến 15:00 ngày 12/11/2026"); mỗi trang tối đa
-> 5 khối, bảng tối đa 7 cột (cột phụ ở nút **Thêm cột**).
 
 ### 4.1 Đăng nhập
 
@@ -374,71 +367,73 @@ Cả hai vai trò mở **menu tên người dùng** ở góc phải thanh tiêu 
 
 ### PHẦN DÀNH CHO QUẢN TRỊ VIÊN
 
-### 4.2 Trang Tổng quan: cấp Khoa
+### 4.2 Trang Tổng quan: cấp Toàn trường
 
 ![Trang tổng quan](docs/images/report/mh02_tong_quan.png)
 
 Mọi trang quản trị đi theo **4 cấp**, từ bức tranh lớn tới từng sinh viên. Thanh cấp xem ở đầu trang cho biết đang ở đâu:
 
 ```
-Khoa       >  Bộ môn                          >  Môn học               >  Sinh viên
-/admin        /admin/faculties/:id?dept=...      /admin/courses/:id       ?student=:id (cửa sổ chi tiết)
+Toàn trường  >  Khoa                    >  Môn học               >  Sinh viên
+/admin          /admin/faculties/:id       /admin/courses/:id       ?student=:id (cửa sổ chi tiết)
 ```
 
 Nút Back của trình duyệt và F5 luôn giữ đúng cấp và học kỳ (học kỳ nằm trên URL `?ay=...&sem=...`).
 
-Câu hỏi chính: *Khoa đang có bao nhiêu sinh viên cần giúp, ở bộ môn nào?* Từ trên xuống:
+Trang Tổng quan, từ trên xuống:
 
-**Bộ lọc.** Năm học, Học kỳ, Bộ môn. Nút **Xuất báo cáo** xuất Excel/PDF theo học kỳ.
+**Phần 1: Bộ lọc.** Năm học, Học kỳ; chọn một Khoa sẽ mở trang của khoa đó. Nút **Xuất báo cáo** xuất Excel/PDF theo học kỳ.
 
-**Khối 1 – Khoa có bao nhiêu sinh viên cần giúp?**
+**Phần 2: Sáu thẻ KPI.**
 
 | Thẻ | Ý nghĩa |
 |---|---|
-| Tổng môn học | Số môn đang diễn ra trong học kỳ, kèm số bộ môn |
+| Tổng môn học | Số môn đang diễn ra trong học kỳ, kèm số khoa |
 | SV đăng ký | Lượt ghi danh còn hiệu lực (một SV học 4 môn tính 4 lượt), kèm **số sinh viên khác nhau** |
-| SV hoạt động 14 ngày qua | Lượt ghi danh có ít nhất một hoạt động trong môn trong 14 ngày gần nhất, kèm tỷ lệ % |
+| SV tương tác | Lượt ghi danh có ít nhất một hoạt động trong môn, kèm tỷ lệ % |
+| Online hiện tại | Người dùng hoạt động trong 5 phút gần nhất, tự làm mới mỗi 60 giây |
+| Giờ nhiều hoạt động nhất hôm nay | Giờ có nhiều lượt hoạt động nhất hôm nay |
 | SV nguy cơ cao | Số lượt ghi danh mức Nguy cơ cao, kèm tỷ lệ và **thay đổi so với tuần trước** |
 
 Rê chuột lên tên thẻ để xem giải thích; liên kết **Cách tính** mở ngăn nguồn dữ liệu.
 
-**Khối 2 – Tỷ lệ Nguy cơ cao thay đổi thế nào qua các tuần?** Thanh ngang chia 3 màu (số và % trên từng đoạn) và đường %
-Nguy cơ cao theo tuần từ 27/09 (đường % Cần lưu ý nét mờ). Đồ thị bắt đầu 27/09 vì trước đó chưa đủ 14 ngày nhật ký để chấm
-tiêu chí "không vào môn". Số bài đã tới hạn tăng dần theo học kỳ, nên tỷ lệ có thể tăng mà sinh viên không sa sút. Vạch dọc
-đánh dấu ngày một môn đổi luật cảnh báo.
+**Phần 3: Phân bố mức rủi ro và Xu hướng theo thời gian.** Biểu đồ tròn ba mức đặt cạnh đồ thị 3 đường % theo tuần học
+(hoặc theo ngày). **Nhấn một lát cắt** để tô nổi các khoa có tỷ lệ mức đó cao hơn trung bình toàn trường. Vạch dọc trên đồ
+thị đánh dấu ngày một môn đổi luật cảnh báo.
 
-**Khối 3 – Bộ môn nào cần chú ý?** Ba biểu đồ cột: quy mô (lượt ghi danh), % hoạt động 14 ngày (đường nét đứt là trung bình
-khoa), phân bố mức rủi ro (cột 100%), và bảng tóm tắt (thứ tự bộ môn giống nhau ở cả bốn). **Nhấn cột hoặc dòng** để mở
-trang Bộ môn.
+**Phần 4: So sánh giữa các Khoa.** Ba biểu đồ cột: quy mô (lượt ghi danh có / không tương tác), tỷ lệ tương tác (đường nét
+đứt là trung bình toàn trường), phân bố mức rủi ro (cột 100%), và bảng tóm tắt cùng số liệu (thứ tự khoa giống nhau ở cả
+bốn). **Nhấn cột hoặc dòng** để mở trang Khoa. Khi có hơn 8 khoa, biểu đồ tự chuyển sang thanh ngang và hiện 10 khoa lớn
+nhất kèm "Xem tất cả".
 
-Cuối trang là liên kết sang trang **Lưu lượng** (giờ đông, giờ vắng của hệ thống).
+> **Dữ liệu chỉ có một khoa** (như dữ liệu Khoa CNTT hiện tại): khối này tự chuyển thành **So sánh giữa các bộ môn /
+> chuyên ngành** của khoa đó, đường trung bình ghi "TB toàn khoa", ô chọn khoa trên thanh lọc được thay bằng ô chọn bộ môn.
+> Nhấn một bộ môn để mở trang Khoa đã lọc sẵn bộ môn đó.
+
+**Phần 5: Hoạt động hệ thống.** Lưu lượng 2 trục (24 giờ / 7 ngày) và biểu đồ **Giờ đông / giờ vắng** của 4 tuần.
 
 > Mọi biểu đồ có nút **"Biểu đồ | Bảng"** để xem cùng số liệu dạng bảng, và liên kết **"Nguồn & cách tính"**.
 
-### 4.3 Trang Bộ môn, trang Môn học và tới từng sinh viên
+### 4.3 Trang Khoa, trang Môn học và tới từng sinh viên
 
-![Trang bộ môn](docs/images/report/mh02_cap_khoa.png)
+![Trang khoa](docs/images/report/mh02_cap_khoa.png)
 
-**Trang Bộ môn** – *Trong bộ môn này, môn nào cần chú ý?*
-
-| Khối | Nội dung |
-|---|---|
-| Bộ môn có bao nhiêu sinh viên cần giúp? | Thẻ số của bộ môn: số môn, lượt ghi danh, hoạt động 14 ngày, nộp bài, Nguy cơ cao |
-| Môn nào nhiều sinh viên Nguy cơ cao nhất? | Thanh ngang 3 màu cho từng môn, sĩ số cạnh tên, "◇" đánh dấu lớp dưới 20 SV. Lựa chọn **Xếp theo tỷ lệ / Xếp theo số em** và công tắc **Ẩn lớp dưới 20 SV** (lớp nhỏ: một em đã bằng hơn 5 điểm %) |
-| Môn nào sinh viên ít hoạt động, ít nộp bài? | Chọn **Hoạt động 14 ngày** hoặc **Nộp bài**; thanh ngang xếp từ thấp lên, đường nét đứt là trung bình bộ môn; ô tìm môn |
-| Tỷ lệ Nguy cơ cao của bộ môn thay đổi thế nào qua các tuần? | Như khối 2 của Tổng quan, tính riêng bộ môn |
-| Danh sách môn | Xếp theo % Nguy cơ cao. Cột **Tiêu chí đánh giá**: môn được chấm 3/3, 2/3 hay 1/3 tiêu chí và vì sao (ví dụ "2/3 · Môn không dùng điểm danh trên Moodle"); **Luật cảnh báo** (Mặc định / Riêng); nút **Xem SV** |
+**Trang Khoa.** KPI của khoa luôn kèm số toàn trường để so sánh; biểu đồ tròn và xu hướng của khoa; **So sánh các môn
+trong khoa** (chọn chỉ số Tỷ lệ tương tác / Nộp bài / Chuyên cần, xếp từ thấp lên cao, đường nét đứt là trung bình khoa;
+môn chưa có dữ liệu ghi "chưa có dữ liệu" thay vì vẽ 0%) và phân bố mức rủi ro theo môn; ô tìm môn, lọc theo bộ môn.
+Khi lọc một bộ môn, thẻ KPI, biểu đồ tròn, xu hướng và đường trung bình đều tính riêng cho bộ môn đó.
+Bảng môn học có cột **% Nguy cơ cao**, **Luật cảnh báo** (Mặc định / Riêng) và nút **Xem SV**.
 
 ![Trang môn học](docs/images/report/mh02_cap_mon_hoc.png)
 
-**Trang Môn học.** Cùng bố cục và tiêu đề với trang Cảnh báo của giảng viên (mục 4.11), thêm thẻ *Tất cả sinh viên* (lọc
-Đã vào môn / Chưa vào môn, tìm MSSV, họ tên, email). Nhấn một sinh viên để mở cửa sổ chi tiết. Quản trị viên **chỉ xem**:
-không gửi tin, không đổi luật của môn.
+**Trang Môn học.** Ba thẻ Nguy cơ cao / Cần lưu ý / An toàn kèm thay đổi so với tuần trước, biểu đồ tròn và xu hướng của
+lớp, hai thẻ: *Bảng cảnh báo* (điểm từng tiêu chí, lý do) và *Tất cả sinh viên* (lọc Có / Không tương tác, tìm MSSV, họ
+tên, email). Nhấn một sinh viên để mở cửa sổ chi tiết. Quản trị viên **chỉ xem**: không gửi tin, không đổi luật của môn.
 
 ![Nguồn & cách tính](docs/images/report/mh02_nguon_va_cach_tinh.png)
 
 **Nguồn & cách tính.** Ngăn bên phải trả lời câu hỏi "số này ở đâu ra": ý nghĩa và công thức chỉ số, **bảng Moodle nguồn**
-(ví dụ `mdl_logstore_standard_log`, `mdl_grade_grades`, `mdl_assign_submission`), bảng phân tích và job ETL, luật 3 tiêu
+(ví dụ `mdl_logstore_standard_log`, `mdl_attendance_log`, `mdl_assign_submission`), bảng phân tích và job ETL, luật 3 tiêu
 chí **đang áp dụng** cho đúng phạm vi (môn có luật riêng thì hiện luật riêng và điểm khác mặc định), đường đi của dữ liệu
 và thời điểm cập nhật. Nội dung đọc từ API, cùng nguồn với ETL, không viết cứng trên giao diện.
 
@@ -446,19 +441,16 @@ và thời điểm cập nhật. Nội dung đọc từ API, cùng nguồn với
 
 ![Trang lưu lượng](docs/images/report/mh03_luu_luong.png)
 
-Câu hỏi chính: *Hệ thống đông vào lúc nào, nên bảo trì lúc nào?*
-
 | Thành phần | Cách dùng |
 |---|---|
-| Chọn khoảng ngày | Mốc nhanh: Ngày 12/11 (đến 15:00), 7 ngày gần nhất, 30 ngày gần nhất, Cả giai đoạn |
-| **Đông nhất và vắng nhất vào lúc nào?** | 3 thẻ so sánh: giờ đông nhất trong ngày (gấp mấy lần trung bình mỗi giờ), khung vắng nhất trong tuần, lượt hoạt động so với khoảng liền trước |
-| **Hệ thống bận theo giờ ra sao?** | Hai biểu đồ nhỏ trên dưới, chung trục thời gian: lượt hoạt động / giờ và người online / giờ; vùng tô hồng là giờ cao điểm |
-| **Nên bảo trì vào giờ nào?** | Ô càng đậm càng đông (người online trung bình theo giờ × thứ, 1–12 tuần), dòng "Đông nhất / Vắng nhất" và chú thích giới hạn dữ liệu |
-| **10 giờ đông người nhất là khi nào?** | Xếp theo số người online cùng lúc |
+| Chọn khoảng ngày | Có sẵn mốc nhanh: hôm nay, 7 ngày, 30 ngày, 90 ngày |
+| Thẻ **Online hiện tại** | Số người hoạt động trong 5 phút gần nhất, giờ lấy mẫu; tự làm mới mỗi 60 giây |
+| Biểu đồ 2 trục | Lượt hoạt động/giờ (số sự kiện trong nhật ký các môn) và người online |
+| **Top 10 giờ đông người nhất** | Xếp theo số người online cùng lúc |
+| **Giờ đông / giờ vắng** | Ô càng đậm càng đông (số người online trung bình theo giờ × thứ, 1–12 tuần), kèm một dòng: giờ đông nhất (cần giám sát) và khung giờ vắng nhất (hợp để bảo trì) |
 
 > Nhật ký hiện có chỉ gồm hoạt động trong các môn học (không có đăng nhập, trang chủ, ứng dụng điện thoại) nên số người là
-> ước tính thấp hơn thực tế; dùng để so sánh giờ đông / vắng. Chỉ tính người dùng thật: bỏ sự kiện không gắn người dùng, tác
-> vụ tự động và khôi phục khóa học.
+> ước tính thấp hơn thực tế; dùng để so sánh giờ đông / vắng.
 
 ### 4.5 Trang Báo cáo
 
@@ -480,13 +472,8 @@ Quy trình 4 bước:
 
 ![Trang danh mục](docs/images/report/mh05_danh_muc.png)
 
-Câu hỏi chính: *Môn nào do ai dạy, và môn nào đang dùng Moodle chỉ như kho tài liệu?* Danh sách môn học và giảng viên phụ
-trách (lấy từ Moodle), có ô tìm theo mã môn, tên môn, tên giảng viên. Môn chưa có giảng viên được ghi "Chưa phân công".
-
-Các cột **mức dùng Moodle**: Bài tập, Bài kiểm tra, Tài nguyên (tệp), Thêm hoạt động cuối, Ngày GV vào môn. Ô tô nhạt thuộc
-nhóm 25% môn thấp nhất của cột. Dòng kết luận ghi số môn không có bài tập hay bài kiểm tra nào. Lưu ý: chỉ đếm nội dung sinh
-viên nhìn thấy (bài ẩn không tính); Moodle chỉ lưu ngày **thêm** hoạt động, không lưu ngày sửa; số ngày giảng viên vào môn
-chỉ tính từ 13/09/2026. Cột phụ (bộ môn, liên kết, diễn đàn, luật, sĩ số…) ở nút **Thêm cột**.
+Danh sách toàn bộ môn học và giảng viên phụ trách (lấy từ Moodle), có ô tìm theo mã môn, tên môn, tên giảng viên. Môn chưa
+có giảng viên được ghi "Chưa phân công". Dùng để kiểm tra nhanh phân công giảng dạy trước khi đồng bộ tài khoản.
 
 ### 4.7 Hệ thống: Quản lý người dùng
 
@@ -542,11 +529,7 @@ và máy chủ thư của trường: [docs/TAI_LIEU_HE_THONG.md](docs/TAI_LIEU_H
 
 **Bước 1: Chọn môn** ở thanh tiêu đề. Danh sách chỉ hiện các môn bạn dạy.
 
-Câu hỏi chính: *Em nào trong lớp cần giúp, vì sao?* Đầu trang có huy hiệu **Đánh giá 3/3 tiêu chí** (hoặc 2/3, 1/3 kèm
-lý do, ví dụ môn không có dữ liệu chuyên cần).
-
-**Bước 2 – Lớp có bao nhiêu em cần giúp?** Ba thẻ mức kèm thay đổi so với tuần trước và thanh 3 màu. Nhấn một thẻ hoặc một
-đoạn màu để lọc bảng bên dưới theo mức đó.
+**Bước 2: Ba thẻ mức rủi ro.** Nhấn vào một thẻ để lọc bảng bên dưới theo mức đó.
 
 | Mức | Hiển thị | Ý nghĩa |
 |---|---|---|
@@ -554,38 +537,42 @@ lý do, ví dụ môn không có dữ liệu chuyên cần).
 | Vàng | `Cần lưu ý` | Theo dõi thêm |
 | Xanh | `An toàn` | Bình thường |
 
+Dưới mỗi thẻ là thay đổi so với tuần trước; bên cạnh là đồ thị **Diễn biến mức rủi ro theo tuần** (tuần 1 tính từ ngày bắt
+đầu môn) cho biết lớp đang tốt lên hay xấu đi.
+
 > Mức rủi ro **luôn có chữ đi kèm màu**, không bao giờ chỉ dùng màu, vì người mù màu đỏ-lục không phân biệt được hai màu
-> này.
+> này. Từ v1.2 giao diện bỏ các biểu tượng trang trí theo góp ý giảm nhiễu.
 
-**Bước 3 – Các em bị cảnh báo vì lý do gì?** Mỗi hàng là một **tổ hợp lý do** bằng lời ("chỉ vì không vào môn", "vắng học +
-không vào môn + thiếu bài"…), số trên thanh là số em, xếp từ nhiều xuống ít. Nhấn một hàng để lọc bảng.
+**Bước 3: Biểu đồ tròn.** Nhấn một lát cắt hoặc một dòng chú thích để lọc. Bên dưới là số sinh viên theo từng tiêu chí (vắng
+học / không tương tác / thiếu bài tập) kèm ngưỡng của luật đang áp dụng, cũng nhấn để lọc được. Dòng cuối khối ghi luật đang
+dùng: mặc định của trường hay riêng của môn.
 
-**Bước 4 – Em nào cần liên hệ trước?** Hai thẻ:
+**Bước 4: Bảng cảnh báo.** Mặc định sắp xếp Nguy cơ cao, rồi Cần lưu ý, rồi An toàn; trong cùng mức thì điểm cao lên trước.
+Bảng có:
 
-- **Danh sách**: Mức (kèm "Đỏ vì: …"), Họ tên, Lý do, Hoạt động cuối, Bài đã nộp / đã tới hạn, Vắng (chỉ hiện ở môn có dữ
-  liệu chuyên cần), MSSV. Xếp theo **mức → số lý do → số ngày chưa vào môn**, ghi ngay trên bảng. Ô tìm MSSV / họ tên, lọc
-  theo mức và tiêu chí, sắp theo cột, nút **Xuất danh sách** Excel / PDF. Cột Điểm rủi ro và Điểm tiêu chí ở nút **Thêm cột**.
-- **Biểu đồ 4 ô**: mỗi em một chấm; ngang là lượt truy cập 14 ngày, dọc là % bài đã nộp. Đường chia lấy đúng ngưỡng của luật
-  (50% trung vị lớp, tối thiểu 1 lượt; 80% bài đã nộp), nên 4 ô là "Ổn", "Vào nhiều nhưng không nộp", "Ít vào nhưng vẫn nộp",
-  "Không vào, không nộp". Hình chấm khác nhau theo mức (▲ ■ ●); nhiều em trùng chỗ ghi "×n". Em chưa có bài tới hạn không vẽ.
+- Ô tìm kiếm theo MSSV / họ tên.
+- Bộ lọc theo mức và theo tiêu chí.
+- Sắp xếp theo từng cột.
+- Cột điểm từng tiêu chí (C1, C2, C3) và chú giải công thức điểm.
+- Nút **Xuất danh sách** ra Excel / PDF.
 
-**Bước 5 – Tỷ lệ Nguy cơ cao của lớp thay đổi thế nào qua các tuần?** Đường % Nguy cơ cao từ 27/09, đặt dưới bảng.
-
-**Bước 6: Nhấn vào một dòng hoặc một chấm** để mở cửa sổ chi tiết (đường dẫn có `?student=...`, F5 mở lại đúng sinh viên).
+**Bước 5: Nhấn vào một dòng** để mở cửa sổ chi tiết (đường dẫn có `?student=...`, F5 mở lại đúng sinh viên).
 
 ### 4.12 Cửa sổ chi tiết sinh viên
 
 ![Cửa sổ chi tiết sinh viên](docs/images/report/mh10_chi_tiet_sinh_vien.png)
 
-Câu hỏi chính: *Vì sao em này bị xếp mức này, và nên làm gì?*
+Cửa sổ này trả lời câu hỏi **"vì sao em này bị xếp Nguy cơ cao?"**
 
 | Thành phần | Nội dung |
 |---|---|
-| **Đầu cửa sổ** | Mức, **"Đỏ vì: …"** (lý do lên mức đỏ theo luật), lý do bằng lời, hoạt động cuối |
-| **Em đang ở đâu so với ngưỡng cảnh báo?** | Mỗi tiêu chí một thanh trên nền 3 vùng có chữ An toàn / Cần lưu ý / Nguy cơ cao, vạch đen là vị trí của em; tiêu chí không áp dụng ghi rõ lý do. Chế độ **Bảng** hiện bảng điểm chi tiết |
-| **Em có nộp bài đúng hạn không?** | Dòng thời gian: mỗi bài một hàng, ◆ hạn nộp · ● lúc nộp, "Chưa nộp" nếu thiếu; bài không đặt hạn nộp ghi "(hạn khóa nộp)" hoặc "(hạn chấm bài)". Điện thoại: danh sách |
-| **Em có học đều và so với lớp thế nào?** | Đường hoạt động theo tuần của em và đường nét đứt **Trung bình lớp**; câu "em thuộc nhóm 25% hoạt động ít nhất / giữa / nhiều nhất lớp" (em 0 lượt: "cùng k/n em") |
-| **Đã làm gì với em này?** | Lịch sử cảnh báo và can thiệp trước đây (thu gọn, nhấn để mở) |
+| **Dòng Lý do** | Viết bằng câu chữ rõ ràng: *"Vắng 9/18 buổi (50%) · Chưa từng truy cập môn học · Thiếu 3/3 bài tập"* |
+| **Phân tích điểm rủi ro** | Từng tiêu chí: số liệu thực tế, so với ngưỡng, 0/1/2 điểm, nhân trọng số, đóng góp; tổng điểm; luật nào xếp em vào mức này |
+| **Biểu đồ so sánh** | Đối chiếu sinh viên này với trung bình lớp |
+| **Biểu đồ hoạt động theo tuần** | Chấm tròn **đặc** là tuần đi học đủ, chấm **rỗng** là tuần có buổi vắng |
+| **Danh sách bài tập** | Trạng thái đúng hạn / trễ hạn / thiếu / chưa tới hạn |
+| **Lịch sử cảnh báo** | Mức rủi ro thay đổi qua các tuần |
+| **Can thiệp trước đây** | Những lần giảng viên đã liên hệ |
 
 **Bốn nút hành động** ở cuối cửa sổ: **Gửi tin nhắn Moodle**, **Gửi email** (mở trình soạn tin có sẵn số liệu của em, gửi
 thật qua kênh đã cấu hình, xem mục 4.15), **Ghi chú**, **Hẹn gặp**.
@@ -596,17 +583,12 @@ Mỗi hành động được ghi vào nhật ký can thiệp kèm mức rủi ro
 
 ![Trang tiến độ lớp](docs/images/report/mh11_tien_do_lop.png)
 
-Câu hỏi chính: *Lớp đang học tới đâu, phần nào bị bỏ lại?*
-
-| Khối | Cho biết điều gì |
+| Thành phần | Cho biết điều gì |
 |---|---|
-| **Lớp đang học thế nào?** | SV đang học, SV hoạt động 7 ngày qua, Nộp bài % (trên số bài đã tới hạn), Chuyên cần (chỉ khi môn có dữ liệu) |
-| **Bài nào cả lớp đang bỏ, em nào hay thiếu?** | Bảng em × bài: ✓ đúng hạn, ! trễ, ✗ thiếu, – chưa tới hạn; cuối cột "thiếu k/n". Mặc định chỉ em Nguy cơ cao và Cần lưu ý, nút **Hiện cả lớp**. Điện thoại: danh sách "em – các bài thiếu" |
-| **Em nào không hoạt động từ tuần nào?** | Bảng màu em × tuần: 0 / 1–5 / 6–20 / 21–50 / trên 50 lượt, màu càng đậm càng nhiều; ô xám là tuần chưa có hoặc chỉ có một phần nhật ký; dòng cuối là số em hoạt động mỗi tuần |
-| **Nội dung nào sinh viên bỏ qua?** | Thẻ **Theo chương** và **Theo tài nguyên**: % sinh viên đã mở, xếp từ thấp lên (15 mục đầu, nút "Xem tất cả"). Tên tệp không có trong dữ liệu nên ghi dạng "Tệp 2 – Chủ đề 4" |
-| **Tỷ lệ nộp bài thay đổi thế nào?** | Tỷ lệ nộp bài (và chuyên cần nếu có) theo tuần hoặc theo ngày |
-
-Nhấn một hàng ở hai bảng em × bài, em × tuần để mở cửa sổ chi tiết sinh viên.
+| Ba thanh tiến độ | Hoàn thành hoạt động, Nộp bài, Chuyên cần |
+| Tiến độ từng chương/tuần | Lớp đang học tới đâu, chương nào bị bỏ lại (môn không theo dõi hoàn thành: % SV đã mở nội dung của chương) |
+| Biểu đồ sinh viên hoạt động | Theo tuần hoặc theo ngày |
+| Biểu đồ tỷ lệ tiến độ | Xu hướng theo thời gian |
 
 ### 4.14 Thiết lập cảnh báo
 
@@ -618,8 +600,8 @@ Menu **Thiết lập cảnh báo** đặt luật cảnh báo riêng cho môn đa
 2. Chỉnh **ngưỡng** 3 tiêu chí và **trọng số** (mỗi trọng số 10-60%, tổng 100%); thêm tối đa 5 **luật bổ sung**, ví dụ
    *"Bỏ nộp 2 bài liên tiếp thì Nguy cơ cao"*, *"Vắng 2 buổi của hoạt động Điểm danh thực hành thì Nguy cơ cao"*,
    *"Vắng từ 25% thì Nguy cơ cao"*. Luật bổ sung chỉ **nâng** mức, không hạ.
-3. Khối **Nếu lưu luật này, bao nhiêu em đổi mức?** cho biết ngay bao nhiêu sinh viên đổi mức và đổi vì luật nào, **trước khi lưu**.
-4. **Lưu và áp dụng** (ghi lý do) tạo phiên bản mới và áp dụng ngay cho số liệu của ngày mới nhất (12/11); các ngày trước giữ luật cũ.
+3. Khối **Tác động nếu áp dụng** cho biết ngay bao nhiêu sinh viên đổi mức và đổi vì luật nào, **trước khi lưu**.
+4. **Lưu và áp dụng** (ghi lý do) tạo phiên bản mới và áp dụng ngay cho số liệu hôm nay; các ngày trước giữ luật cũ.
    **Khôi phục mặc định** quay về luật của trường. Lịch sử phiên bản luôn được giữ đủ.
 
 Giá trị ngoài giới hạn an toàn bị báo lỗi ngay và không lưu được. Chỉ **giảng viên chính** (vai trò editingteacher trong
@@ -663,7 +645,7 @@ khẩu mới**. Nên đổi mật khẩu ngay sau lần đăng nhập đầu ti�
 ![Trợ giúp](docs/images/report/mh13_tro_giup_giang_vien.png)
 
 Trang **Trợ giúp** tóm tắt cách dùng từng màn hình theo vai trò đang đăng nhập (quản trị viên hoặc giảng viên), giải thích
-các khái niệm như luật mặc định, luật riêng, Nguồn & cách tính, tiêu chí đánh giá 3/3 · 2/3 · 1/3.
+các khái niệm như luật mặc định, luật riêng, Nguồn & cách tính, Tác động nếu áp dụng.
 
 ### 4.18 Dùng trên điện thoại
 
@@ -676,7 +658,6 @@ ngang.
 
 | Quy ước | Giải thích |
 |---|---|
-| **Dòng kết luận** | Câu ngay dưới tiêu đề khối, sinh tự động từ số liệu theo mẫu cố định ("phần lớn" chỉ khi trên 50%, "tăng / giảm" chỉ khi chênh từ 2 điểm %, luôn ghi mẫu số) |
 | **"Chưa có dữ liệu"** | Khác hẳn "0%". Ví dụ môn chưa có buổi điểm danh nào thì tỷ lệ chuyên cần là "chưa có dữ liệu", không phải "vắng 0%" |
 | **"Cập nhật lúc..."** trên thanh tiêu đề | Thời điểm ETL chạy lần cuối, không phải giờ hiện tại của máy bạn |
 | **Nút "Biểu đồ \| Bảng"** | Mọi biểu đồ đều xem được ở dạng bảng số liệu |

@@ -36,8 +36,7 @@ def course_catalog(conn: Connection, academic_year: str, semester: int, faculty_
                    today: date) -> list[dict]:
     """
     Danh mục môn của một học kỳ: khoa, mã, tên, giảng viên phụ trách (giảng viên chính / trợ giảng theo vai trò Moodle),
-    sĩ số (dòng tiến độ mới nhất của từng môn), luật cảnh báo đang áp dụng (mặc định của trường hoặc riêng của môn) và
-    mức dùng Moodle (M6, bảng fact_course_usage – job course_content).
+    sĩ số (dòng tiến độ mới nhất của từng môn) và luật cảnh báo đang áp dụng (mặc định của trường hoặc riêng của môn).
     """
     conditions = ["stat_date <= :today", "academic_year = :ay", "semester = :sem"]
     if faculty_id is not None:
@@ -59,15 +58,9 @@ def course_catalog(conn: Connection, academic_year: str, semester: int, faculty_
                          FROM unnest(l.teacher_ids) WITH ORDINALITY AS t(id, ord)
                          LEFT JOIN analytics.app_user u ON u.user_id = t.id), '[]'::json) AS teachers,
                COALESCE(cr.scope, 'GLOBAL') AS rule_scope, COALESCE(cr.label, gr.label) AS rule_label,
-               cr.preset AS rule_preset, cr.created_at AS rule_updated_at,
-               to_jsonb(u) - 'course_id' - 'etl_run_id' - 'updated_at' AS usage
+               cr.preset AS rule_preset, cr.created_at AS rule_updated_at
         FROM latest l
         CROSS JOIN (SELECT label FROM analytics.risk_rule_set WHERE scope = 'GLOBAL' AND is_active) gr
         LEFT JOIN analytics.risk_rule_set cr ON cr.scope = 'COURSE' AND cr.is_active AND cr.course_id = l.course_id
-        -- M6 (kế hoạch E7.05): mức dùng Moodle – dòng mới nhất của bảng V018 tới ngày của danh mục (NULL nếu chưa chạy job)
-        LEFT JOIN LATERAL (
-            SELECT * FROM analytics.fact_course_usage x
-            WHERE x.course_id = l.course_id AND x.stat_date <= :today
-            ORDER BY x.stat_date DESC LIMIT 1) u ON TRUE
         ORDER BY l.faculty_name, l.course_shortname""",
         {"ay": academic_year, "sem": semester, "faculty_id": faculty_id, "today": today})

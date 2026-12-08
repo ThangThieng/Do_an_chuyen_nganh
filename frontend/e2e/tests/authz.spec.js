@@ -54,7 +54,7 @@ test("giao diện: token không còn hợp lệ -> tự đăng xuất về trang
   await page.addInitScript(([key]) => {
     localStorage.setItem(key, JSON.stringify({
       token: "invalid.token.value", expiresAt: Date.now() + 3_600_000,
-      user: { id: 3, username: TEACHER, full_name: "GV", role: "TEACHER" },
+      user: { id: 3, username: "gv.tranminhhung", full_name: "GV", role: "TEACHER" },
     }));
   }, [SESSION_KEY]);
   await page.goto("/teacher");

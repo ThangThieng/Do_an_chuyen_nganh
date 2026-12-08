@@ -13,7 +13,7 @@ from datetime import date
 from sqlalchemy import Connection
 
 from backend.app.core.db import fetch_all, fetch_one, fetch_value
-from backend.app.repositories._sql import USAGE_JOIN, LEVEL_RANK, like_pattern, offset, order_by, where
+from backend.app.repositories._sql import LEVEL_RANK, like_pattern, offset, order_by, where
 from backend.app.repositories.admin import latest_courses_cte
 
 TEACHER_FILTER = "teacher_ids @> ARRAY[CAST(:teacher_id AS integer)]"
@@ -69,57 +69,10 @@ def risk_summary(conn: Connection, course_id: int, teacher_id: int | None, snaps
                COUNT(*) FILTER (WHERE score_attendance = 2)        AS attendance_red,
                COUNT(*) FILTER (WHERE score_inactivity = 2)        AS inactivity_red,
                COUNT(*) FILTER (WHERE score_assignment = 2)        AS assignment_red,
-               COUNT(*) FILTER (WHERE attendance_status = 'NO_DATA') AS attendance_no_data,
-               COALESCE(BOOL_OR(total_sessions > 0), FALSE)         AS attendance_applicable,
-               MAX(attendance_days)                                 AS attendance_days,
-               COALESCE(BOOL_OR(attendance_source = 'GRADEBOOK'), FALSE) AS attendance_from_gradebook,
-               COALESCE(BOOL_OR(total_assignments > 0), FALSE)      AS assignment_applicable,
-               MAX(u.attendance_items)                              AS attendance_items,
-               MAX(u.attendance_graded)                             AS attendance_graded
+               COUNT(*) FILTER (WHERE attendance_status = 'NO_DATA') AS attendance_no_data
         FROM analytics.fact_student_risk_summary
-        {USAGE_JOIN.format(course=":course_id", day=":snapshot_date")}
         WHERE course_id = :course_id AND snapshot_date = :snapshot_date AND {tf(teacher_id)}""",
         {"course_id": course_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id})
-
-
-def reason_combos(conn: Connection, course_id: int, teacher_id: int | None, snapshot_date: date) -> list[dict]:
-    """
-    B5 (đề xuất 4.2, kế hoạch E5.05): số em Nguy cơ cao / Cần lưu ý theo tổ hợp lý do. C1, C3 gộp theo có / không
-    (nhãn "vắng học", "thiếu bài"); C2 giữ 0/1/2 (ít vào môn / không vào môn). Khóa tổ hợp "a-i-s" dùng để lọc bảng.
-    """
-    return fetch_all(conn, f"""
-        SELECT (score_attendance > 0)::int AS a, score_inactivity AS i, (score_assignment > 0)::int AS s,
-               risk_level AS level, COUNT(*) AS n
-        FROM analytics.fact_student_risk_summary
-        WHERE course_id = :course_id AND snapshot_date = :snapshot_date AND {tf(teacher_id)}
-          AND risk_level IN ('RED', 'YELLOW')
-        GROUP BY 1, 2, 3, 4
-        ORDER BY n DESC""", {"course_id": course_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id})
-
-
-def criteria_of(row: dict) -> dict:
-    """
-    Độ phủ tiêu chí của môn (đề xuất H9, H5; kế hoạch E3.04): C2 luôn áp dụng; C1 khi có SV được chấm chuyên cần;
-    C3 khi đã có bài tới hạn. Lý do C1 không áp dụng: "few_days" (theo sổ điểm nhưng điểm danh dưới 3 ngày) |
-    "item_no_grades" (có mục điểm danh, chưa có điểm nào) | "not_used" (không có mục điểm danh) – hai lý do sau cần
-    bảng fact_course_usage (E7.07); chưa có thì "none".
-    """
-    att, asg = bool(row["attendance_applicable"]), bool(row["assignment_applicable"])
-    days = row["attendance_days"]
-    items, graded = row.get("attendance_items"), row.get("attendance_graded")
-    if att:
-        reason = "ok"
-    elif row["attendance_from_gradebook"] and days:
-        reason = "few_days"
-    elif items is not None and items > 0 and not graded:
-        reason = "item_no_grades"
-    elif items == 0:
-        reason = "not_used"
-    else:
-        reason = "none"
-    return {"applicable": 1 + att + asg,
-            "attendance": {"applicable": att, "reason": reason, "days": days},
-            "assignment": {"applicable": asg, "reason": "ok" if asg else "none_due"}}
 
 
 STUDENT_SORTS = {
@@ -143,7 +96,7 @@ STUDENT_LIST_COLUMNS = """user_id, student_code, student_name, email, risk_level
 
 
 def students(conn: Connection, course_id: int, teacher_id: int | None, snapshot_date: date, *,
-             risk_levels: list[str], criterion: str | None, search: str | None, combo: str | None = None,
+             risk_levels: list[str], criterion: str | None, search: str | None,
              sort: str, order: str, page: int, page_size: int) -> tuple[list[dict], int]:
     conditions = ["course_id = :course_id", "snapshot_date = :snapshot_date", tf(teacher_id)]
     params: dict = {"course_id": course_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id}
@@ -152,10 +105,6 @@ def students(conn: Connection, course_id: int, teacher_id: int | None, snapshot_
         params["levels"] = risk_levels
     if criterion:
         conditions.append(f"{CRITERION_COLUMNS[criterion]} > 0")
-    if combo:   # B5: tổ hợp lý do "C1-C2-C3" (C1, C3 > 0 gộp thành 1 vì nhãn chỉ phân biệt có / không; C2 giữ 0/1/2)
-        a_, i_, s_ = (int(x) for x in combo.split("-"))
-        conditions.append("(score_attendance > 0) = :c_a AND score_inactivity = :c_i AND (score_assignment > 0) = :c_s")
-        params.update(c_a=bool(a_), c_i=i_, c_s=bool(s_))
     if search:
         conditions.append("(student_code ILIKE :q OR student_name ILIKE :q OR email ILIKE :q)")
         params["q"] = like_pattern(search)
@@ -164,9 +113,6 @@ def students(conn: Connection, course_id: int, teacher_id: int | None, snapshot_
     if sort == "risk":   # mặc định (SPEC 2.4): ĐỎ -> VÀNG -> XANH, trong cùng mức điểm cao trước
         ordering = (f"{LEVEL_RANK} ASC, risk_score DESC" if order == "desc" else f"{LEVEL_RANK} DESC, risk_score ASC")
         ordering += f", {TIE_BREAKER}"
-    elif sort == "visible":   # đề xuất 2.2 / H7: chỉ theo cột hiển thị – mức -> số lý do -> số ngày chưa vào môn
-        ordering = (f"{LEVEL_RANK} ASC, jsonb_array_length(risk_reasons) DESC, "
-                    f"{STUDENT_SORTS['days_since_last_access']} DESC, {TIE_BREAKER}")
     else:
         ordering = order_by(sort, order, STUDENT_SORTS, TIE_BREAKER)
 
@@ -182,19 +128,6 @@ def students(conn: Connection, course_id: int, teacher_id: int | None, snapshot_
 
 def student_detail(conn: Connection, course_id: int, user_id: int, teacher_id: int | None,
                    snapshot_date: date) -> dict | None:
-    row = _student_detail_row(conn, course_id, user_id, teacher_id, snapshot_date)
-    if row and row.get("assignment_detail"):
-        # M5 – nguồn hạn chung của bài (bảng dim_assignment, E7.06): bài không đặt hạn nộp dùng hạn khóa / hạn chấm
-        ids = [int(a["assign_id"]) for a in row["assignment_detail"] if a.get("assign_id") is not None]
-        src = {r["assign_id"]: r["due_source"] for r in fetch_all(conn, """
-            SELECT assign_id, due_source FROM analytics.dim_assignment WHERE assign_id = ANY(:ids)""", {"ids": ids})}
-        row["assignment_detail"] = [{**a, "due_source": src.get(int(a["assign_id"])) if a.get("assign_id") is not None else None}
-                                    for a in row["assignment_detail"]]
-    return row
-
-
-def _student_detail_row(conn: Connection, course_id: int, user_id: int, teacher_id: int | None,
-                        snapshot_date: date) -> dict | None:
     return fetch_one(conn, f"""
         SELECT snapshot_date, course_id, course_shortname, course_fullname, faculty_name, academic_year, semester,
                {STUDENT_LIST_COLUMNS}, active_actions, weekly_activity, assignment_detail, class_avg_access,
@@ -328,43 +261,6 @@ COMPARE_METRICS = (
     ("attendance_rate", "Chuyên cần", "%", "attendance_rate", "class_attendance_rate"),
     ("completion_rate", "Hoàn thành hoạt động", "%", "completion_rate", "class_completion_rate"),
 )
-
-
-def activity_group(conn: Connection, course_id: int, user_id: int, teacher_id: int | None, snapshot_date: date) -> dict | None:
-    """
-    B6 (đề xuất 4.2, kế hoạch E5.06): vị trí của em trong lớp theo số lượt truy cập 14 ngày, nói theo NHÓM (không nói thứ
-    hạng vì nhiều em bằng nhau). Em 0 lượt: group "zero" (kèm số em cùng 0 lượt). Em > 0 lượt: phân vị trên các em > 0 lượt
-    (cume_dist): <= 0,25 "low", >= 0,75 "high", còn lại "mid".
-    """
-    return fetch_one(conn, f"""
-        WITH cls AS (
-            SELECT user_id, access_count_14d AS v
-            FROM analytics.fact_student_risk_summary
-            WHERE course_id = :course_id AND snapshot_date = :snapshot_date AND {tf(teacher_id)}
-        ), pos AS (
-            SELECT user_id, CUME_DIST() OVER (ORDER BY v) AS cd FROM cls WHERE v > 0
-        )
-        SELECT (SELECT COUNT(*) FROM cls)                   AS n,
-               (SELECT COUNT(*) FROM cls WHERE v = 0)       AS zero_count,
-               me.v                                         AS value,
-               CASE WHEN me.v = 0 THEN 'zero'
-                    WHEN p.cd <= 0.25 THEN 'low' WHEN p.cd >= 0.75 THEN 'high' ELSE 'mid' END AS "group"
-        FROM cls me LEFT JOIN pos p ON p.user_id = me.user_id
-        WHERE me.user_id = :user_id""",
-        {"course_id": course_id, "user_id": user_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id})
-
-
-def class_weekly(conn: Connection, course_id: int, teacher_id: int | None, snapshot_date: date) -> list[dict]:
-    """B8 (kế hoạch E5.08): lượt xem + thao tác trung bình của lớp theo tuần (bỏ tuần chưa có nhật ký)."""
-    rows = fetch_all(conn, f"""
-        SELECT (w->>'week')::int AS week,
-               ROUND(AVG((w->>'views')::int + (w->>'actions')::int), 1) AS avg_total
-        FROM analytics.fact_student_risk_summary f, jsonb_array_elements(f.weekly_activity) w
-        WHERE f.course_id = :course_id AND f.snapshot_date = :snapshot_date AND {tf(teacher_id, "f.")}
-          AND NOT COALESCE((w->>'no_log')::boolean, FALSE)
-        GROUP BY 1 ORDER BY 1""",
-        {"course_id": course_id, "snapshot_date": snapshot_date, "teacher_id": teacher_id})
-    return [{"week": r["week"], "avg_total": float(r["avg_total"])} for r in rows]
 
 
 def compare_metrics(row: dict) -> list[dict]:
