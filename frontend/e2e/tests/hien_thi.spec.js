@@ -61,3 +61,20 @@ test("H9: huy hiệu độ phủ tiêu chí ở đầu trang Cảnh báo", async
   await page.goto(`/teacher/courses/${COURSE}/risk`);
   await expect(page.locator("[data-role=coverage-badge]")).toContainText(/Đánh giá [123]\/3 tiêu chí/);
 });
+
+test("B4: Môn nào nhiều SV Nguy cơ cao nhất – ký hiệu ◇, 2 công tắc; ẩn lớp nhỏ thì bớt hàng", async ({ page }) => {
+  await login(page, ADMIN);
+  await page.goto(`/admin/faculties/${process.env.E2E_FACULTY ?? 2}?dept=${encodeURIComponent("Cơ sở ngành")}`);
+  const block = page.locator('[data-testid="khoi-mon-do"]');
+  await expect(block.getByText("Xếp theo số em")).toBeVisible();
+  await expect(block).toContainText(/◇ lớp dưới 20 SV \(\d+ môn\)/);
+  const small = Number((await block.innerText()).match(/◇ lớp dưới 20 SV \((\d+) môn\)/)[1]);
+  await block.getByText(/Xem tất cả \d+ môn/).click();              // hiện đủ môn để số hàng thay đổi đúng bằng số lớp nhỏ
+  const chart = block.locator("canvas").locator("..");
+  const before = (await chart.boundingBox()).height;
+  await block.getByRole("switch", { name: "Ẩn lớp dưới 20 SV" }).click();
+  await expect.poll(async () => (await chart.boundingBox()).height).toBeLessThan(before);
+  expect(small).toBeGreaterThan(0);
+  await block.getByText("Xếp theo số em").click();
+  await expect(block.locator(".ant-segmented-item-selected")).toHaveText("Xếp theo số em");
+});
