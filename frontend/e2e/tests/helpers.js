@@ -37,6 +37,8 @@ export async function login(page, username) {
 
 /** Đăng nhập qua API (không qua giao diện) – trả về token. */
 export async function apiToken(request, username) {
+  // Không có mật khẩu demo: dùng token của phiên ký sẵn (python -m tools.phien_dang_nhap ...)
+  if (!PASSWORD && hasSession(username)) return JSON.parse(readFileSync(sessionFile(username), "utf-8")).token;
   const res = await request.post("/api/v1/auth/login", { data: { username, password: PASSWORD } });
   expect(res.status(), `đăng nhập ${username}`).toBe(200);
   return (await res.json()).access_token;
@@ -65,7 +67,7 @@ export async function horizontalOverflow(page) {
 export async function waitForCharts(page, min = 1) {
   await expect(async () => {
     expect(await page.locator("canvas").count()).toBeGreaterThanOrEqual(min);
-  }).toPass();
+  }).toPass({ timeout: 20_000 });
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(500);
 }

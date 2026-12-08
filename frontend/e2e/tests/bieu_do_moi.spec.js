@@ -1,0 +1,65 @@
+/** Kế hoạch giai đoạn 6 – biểu đồ mới đã có dữ liệu (M5, M2, M1, M3) trên dữ liệu thật, 1366 px và 390 px. */
+import { expect, test } from "@playwright/test";
+import { ADMIN, COURSE, TEACHER, login, requirePassword } from "./helpers.js";
+
+const M5_COURSE = Number(process.env.E2E_COURSE_NO_ATTENDANCE ?? 13566);
+const M5_STUDENT = Number(process.env.E2E_M5_STUDENT ?? 21623);
+
+test.beforeEach(() => requirePassword(test));
+
+test("M5: dòng thời gian bài tập – em 21623 có 13 hàng, kết luận đúng mẫu", async ({ page }) => {
+  await login(page, ADMIN);
+  await page.goto(`/admin/courses/${M5_COURSE}?student=${M5_STUDENT}`);
+  const block = page.locator('.ant-modal [data-question="Em có nộp bài đúng hạn không?"]');
+  await expect(block.locator('[data-role="timeline"] .timeline-row:not(.timeline-head)')).toHaveCount(13);
+  await expect(block.locator('[data-role="conclusion"]')).toHaveText(/^Đã nộp 13\/13 bài đã tới hạn, \d+ bài trễ\.$/);
+});
+
+test("M5 (390 px): dòng thời gian thành danh sách", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, ADMIN);
+  await page.goto(`/admin/courses/${M5_COURSE}?student=${M5_STUDENT}`);
+  await expect(page.locator('.ant-modal [data-role="timeline-list"] li')).toHaveCount(13);
+});
+
+test("M2 + M1: ma trận mặc định chỉ em đỏ + vàng, có dòng tổng; nhấn hàng mở chi tiết", async ({ page }) => {
+  await login(page, TEACHER);
+  await page.goto(`/teacher/courses/${COURSE}/progress`);
+  for (const id of ["khoi-sv-bai", "khoi-sv-tuan"]) {
+    const block = page.locator(`[data-testid="${id}"]`);
+    await expect(block.locator("table.matrix tfoot")).toBeVisible();
+    const levels = await block.locator("tbody .matrix-name").allInnerTexts();
+    expect(levels.length).toBeGreaterThan(0);
+    expect(levels.every((t) => /^(Đỏ|Vàng)/.test(t.trim()))).toBe(true);
+    await expect(block.locator('[data-role="conclusion"]')).not.toBeEmpty();
+  }
+  await page.locator('[data-testid="khoi-sv-bai"] tbody tr').first().click();
+  await expect(page.locator(".ant-modal")).toBeVisible();
+  await expect(page).toHaveURL(/student=\d+/);
+});
+
+test("M2 + M1 (390 px): ma trận thành danh sách", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, TEACHER);
+  await page.goto(`/teacher/courses/${COURSE}/progress`);
+  await expect(page.locator('[data-testid="khoi-sv-bai"] [data-role="matrix-list"]')).toBeVisible();
+  await expect(page.locator('[data-testid="khoi-sv-tuan"] [data-role="matrix-list"]')).toBeVisible();
+});
+
+test("M3: thẻ Biểu đồ 4 ô vẽ biểu đồ, ghi đường chia theo luật", async ({ page }) => {
+  await login(page, TEACHER);
+  await page.goto(`/teacher/courses/${COURSE}/risk`);
+  await page.getByRole("tab", { name: "Biểu đồ 4 ô" }).click();
+  const q = page.locator('[data-role="quadrant"]');
+  await expect(q.locator("canvas")).toBeVisible();
+  await expect(q).toContainText("Đường chia theo luật cảnh báo");
+  await expect(q).toContainText("dọc ở 80% bài đã nộp");
+});
+
+test("M3 (390 px): bảng 4 dòng", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, TEACHER);
+  await page.goto(`/teacher/courses/${COURSE}/risk`);
+  await page.getByRole("tab", { name: "Biểu đồ 4 ô" }).click();
+  await expect(page.locator(".quadrant-table tbody tr")).toHaveCount(4);
+});

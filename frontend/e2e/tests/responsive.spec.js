@@ -3,14 +3,15 @@ import { expect, test } from "@playwright/test";
 import { ADMIN, COURSE, FACULTY, TEACHER, horizontalOverflow, login, requirePassword, waitForCharts } from "./helpers.js";
 
 const WIDTHS = [1920, 1366, 768, 390];
+// Số biểu đồ canvas tối thiểu (sau giai đoạn 5–6: thanh 3 màu, ma trận, dòng thời gian vẽ bằng HTML, không phải canvas)
 // path: đi thẳng URL · nav: nhấn liên kết menu (trang theo môn đang chọn của giảng viên)
 const PAGES = [
-  { name: "admin-tong-quan", user: ADMIN, path: "/admin", charts: 5, ready: "Tổng môn học" },
-  { name: "admin-khoa", user: ADMIN, path: `/admin/faculties/${FACULTY}`, charts: 4, ready: "Bảng môn học của khoa" },
-  { name: "admin-mon-hoc", user: ADMIN, path: `/admin/courses/${COURSE}`, charts: 2, ready: "Bảng cảnh báo" },
+  { name: "admin-tong-quan", user: ADMIN, path: "/admin", charts: 4, ready: "Tổng môn học" },
+  { name: "admin-khoa", user: ADMIN, path: `/admin/faculties/${FACULTY}`, charts: 3, ready: "Danh sách môn" },
+  { name: "admin-mon-hoc", user: ADMIN, path: `/admin/courses/${COURSE}`, charts: 1, ready: "Bảng cảnh báo" },
   { name: "admin-luu-luong", user: ADMIN, path: "/admin/traffic", charts: 2, ready: "Đông nhất và vắng nhất vào lúc nào?" },
-  { name: "gv-canh-bao", user: TEACHER, path: `/teacher/courses/${COURSE}/risk`, charts: 2, ready: "Em nào cần liên hệ trước?" },
-  { name: "gv-tien-do", user: TEACHER, path: `/teacher/courses/${COURSE}/progress`, charts: 2, ready: "Nội dung nào sinh viên bỏ qua?" },
+  { name: "gv-canh-bao", user: TEACHER, path: `/teacher/courses/${COURSE}/risk`, charts: 1, ready: "Em nào cần liên hệ trước?" },
+  { name: "gv-tien-do", user: TEACHER, path: `/teacher/courses/${COURSE}/progress`, charts: 1, ready: "Nội dung nào sinh viên bỏ qua?" },
   { name: "gv-thiet-lap-canh-bao", user: TEACHER, path: `/teacher/courses/${COURSE}/rules`, charts: 0, ready: "Nếu lưu luật này, bao nhiêu em đổi mức?" },
   { name: "gv-can-thiep", user: TEACHER, nav: "Can thiệp", charts: 0, ready: "Cần liên hệ" },
 ];
