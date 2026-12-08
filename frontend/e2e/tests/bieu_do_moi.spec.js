@@ -15,6 +15,16 @@ test("M5: dòng thời gian bài tập – em 21623 có 13 hàng, kết luận �
   await expect(block.locator('[data-role="conclusion"]')).toHaveText(/^Đã nộp 13\/13 bài đã tới hạn, \d+ bài trễ\.$/);
 });
 
+test("B6: em 0 lượt 14 ngày – câu nhóm ghi đủ số em cùng 0 lượt (không phải '–')", async ({ page }) => {
+  // Lỗi tìm thấy khi chụp ảnh sau (E8.02): API trả zero_count, giao diện đọc zeroCount nên câu thành "cùng –/60 em"
+  const student = Number(process.env.E2E_STUDENT ?? 38001);
+  await login(page, TEACHER);
+  await page.goto(`/teacher/courses/${COURSE}/risk?student=${student}`);
+  const block = page.locator('.ant-modal [data-question="Em có học đều và so với lớp thế nào?"]');
+  await expect(block.locator('[data-role="conclusion"]'))
+    .toHaveText(/^Không có hoạt động nào trong 14 ngày qua \(cùng \d+\/\d+ em\)\.$/);
+});
+
 test("M5 (390 px): dòng thời gian thành danh sách", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await login(page, ADMIN);

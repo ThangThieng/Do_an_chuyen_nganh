@@ -75,7 +75,7 @@ describe("một sinh viên", () => {
   const ok = Array.from({ length: 13 }, (_, i) => ({ status: "submitted", late: i < 5 }));
   it("20. bài tập", () => expect(studentAssignments(ok)).toBe("Đã nộp 13/13 bài đã tới hạn, 5 bài trễ."));
   it("21. chưa có bài tới hạn", () => expect(studentAssignments([{ status: "not_due" }])).toBe("Chưa có bài đã tới hạn."));
-  it("22. em 0 lượt", () => expect(studentActivityGroup({ group: "zero", zeroCount: 12, n: 47 }))
+  it("22. em 0 lượt", () => expect(studentActivityGroup({ group: "zero", zero_count: 12, n: 47 }))
     .toBe("Không có hoạt động nào trong 14 ngày qua (cùng 12/47 em)."));
   it("22b. ngưỡng: môn 2 tiêu chí", () => expect(studentThresholds({ total_sessions: 0, total_assignments: 6, score_inactivity: 2, score_assignment: 0 }))
     .toBe("Em vượt ngưỡng 1/2 tiêu chí đang áp dụng: không vào môn."));

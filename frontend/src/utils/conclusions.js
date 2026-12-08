@@ -153,8 +153,8 @@ export function studentAssignments(details) {
   return `Đã nộp ${fmtInt(submitted)}/${fmtInt(due.length)} bài đã tới hạn, ${fmtInt(late)} bài trễ.`;
 }
 
-/** Hoạt động của một em trong 14 ngày: group = zero | low | mid | high. */
-export function studentActivityGroup({ group, zeroCount, n }) {
+/** Hoạt động của một em trong 14 ngày – nhận đúng dạng API activity_group: {group: zero | low | mid | high, zero_count, n}. */
+export function studentActivityGroup({ group, zero_count: zeroCount, n }) {
   if (group === "zero") return `Không có hoạt động nào trong 14 ngày qua (cùng ${fmtInt(zeroCount)}/${fmtInt(n)} em).`;
   const label = { low: "nhóm 25% hoạt động ít nhất", mid: "nhóm giữa", high: "nhóm 25% hoạt động nhiều nhất" }[group];
   return label ? `Trong 14 ngày qua, em thuộc ${label} lớp.` : alt.noData("hoạt động", "em");
