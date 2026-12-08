@@ -14,18 +14,19 @@ const APP_VERSION = "1.2.0";
 
 const ADMIN_GUIDE = [
   {
-    key: "overview", label: "Tổng quan – từ toàn trường xuống khoa, môn học, sinh viên",
+    key: "overview", label: "Tổng quan – từ khoa xuống bộ môn, môn học, sinh viên",
     children: (
       <ol>
-        <li>Trang Tổng quan là bức tranh toàn trường: thẻ KPI, biểu đồ tròn và đồ thị xu hướng mức rủi ro, so sánh giữa các khoa
-          (quy mô, tỷ lệ tương tác, phân bố rủi ro) kèm bảng tóm tắt, và lưu lượng hệ thống.</li>
-        <li>Nhấn vào cột hoặc dòng của một khoa để mở <b>trang Khoa</b>: so sánh các môn trong khoa và bảng môn học.</li>
-        <li>Khi dữ liệu chỉ có <b>một khoa</b> (như dữ liệu Khoa CNTT hiện tại), khối so sánh tự chuyển sang so sánh các
-          <b> bộ môn / chuyên ngành</b> của khoa đó, các đường trung bình ghi "toàn khoa", và ô chọn khoa trên thanh lọc được thay
-          bằng ô chọn bộ môn. Nhấn một bộ môn để mở trang Khoa đã lọc sẵn bộ môn đó: số liệu đầu trang, biểu đồ tròn, xu hướng
-          và đường trung bình khi ấy chỉ tính các môn của bộ môn.</li>
-        <li>Nhấn vào một môn để mở <b>trang Môn học</b>: biểu đồ rủi ro của lớp, bảng cảnh báo, danh sách sinh viên; nhấn một sinh viên để xem chi tiết.</li>
-        <li>Thanh cấp xem (Toàn trường › Khoa › Môn học) ở đầu trang cho biết đang ở cấp nào; nút Back của trình duyệt và F5 giữ đúng cấp và học kỳ.</li>
+        <li>Mỗi khối có <b>tiêu đề là một câu hỏi</b> và một <b>dòng kết luận</b> ngay dưới tiêu đề trả lời câu hỏi đó bằng số
+          liệu. Đầu mỗi trang ghi phạm vi dữ liệu ("Dữ liệu từ 13/09 đến 15:00 ngày 12/11/2026").</li>
+        <li>Trang Tổng quan (cấp <b>Khoa</b>) có 3 khối: <i>Khoa có bao nhiêu sinh viên cần giúp?</i> (thẻ số, gồm % sinh viên
+          hoạt động 14 ngày qua), <i>Tỷ lệ Nguy cơ cao thay đổi thế nào qua các tuần?</i> (thanh 3 màu và đường % Nguy cơ cao
+          từ 27/09) và <i>Bộ môn nào cần chú ý?</i> (quy mô, % hoạt động 14 ngày, phân bố mức rủi ro theo bộ môn).</li>
+        <li>Nhấn một bộ môn để mở <b>trang Bộ môn</b>: <i>Môn nào nhiều sinh viên Nguy cơ cao nhất?</i> (xếp theo tỷ lệ hoặc theo
+          số em, có thể ẩn lớp dưới 20 sinh viên – đánh dấu ◇), <i>Môn nào sinh viên ít hoạt động, ít nộp bài?</i>, xu hướng của
+          bộ môn và danh sách môn. Cột <b>Tiêu chí đánh giá</b> cho biết môn được chấm 3/3, 2/3 hay 1/3 tiêu chí và vì sao.</li>
+        <li>Nhấn một môn để mở <b>trang Môn học</b> (cùng bố cục với trang Cảnh báo của giảng viên, chỉ xem); nhấn một sinh viên để xem chi tiết.</li>
+        <li>Thanh cấp xem (Khoa › Bộ môn › Môn học › Sinh viên) ở đầu trang cho biết đang ở cấp nào; nút Back của trình duyệt và F5 giữ đúng cấp và học kỳ.</li>
         <li>Liên kết <b>Nguồn &amp; cách tính</b> trên mỗi biểu đồ cho biết số liệu lấy từ bảng Moodle nào và tính như thế nào.</li>
       </ol>
     ),
@@ -34,10 +35,12 @@ const ADMIN_GUIDE = [
     key: "traffic", label: "Lưu lượng – theo dõi tải hệ thống",
     children: (
       <p>
-        Chọn khoảng ngày; ba thẻ đầu trang cho biết giờ đông nhất trong ngày (gấp mấy lần trung bình), khung vắng nhất trong tuần
-        và lượt hoạt động so với khoảng liền trước. Bên dưới là lượt hoạt động và số người online theo giờ. Biểu đồ <b>Giờ đông / giờ vắng</b> tô màu theo số người online trung bình của từng giờ trong tuần (màu càng
-        đậm càng đông) trong 1–12 tuần gần nhất, kèm dòng tóm tắt giờ đông nhất và khung giờ vắng nhất. Số liệu ước tính từ nhật ký
-        hoạt động trong các môn học của Moodle.
+        Chọn khoảng ngày (ngày 12/11 tính đến 15:00, 7 ngày, 30 ngày, cả giai đoạn). <i>Đông nhất và vắng nhất vào lúc nào?</i>:
+        ba thẻ so sánh – giờ đông nhất trong ngày (gấp mấy lần trung bình), khung vắng nhất trong tuần, lượt hoạt động so với khoảng
+        liền trước. <i>Hệ thống bận theo giờ ra sao?</i>: hai biểu đồ nhỏ chung trục thời gian (lượt hoạt động / giờ và người online
+        / giờ), vùng tô là giờ cao điểm. <i>Nên bảo trì vào giờ nào?</i>: bảng màu giờ × thứ (màu càng đậm càng đông) trong 1–12
+        tuần gần nhất. Cuối trang là 10 giờ đông người nhất. Số liệu ước tính từ nhật ký hoạt động trong các môn học (không có
+        đăng nhập, trang chủ, ứng dụng điện thoại), chỉ tính người dùng thật – nên chỉ dùng để so sánh giờ đông / vắng.
       </p>
     ),
   },
@@ -52,7 +55,14 @@ const ADMIN_GUIDE = [
   },
   {
     key: "catalog", label: "Danh mục – môn học và giảng viên phụ trách",
-    children: <p>Tra cứu môn học theo học kỳ và khoa, kèm giảng viên phụ trách và sĩ số. Danh mục được quản lý trong Moodle và nạp sang qua ETL, nên không sửa được tại đây.</p>,
+    children: (
+      <p>
+        Tra cứu môn học theo học kỳ và khoa, kèm giảng viên phụ trách và <b>mức độ dùng Moodle</b> của từng môn: số bài tập, số bài
+        kiểm tra, số tài nguyên (tệp), ngày thêm hoạt động cuối, số ngày giảng viên vào môn. Ô tô nhạt là nhóm 25% môn thấp nhất của
+        cột. Chỉ đếm nội dung sinh viên nhìn thấy; Moodle chỉ lưu ngày <b>thêm</b> hoạt động, không lưu ngày sửa; số ngày giảng viên
+        vào môn chỉ tính từ 13/09/2026. Danh mục được quản lý trong Moodle và nạp sang qua ETL, nên không sửa được tại đây.
+      </p>
+    ),
   },
   {
     key: "system", label: "Hệ thống – người dùng, nhật ký ETL, sao lưu",
@@ -74,13 +84,18 @@ const TEACHER_GUIDE = [
       <>
         <ol>
           <li>Chọn môn ở ô chọn môn trên thanh tiêu đề.</li>
-          <li>Ba thẻ màu trên cùng cho biết lớp có bao nhiêu bạn <b>Nguy cơ cao</b>, <b>Cần lưu ý</b>, <b>An toàn</b>. Bấm một thẻ
-            (hoặc một phần của biểu đồ tròn) để bảng bên dưới chỉ còn các bạn ở mức đó.</li>
-          <li>Bảng đã xếp sẵn bạn đáng lo nhất lên đầu: đỏ trước, rồi vàng, rồi xanh; cùng màu thì điểm rủi ro cao hơn đứng
-            trước. Ô lọc phía trên bảng giúp tìm theo tên, MSSV hoặc theo từng dấu hiệu (vắng học, không tương tác, thiếu bài).</li>
-          <li>Bấm vào một sinh viên để xem: vì sao bạn đó bị cảnh báo, từng dấu hiệu được mấy điểm, so với trung bình lớp, hoạt
-            động từng tuần và bài nào đã nộp, bài nào chưa.</li>
-          <li>Đồ thị <b>Diễn biến mức rủi ro</b> cho biết lớp đang tốt lên hay xấu đi qua từng tuần.</li>
+          <li>Đầu trang có huy hiệu <b>Đánh giá 3/3 tiêu chí</b> (hoặc 2/3, 1/3 kèm lý do, ví dụ môn không có dữ liệu chuyên cần).</li>
+          <li><i>Lớp có bao nhiêu em cần giúp?</i>: ba thẻ <b>Nguy cơ cao</b>, <b>Cần lưu ý</b>, <b>An toàn</b> và thanh 3 màu.
+            Bấm một thẻ hoặc một đoạn màu để bảng bên dưới chỉ còn các em ở mức đó.</li>
+          <li><i>Các em bị cảnh báo vì lý do gì?</i>: mỗi hàng là một tổ hợp lý do bằng lời (ví dụ "chỉ vì không vào môn"), xếp từ
+            nhiều xuống ít; bấm một hàng để lọc bảng.</li>
+          <li><i>Em nào cần liên hệ trước?</i> có hai thẻ. <b>Danh sách</b> xếp theo mức → số lý do → số ngày chưa vào môn (dòng
+            "Xếp theo" ghi ngay trên bảng); cạnh mức ghi "Đỏ vì: …". Cột Vắng chỉ có ở môn có dữ liệu chuyên cần. <b>Biểu đồ 4 ô</b>
+            đặt mỗi em theo lượt truy cập 14 ngày (ngang) và % bài đã nộp (dọc), chia theo đúng ngưỡng của luật.</li>
+          <li>Bấm vào một em để xem: vì sao em bị xếp mức này, em đang ở đâu so với ngưỡng từng tiêu chí, dòng thời gian bài tập
+            (◆ hạn nộp · ● lúc nộp), hoạt động theo tuần so với trung bình lớp, và những gì đã làm với em.</li>
+          <li>Đồ thị <i>Tỷ lệ Nguy cơ cao của lớp thay đổi thế nào qua các tuần?</i> bắt đầu từ 27/09 (đủ 14 ngày nhật ký). Số bài
+            đã tới hạn tăng dần theo học kỳ nên tỷ lệ có thể tăng mà sinh viên không sa sút.</li>
           <li>Trong cửa sổ sinh viên có nút gửi tin nhắn Moodle, gửi email, ghi chú, hẹn gặp. Mọi việc đã làm đều được lưu lại
             để lần sau biết đã liên hệ hay chưa.</li>
         </ol>
@@ -95,11 +110,15 @@ const TEACHER_GUIDE = [
     key: "progress", label: "Tiến độ lớp – lớp đang đi tới đâu",
     children: (
       <ul>
-        <li><b>Ba ô trên cùng</b>: số sinh viên đang học, số bạn có vào môn trong 7 ngày qua, số bài tập và bài kiểm tra đã đến hạn.</li>
-        <li><b>Tiến độ lớp</b>: cả lớp đã nộp được bao nhiêu phần trăm số bài đến hạn, và mức chuyên cần.</li>
-        <li><b>Mức tiếp cận nội dung theo chương</b>: mỗi chương có bao nhiêu phần trăm sinh viên đã mở ít nhất một nội dung. Chương
-          nào thấp là chương lớp đang bỏ qua.</li>
-        <li><b>Hai biểu đồ</b>: số sinh viên hoạt động và tỷ lệ nộp bài theo tuần (bấm “Theo ngày” để xem từng ngày).</li>
+        <li><i>Lớp đang học thế nào?</i>: số sinh viên đang học, số em hoạt động 7 ngày qua, % nộp bài trên số bài đã tới hạn,
+          chuyên cần (chỉ khi môn có dữ liệu).</li>
+        <li><i>Bài nào cả lớp đang bỏ, em nào hay thiếu?</i>: bảng em × bài, mỗi ô có ký hiệu ✓ đúng hạn, ! trễ, ✗ thiếu,
+          – chưa tới hạn; cuối cột ghi số em thiếu. Mặc định chỉ hiện em Nguy cơ cao và Cần lưu ý; nút <b>Hiện cả lớp</b>.</li>
+        <li><i>Em nào không hoạt động từ tuần nào?</i>: bảng em × tuần, màu càng đậm càng nhiều lượt (0 / 1–5 / 6–20 / 21–50 /
+          trên 50); ô xám là tuần chưa có hoặc chỉ có một phần nhật ký; dòng cuối là số em hoạt động mỗi tuần.</li>
+        <li><i>Nội dung nào sinh viên bỏ qua?</i>: thẻ <b>Theo chương</b> và <b>Theo tài nguyên</b> – phần trăm sinh viên đã mở,
+          xếp từ thấp lên. Tên tệp không có trong dữ liệu nên tài nguyên ghi dạng "Tệp 2 – Chủ đề 4".</li>
+        <li><i>Tỷ lệ nộp bài thay đổi thế nào?</i>: tỷ lệ nộp bài theo tuần (bấm “Theo ngày” để xem từng ngày).</li>
       </ul>
     ),
   },

@@ -121,8 +121,9 @@ METRICS: tuple[Metric, ...] = (
         ("Một sinh viên được tính là có tương tác nếu có ít nhất một lần thao tác trong môn từ ngày môn bắt đầu, hoặc "
          "có bài nộp / bài kiểm tra (khi nhật ký không ghi được).",
          "Tỷ lệ = số sinh viên có tương tác ÷ số lượt ghi danh × 100."),
-        "Sinh viên chưa hề vào môn là nhóm dễ bỏ học nhất. Tỷ lệ này cho biết nhanh lớp nào còn nhiều người "
-        "\"vắng mặt\" trên Moodle.",
+        "Sinh viên chưa hề vào môn là nhóm dễ bỏ học nhất. Chỉ số này chỉ còn trong báo cáo quy mô (Excel / PDF) để "
+        "so với các kỳ trước; trên web đã thay bằng \"SV hoạt động trong 14 ngày qua\" vì gần như môn nào cũng gần "
+        "100% (trung vị theo môn 99,1% ngày 12/11/2026), không phân biệt được môn nào.",
         (LOG_SOURCE,) + SUBMISSION_ACTIVITY, "%", "fact_course_progress_daily", "course_progress",
         "SV có hoạt động ÷ lượt ghi danh × 100"),
     Metric(

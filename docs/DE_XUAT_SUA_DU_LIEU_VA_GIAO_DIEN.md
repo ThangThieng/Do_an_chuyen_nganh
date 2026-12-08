@@ -2,7 +2,8 @@
 
 > Đồ án: *Trực quan hóa dữ liệu hệ thống LMS Moodle phục vụ công tác quản lý và hỗ trợ giảng dạy* – Khoa CNTT, Trường ĐH Đà Lạt
 > Dựa trên: `TONG_HOP_WEB.md` (phiên bản web 1.2) và 7 bài báo Learning Analytics do giảng viên cung cấp (thư mục `SPEC/`)
-> Lập ngày 07/12/2026 · **bản 3, sửa ngày 08/12/2026** (đã sửa theo góp ý phản biện). Mọi con số đã đối chiếu với mã nguồn và
+> Lập ngày 07/12/2026 · **bản 3, sửa ngày 08/12/2026** (đã sửa theo góp ý phản biện; số liệu chỉnh theo kết quả thực hiện,
+> xem phụ lục "Sửa số theo kết quả thực hiện"). Mọi con số đã đối chiếu với mã nguồn và
 > dữ liệu thật tại mốc 12/11/2026; phạm vi mặc định là **38 môn đang thống kê, 2.249 lượt sinh viên – môn**.
 
 ## Hai mục tiêu và một ràng buộc
@@ -32,7 +33,7 @@
 | Nguồn dữ liệu | Độ phủ (38 môn) | Độ tin cậy | Cách dùng trên giao diện |
 |---|---|---|---|
 | **Bài tập và bài kiểm tra** | 34/38 môn; 1.995/2.249 lượt (89%) có bài đã tới hạn | **Cao**: có hạn, lúc nộp, trạng thái đúng hạn / trễ / thiếu. Thiếu gia hạn riêng từng SV | **Ưu tiên 1.** Đứng đầu trang Tiến độ lớp và cửa sổ Chi tiết sinh viên |
-| **Nhật ký hoạt động trong môn** | 38/38 môn; 2.057/2.249 lượt (91%) có ít nhất một dòng | **Trung bình**: chỉ từ 13/09/2026, chỉ hoạt động trong môn, không có đăng nhập | **Ưu tiên 2.** Dùng cho "không vào môn", hoạt động theo tuần; luôn kèm chú thích phạm vi. Chỉ số "có ít nhất một hoạt động" đã **bão hòa** (trung vị theo môn 100%) nên thay bằng **% hoạt động trong 14 ngày** (trung vị theo môn 81%, dao động 0–100%) |
+| **Nhật ký hoạt động trong môn** | 38/38 môn; 2.057/2.249 lượt (91%) có ít nhất một dòng | **Trung bình**: chỉ từ 13/09/2026, chỉ hoạt động trong môn, không có đăng nhập | **Ưu tiên 2.** Dùng cho "không vào môn", hoạt động theo tuần; luôn kèm chú thích phạm vi. Chỉ số "có ít nhất một hoạt động" đã **bão hòa** (trung vị theo môn 99,1%) nên thay bằng **% hoạt động trong 14 ngày** (trung vị theo môn 81,2%, dao động 0–100%) |
 | **Chuyên cần** | Chấm được ở 9/38 môn (513 lượt, 23%). 29 môn còn lại: 16 môn không có mục điểm danh, 8 môn có mục nhưng chưa có điểm, 5 môn điểm danh dưới 3 buổi | **Thấp**: chỉ có % từ sổ điểm, không có từng buổi | **Hạ xuống.** Không đưa vào so sánh giữa các môn; chỉ hiện trong môn có dữ liệu; môn không có thì ghi "đánh giá 2/3 tiêu chí" |
 | **Hoàn thành hoạt động** | 0 | Không có bảng gốc | Không hiển thị (web đã tự ẩn) |
 | **Lưu lượng, người online** | Cả hệ thống, từ 13/09 | **Thấp – trung bình**: ước tính từ nhật ký trong môn, thấp hơn thực tế | Chỉ dùng **số so sánh** (giờ đông gấp mấy lần trung bình, khung vắng nhất); **không** dùng con số tuyệt đối làm thẻ KPI |
@@ -51,7 +52,7 @@
 | Quy tắc | Ví dụ |
 |---|---|
 | **Tiêu đề là câu hỏi** khối đó trả lời; câu hỏi chỉ hỏi điều dữ liệu trả lời được, không hỏi nguyên nhân | "Tỷ lệ Nguy cơ cao thay đổi thế nào qua các tuần?" thay cho "Diễn biến mức rủi ro theo tuần" |
-| **Một dòng kết luận** sinh theo mẫu câu ở mục 2.4, ngay dưới tiêu đề | "Tỷ lệ Nguy cơ cao cao nhất 38% vào tuần 17/10; hiện 33,4%." |
+| **Một dòng kết luận** sinh theo mẫu câu ở mục 2.4, ngay dưới tiêu đề | "Cao nhất 37,8% vào tuần 6 (12/10–18/10); hiện 33,4%." |
 | **Nhãn bằng lời thường** | "Không vào môn" thay cho "C2"; mã C1/C2/C3 chỉ để trong ngoặc nếu cần |
 | **Ghi số trực tiếp** trên cột / thanh | "34%" ở đầu thanh (biểu đồ so sánh đã làm; áp dụng cho các biểu đồ còn lại) |
 | **Ghi mẫu số** | "38/52 bài đã tới hạn" |
@@ -101,7 +102,7 @@ Dòng kết luận **không viết tay** mà sinh từ số liệu theo mẫu c�
 | Khối | Mẫu câu |
 |---|---|
 | KPI Nguy cơ cao (Tổng quan, Bộ môn) | "{n} lượt SV Nguy cơ cao ({p}%), {tăng / giảm / gần như không đổi} so với tuần trước." |
-| Tỷ lệ Nguy cơ cao qua các tuần | "Cao nhất {max}% vào tuần {ngày}; hiện {p}%." (*"Cao nhất 38% vào tuần 17/10; hiện 33,4%."*) |
+| Tỷ lệ Nguy cơ cao qua các tuần | "Cao nhất {max}% vào tuần {k} ({từ ngày}–{đến ngày}); hiện {p}%." (*"Cao nhất 37,8% vào tuần 6 (12/10–18/10); hiện 33,4%."*) |
 | So sánh bộ môn / môn | "{Tên} có tỷ lệ Nguy cơ cao cao nhất ({p}%, {n} SV)." Môn dưới 20 SV không được chọn làm "cao nhất"; câu ghi thêm "(không tính lớp dưới 20 SV)" |
 | Lý do bị cảnh báo | "Lý do gặp nhiều nhất: {tổ hợp} ({k}/{n} em Nguy cơ cao)." Nếu một lý do xuất hiện ở trên 50% số em Nguy cơ cao thì thêm: "Phần lớn em Nguy cơ cao ({p}%) có lý do {lý do}." (*"Lý do gặp nhiều nhất: chỉ vì không vào môn (285/751 em). Phần lớn em Nguy cơ cao (81%) có lý do không vào môn."*) |
 | Bảng cảnh báo | "Xếp theo: mức → số lý do → số ngày chưa vào môn." |
@@ -280,9 +281,9 @@ Cột "Cần làm": **Giao diện** = chỉ sửa giao diện, số liệu đã 
 | **H4** | Đồ thị tỷ lệ theo tuần | (1) Đã ẩn trước 20/09 (7 ngày nhật ký) nhưng tiêu chí "không vào môn" xét **14 ngày**, nên tuần 20–26/09 vẫn thiếu: tỷ lệ "chưa từng vào" 12,3% ngày 26/09 so với 4,3% ngày 12/11. (2) Số bài đã tới hạn tăng dần theo học kỳ nên tỷ lệ đỏ có thể tăng mà sinh viên không sa sút; câu hỏi "tốt lên hay xấu đi" dẫn tới kết luận nhân quả dữ liệu không chứng minh được | Lùi mốc tới **27/09**; đổi tiêu đề thành "Tỷ lệ Nguy cơ cao thay đổi thế nào qua các tuần?"; chú thích "số bài tới hạn tăng dần theo học kỳ" | Có một phần | API (số ngày khởi động 7 → 14) + Giao diện |
 | **H5** | Môn không có chuyên cần | 29/38 môn không chấm được (16 không có mục điểm danh, 8 có mục nhưng chưa có điểm, 5 điểm danh dưới 3 buổi). Áp quy tắc ô trống thì cột Vắng sẽ toàn chữ "chưa có dữ liệu" | **Ẩn hẳn cột Vắng** ở môn không có chuyên cần; ghi lý do theo môn trong huy hiệu (H9) | Có một phần (trang Tiến độ đã ghi "môn mới điểm danh N buổi") | Giao diện |
 | **H6** | Cấp Toàn trường và cấp Khoa | Một khoa nên hai cấp gần trùng | Tổng quan thành cấp **Khoa**; trang Khoa thành cấp **Bộ môn**: Khoa → Bộ môn → Môn → Sinh viên | Có một phần (Tổng quan đã tự so sánh bộ môn) | Giao diện |
-| **H7** | Cột Điểm 0–100 và thứ tự bảng cảnh báo | Điểm mâu thuẫn với mức: Cần lưu ý có điểm 15–54, Nguy cơ cao có điểm 30–100; **231 lượt Nguy cơ cao có điểm thấp hơn 54**. Bảng đang xếp mức → điểm, nên em đỏ chỉ vì không vào môn (điểm 30) luôn bị đẩy xuống cuối nhóm đỏ | Ẩn cột Điểm và Điểm tiêu chí. **Xếp theo thứ nhìn thấy được**: mức → số lý do → số ngày chưa vào môn (nhiều trước); ghi dòng "Xếp theo: …" | Có một phần (đã có cột Lý do) | API (đổi thứ tự sắp xếp) + Giao diện |
+| **H7** | Cột Điểm 0–100 và thứ tự bảng cảnh báo | Điểm mâu thuẫn với mức: Cần lưu ý có điểm 15–54, Nguy cơ cao có điểm 30–100; **231 lượt Nguy cơ cao có điểm thấp hơn 54**. Bảng đang xếp mức → điểm, nên thứ tự trong nhóm đỏ phụ thuộc số tiêu chí áp dụng được chứ không theo mức độ cần giúp: 285 em đỏ chỉ vì không vào môn có điểm 30 (12 em), 46 (210 em, môn không chấm chuyên cần) hoặc 100 (63 em, môn chỉ chấm được 1 tiêu chí) | Ẩn cột Điểm và Điểm tiêu chí. **Xếp theo thứ nhìn thấy được**: mức → số lý do → số ngày chưa vào môn (nhiều trước); ghi dòng "Xếp theo: …" | Có một phần (đã có cột Lý do) | API (đổi thứ tự sắp xếp) + Giao diện |
 | **H8** | Đỏ chỉ vì một tiêu chí | 285/751 lượt Nguy cơ cao (38%) chỉ vì không vào môn; 607/751 (81%) có lý do không vào môn | Ghi "Đỏ vì: không vào môn" cạnh mức; chú thích: "Nhật ký chỉ ghi hoạt động trong môn; bài đã nộp và bài kiểm tra đã làm vẫn được tính là có hoạt động" | Có một phần (lý do đã hiện) | Giao diện |
-| **H9** | Môn chỉ chấm 2/3 tiêu chí | 29/38 môn; người xem không biết mức rủi ro dựa trên ít dữ liệu hơn | Huy hiệu "Đánh giá 2/3 tiêu chí · {lý do}" ở đầu trang môn, cột tương ứng ở bảng môn và báo cáo | Chưa có | Giao diện |
+| **H9** | Môn không chấm đủ 3 tiêu chí | 30/38 môn: 27 môn chấm 2/3, 3 môn chấm 1/3 (8 môn chấm đủ 3/3). 29 môn không chấm được chuyên cần, 4 môn chưa có bài tới hạn; người xem không biết mức rủi ro dựa trên ít dữ liệu hơn | Huy hiệu "Đánh giá 2/3 tiêu chí · {lý do}" ở đầu trang môn, cột tương ứng ở bảng môn và báo cáo | Chưa có | Giao diện |
 | **H10** | Kết luận khung giờ bảo trì | Rút từ nhật ký trong môn, không gồm đăng nhập, trang chủ, ứng dụng điện thoại | Chú thích ngay dưới kết luận: "Tính từ hoạt động trong các môn học; hoạt động ngoài môn (đăng nhập, trang chủ, ứng dụng) không có trong dữ liệu" | Chưa có | Giao diện |
 
 ### 4.2 Thay biểu đồ khó đọc (B)
@@ -297,7 +298,7 @@ Cột "Cần làm": **Giao diện** = chỉ sửa giao diện, số liệu đã 
 | **B6** | So sánh SV với trung bình lớp | Đã có cột "Trung bình lớp" cạnh cột em, nhưng không biết em đứng ở đâu. Thứ hạng cụ thể ("45/60") dựa trên số lượt (độ tin cậy trung bình) và có nhiều em bằng nhau | **Nói theo nhóm**: "thuộc nhóm 25% hoạt động ít nhất / giữa / 25% nhiều nhất lớp trong 14 ngày qua"; đặt sau khối bài tập | Có một phần | API |
 | **B7** | Bảng phân tích điểm C1 / C2 / C3 | Phải đọc số và tự so với ngưỡng | Thanh ngang trên nền 3 vùng màu có chữ, đánh dấu vị trí của em; giữ bảng số ở chế độ "Bảng" | Chưa có | Giao diện |
 | **B8** | Đường hoạt động theo tuần | Không biết mức đó cao hay thấp so với lớp | Thêm đường nét đứt "Trung bình lớp" | Chưa có | API |
-| **B9** | "SV tương tác" / "Tỷ lệ tương tác" (Tổng quan, Bộ môn) | Đã bão hòa: tỷ lệ có ít nhất một hoạt động có trung vị theo môn 100% (thấp nhất 57%), nên gần như không phân biệt được bộ môn hay môn | Thay bằng **"% SV hoạt động trong 14 ngày qua"** (trung vị theo môn 81%, dao động 0–100%). Số lượt 14 ngày đã được tính sẵn cho tiêu chí không vào môn | Chưa có | API |
+| **B9** | "SV tương tác" / "Tỷ lệ tương tác" (Tổng quan, Bộ môn) | Đã bão hòa: tỷ lệ có ít nhất một hoạt động có trung vị theo môn 99,1% (thấp nhất 57,1%), nên gần như không phân biệt được bộ môn hay môn | Thay bằng **"% SV hoạt động trong 14 ngày qua"** (trung vị theo môn 81,2%, dao động 0–100%). Số lượt 14 ngày đã được tính sẵn cho tiêu chí không vào môn | Chưa có | API |
 
 ### 4.3 Biểu đồ mới (M)
 
@@ -310,7 +311,7 @@ Tất cả lấy từ dữ liệu Moodle đã có, không cần xin thêm bảng
 | **M3** | Phân tán chia 4 ô: ngang là số lượt truy cập 14 ngày, dọc là % bài đã nộp | Cảnh báo, thẻ chuyển cạnh bảng | Đường chia theo ngưỡng của luật (mục 2.5): ngang ở 50% trung vị lớp, **tối thiểu 1 lượt** (9/38 môn có trung vị bằng 0); dọc ở 80% bài đã nộp. Tên ô: "Ổn", "Vào nhiều nhưng không nộp", "Ít vào nhưng vẫn nộp", "Không vào, không nộp". Em chưa có bài tới hạn (254 lượt toàn khoa) không vẽ, ghi "{N} em chưa có bài tới hạn, không hiển thị". Ý tưởng phân tán hai chỉ số từ MAD; chia 4 ô và đặt tên là đề xuất của đồ án | **Giao diện / API** |
 | **M4** | Tài nguyên ít người mở nhất | Tiến độ lớp, thẻ chuyển "Theo tài nguyên" | Cột ngang "% SV đã mở", xếp từ thấp lên; ghi chú "tính từ 13/09/2026" | **ETL** (hiện chỉ tính theo chương) |
 | **M5** | Dòng thời gian bài tập: mỗi bài một hàng, chấm hạn nộp và chấm lúc nộp | Chi tiết sinh viên, thay danh sách bài tập | "◆ hạn nộp · ● lúc nộp"; bài thiếu ghi "Chưa nộp"; bài không đặt hạn ghi rõ đang dùng hạn khóa nộp hay hạn chấm bài (mục 5) | **Giao diện**: dữ liệu đã có |
-| **M6** | Mức độ dùng Moodle của từng môn: số bài tập, số bài kiểm tra, số tài nguyên, ngày thêm hoạt động gần nhất, số ngày giảng viên vào môn | Danh mục, thêm cột vào bảng môn | Ô giá trị thấp tô nhạt kèm số; kết luận "2/38 môn không có bài tập hay bài kiểm tra nào trên Moodle". Giới hạn: Moodle chỉ lưu ngày **thêm** hoạt động, không lưu ngày sửa; số ngày giảng viên vào môn chỉ tính từ 13/09 | **ETL** |
+| **M6** | Mức độ dùng Moodle của từng môn: số bài tập, số bài kiểm tra, số tài nguyên, ngày thêm hoạt động gần nhất, số ngày giảng viên vào môn | Danh mục, thêm cột vào bảng môn | Ô giá trị thấp tô nhạt kèm số; kết luận "3/38 môn không có bài tập hay bài kiểm tra nào trên Moodle" (đếm nội dung sinh viên nhìn thấy). Giới hạn: Moodle chỉ lưu ngày **thêm** hoạt động, không lưu ngày sửa; số ngày giảng viên vào môn chỉ tính từ 13/09 | **ETL** |
 
 ### 4.4 Bớt và gộp (R)
 
@@ -411,7 +412,7 @@ Thứ tự từ bằng chứng mạnh nhất (ai kiểm lại cũng ra cùng k�
 | 4 | "Bài có `duedate = 0` không tính" | Ghi đúng quy tắc của code và lý do; bổ sung bài kiểm tra (mục 5) |
 | 5 | "Liệt kê 9 cột chuyên cần đã nhận ra" | Code lấy mục điểm của plugin Điểm danh; số liệu đầy đủ ở mục 5 |
 | 6 | "Chỉ đếm sinh viên" cho mọi chỉ số | Cảnh báo / tiến độ đã đúng; lưu lượng cố ý đếm mọi người dùng; chỉ loại sự kiện `userid = 0` và `cli` |
-| 7 | "8 môn không có bài tập nào" | 2/38 môn không có bài tập hay bài kiểm tra |
+| 7 | "8 môn không có bài tập nào" | 2/38 môn không có bài tập hay bài kiểm tra (sửa thành 3/38 khi thực hiện, xem B-25 dưới đây) |
 | 8 | Dùng "số ngày vào môn", "không cần dữ liệu mới" | Số ngày chưa được lưu; thêm cột "Cần làm" (Giao diện / API / ETL) |
 | 9 | Trích Sigua et al. 2020 cho bảng mức độ dùng Moodle; "MAD v1" | Ghi đúng nội dung từng bài (mục 3.12) |
 | 10 | Xếp theo loại thay đổi, chỉ thêm biểu đồ | Thêm độ mạnh dữ liệu, quy tắc bảng và trang, bản đồ từng màn hình, bớt và gộp |
@@ -434,8 +435,23 @@ Thứ tự từ bằng chứng mạnh nhất (ai kiểm lại cũng ra cùng k�
 | 3.2 Câu hỏi "tốt lên hay xấu đi" dễ hiểu sai | Đúng | H4: đổi câu hỏi, thêm chú thích |
 | 3.3 Thứ hạng cụ thể ở B6 | Đúng | B6: nói theo nhóm phần tư, đặt sau khối bài tập |
 | 3.4 Lớp nhỏ vẫn chen top 10 | Đúng | B4: lựa chọn ẩn lớp nhỏ, xếp theo số em; lý do ngưỡng 20 ở mục 2.5 |
-| 3.5 Tỷ lệ tương tác đã bão hòa | Ý đúng (trung vị theo môn 100%). Phần nói bản 2 có đề xuất này **không đúng**: bản 2 không nhắc tới chỉ số này | Thêm B9 |
+| 3.5 Tỷ lệ tương tác đã bão hòa | Ý đúng (trung vị theo môn 99,1%). Phần nói bản 2 có đề xuất này **không đúng**: bản 2 không nhắc tới chỉ số này | Thêm B9 |
 | 3.6 Khung giờ bảo trì | Đúng | Thêm H10 |
 | 4.1 Tự chấm heuristic yếu | Đúng | Mục 6.2: đếm thao tác trên Moodle và web; heuristic chuyển xuống bằng chứng bổ sung. Không ghi số mẫu cho Moodle khi chưa đo |
 | 4.2 Con số thiết kế chưa có lý do | Đúng | Thêm mục 2.5 |
 | 4.3 Chưa nối với 7 bài báo | Đúng | Thêm mục 3.12 (bảng riêng thay vì thêm cột, để bảng mục 3 không quá rộng); danh mục tham khảo đủ 7 bài |
+
+### Sửa số theo kết quả thực hiện (08/12/2026)
+
+Khi thực hiện (kế hoạch `KE_HOACH_THUC_HIEN_DE_XUAT.md`, Phần B) một số con số của bản 3 được kiểm lại trên dữ liệu và code.
+Cách làm của các mục không đổi; chỉ sửa số và câu mô tả.
+
+| Mã | Bản 3 ghi | Kết quả kiểm tra | Đã sửa ở |
+|---|---|---|---|
+| B-1 | Phụ lục "Sửa so với bản 2", dòng 1: không có hiện tượng đường đỏ vọt lên ở đầu (28,5% ngày 19/09 → 24,5% ngày 26/09) | Đó là số **theo ngày thứ Bảy**. Đồ thị **theo tuần** mà web vẽ có điểm đầu tuần 2 (14–20/09) = 32,53%, rồi tuần 3 (21–27/09) = 24,49%: có một điểm cao ở đầu. Cách làm của H4 (lùi mốc tới 27/09) vẫn đúng và chính là cách loại điểm này | Ghi ở đây; H4 giữ nguyên |
+| B-2 | Mẫu câu xu hướng: "Cao nhất 38% vào tuần 17/10; hiện 33,4%" | 38,0% là số của **ngày** 17/10. Đồ thị theo tuần: đỉnh tuần 6 (12/10–18/10) = 37,82%; hiện tuần 10 = 33,39% | Mục 2.1, 2.4 |
+| B-3 | H7: em đỏ chỉ vì không vào môn (điểm 30) "luôn bị đẩy xuống cuối nhóm đỏ" | 285 em này có điểm 30 (12 em), 46 (210 em), 100 (63 em) – không phải luôn ở cuối; điểm phụ thuộc số tiêu chí áp dụng được. Mâu thuẫn điểm – mức vẫn có thật (231 lượt đỏ điểm < 54) | Mục 4.1, H7 |
+| B-4 | H9: 29/38 môn chỉ chấm 2/3 tiêu chí | 8 môn 3/3, 27 môn 2/3, 3 môn 1/3 (có 4 môn chưa có bài tới hạn) | Mục 4.1, H9 |
+| B-8 | B9: trung vị theo môn 100%, thấp nhất 57% | Trung vị 99,1%, thấp nhất 57,1%; % hoạt động 14 ngày: trung vị 81,2% | Mục 1, 4.2 |
+| B-24 | Mục 5: lượt hoạt động sau khi loại `userid = 0` và `cli` | Còn 1.301 sự kiện `userid = -1` (hệ thống chấm điểm) và 669 sự kiện `restore`; điều kiện `userid > 0` + bỏ `restore` loại tổng 3.578 sự kiện, tổng lượt 358.903 → 355.325. Giờ đông nhất vẫn 13h, gấp 3,14 lần trung bình | Ghi ở đây; số chi tiết trong `BANG_LY_DO_TUNG_KHOI.md` mục 9 |
+| B-25 | M6: 2/38 môn không có bài tập hay bài kiểm tra | Số 2/38 đếm cả bài **đang ẩn**; đếm như luật cảnh báo (chỉ nội dung sinh viên nhìn thấy) là **3/38** môn | Mục 4.3, M6 |

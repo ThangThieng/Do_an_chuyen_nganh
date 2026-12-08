@@ -7,7 +7,7 @@ import { Col, DatePicker, Row, Select, Table } from "antd";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState } from "react";
 import { useFilters, useTrafficHeatmap, useTrafficHourly } from "../../api/hooks.js";
-import { PeakLegend, trafficColumnsFor } from "../../charts/TrafficDualAxisChart.jsx";
+import { PeakLegend, trafficColumnsFor } from "../../charts/trafficTable.jsx";
 import TrafficSmallMultiples from "../../charts/TrafficSmallMultiples.jsx";
 import TrafficHeatmap, {
   HEATMAP_SCOPE_NOTE, OperationHints, heatmapRange, heatmapTableColumns, operationHints,

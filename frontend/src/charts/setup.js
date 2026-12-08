@@ -3,13 +3,13 @@
  * lưới/trục mảnh và lùi về sau, chữ màu mực (không tô màu dữ liệu), đường 2px, điểm >= 8px, tooltip nền trắng.
  */
 import {
-  ArcElement, BarElement, CategoryScale, Chart, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip,
+  BarElement, CategoryScale, Chart, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip,
 } from "chart.js";
 import { MatrixController, MatrixElement } from "chartjs-chart-matrix";
 import annotationPlugin from "chartjs-plugin-annotation";
 import { CHROME, FONT_FAMILY } from "../theme/tokens.js";
 
-Chart.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, ArcElement, Tooltip, Legend, Filler,
+Chart.register(CategoryScale, LinearScale, PointElement, LineElement, BarElement, Tooltip, Legend, Filler,
   MatrixController, MatrixElement, annotationPlugin);
 
 Chart.defaults.font.family = FONT_FAMILY;

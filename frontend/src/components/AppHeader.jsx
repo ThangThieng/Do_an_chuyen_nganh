@@ -83,7 +83,7 @@ export default function AppHeader({ links, children }) {
       </nav>
       <div className="app-header-meta">
         <DataFreshness />
-        <span className="header-info"><MetricInfo metric={["enrolled", "active_rate", "risk_level", "traffic"]} label="Nguồn dữ liệu" /></span>
+        <span className="header-info"><MetricInfo metric={["enrolled", "active_14d_rate", "risk_level", "traffic"]} label="Nguồn dữ liệu" /></span>
         <Dropdown menu={menu} trigger={["click"]}>
           <Button type="text" style={{ color: "#fff" }} aria-label="Tài khoản">{user.full_name ?? user.username}</Button>
         </Dropdown>
