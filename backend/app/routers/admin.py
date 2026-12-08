@@ -48,6 +48,8 @@ def faculty_courses(faculty_id: int = Path(ge=1), selected: tuple[str, int] = De
                     category_id: int | None = Query(None, ge=1, description="chỉ tính phần tóm tắt cho một bộ môn"),
                     conn: Connection = Depends(get_conn)) -> dict:
     items = admin_repo.faculty_courses(conn, faculty_id, selected[0], selected[1], today(), sort, order)
+    items = [{**c, "criteria": teacher_repo.criteria_of(c) if c.get("attendance_applicable") is not None else None}
+             for c in items]
     if not items:
         raise not_found("Khoa không có môn học nào trong học kỳ đã chọn")
     summary = admin_repo.faculty_summary(conn, faculty_id, selected[0], selected[1], today(), category_id)

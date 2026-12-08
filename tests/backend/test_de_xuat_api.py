@@ -50,3 +50,17 @@ def test_risk_trend_hidden_before_14d(client, admin_headers, db):
     body = client.get(f"{API}/admin/risk-trend", headers=admin_headers).json()
     assert date.fromisoformat(str(body["hidden_before"])) == first + timedelta(days=14)
     assert all(date.fromisoformat(str(p["period_end"])) >= first + timedelta(days=14) for p in body["series"])
+
+
+def test_report_and_course_list_have_criteria(client, admin_headers, courses):
+    """E4.09 / H9: báo cáo cảnh báo có cột Tiêu chí đánh giá; danh sách môn có criteria khớp risk-summary."""
+    body = client.get(f"{API}/admin/reports/preview", params={"report_type": "risk", "page_size": 200},
+                      headers=admin_headers).json()
+    keys = [c["key"] for c in body["columns"]]
+    assert "criteria_text" in keys
+    assert all(r["criteria_text"][:3] in ("1/3", "2/3", "3/3") for r in body["items"])
+    fac = courses[0]["faculty_id"]
+    items = client.get(f"{API}/admin/enrollment/faculties/{fac}/courses", headers=admin_headers).json()["items"]
+    c = items[0]
+    summ = client.get(f"{API}/admin/courses/{c['course_id']}/risk-summary", headers=admin_headers).json()
+    assert c["criteria"]["applicable"] == summ["criteria"]["applicable"]

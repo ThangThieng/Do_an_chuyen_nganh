@@ -142,9 +142,21 @@ def faculty_courses(conn: Connection, faculty_id: int, academic_year: str, semes
                ROUND(100.0 * yellow_count / NULLIF(total_enrolled_students, 0), 2) AS yellow_rate,
                ROUND(100.0 * green_count / NULLIF(total_enrolled_students, 0), 2)  AS green_rate,
                avg_completion_rate, assignment_submission_rate, attendance_rate,
-               rule_scope, rule_label
+               rule_scope, rule_label,
+               cov.attendance_applicable, cov.attendance_days, cov.attendance_from_gradebook, cov.assignment_applicable
         FROM latest
         LEFT JOIN {RULE_OF_ROW} USING (rule_set_id)
+        -- Độ phủ tiêu chí của môn ở snapshot rủi ro mới nhất (đề xuất H9, kế hoạch E4.09)
+        LEFT JOIN LATERAL (
+            SELECT COALESCE(BOOL_OR(r.total_sessions > 0), FALSE)              AS attendance_applicable,
+                   MAX(r.attendance_days)                                      AS attendance_days,
+                   COALESCE(BOOL_OR(r.attendance_source = 'GRADEBOOK'), FALSE) AS attendance_from_gradebook,
+                   COALESCE(BOOL_OR(r.total_assignments > 0), FALSE)           AS assignment_applicable
+            FROM analytics.fact_student_risk_summary r
+            WHERE r.course_id = latest.course_id
+              AND r.snapshot_date = (SELECT MAX(x.snapshot_date) FROM analytics.fact_student_risk_summary x
+                                     WHERE x.course_id = latest.course_id AND x.snapshot_date <= :today)
+        ) cov ON TRUE
         ORDER BY {order_by(sort, order, COURSE_SORTS, "course_shortname, course_id")}""",
         {"ay": academic_year, "sem": semester, "today": today, "faculty_id": faculty_id})
 

@@ -18,6 +18,9 @@ import { RISK, RISK_LEVELS } from "../../theme/tokens.js";
 import { fmtDate, fmtInt, fmtPercent, share } from "../../utils/format.js";
 import useStudentParam from "../../utils/useStudentParam.js";
 import useTerm from "../../utils/useTerm.js";
+import { PageQuestion } from "../../components/common.jsx";
+import CoverageBadge from "../../components/CoverageBadge.jsx";
+import DataScopeLine from "../../components/DataScopeLine.jsx";
 
 export default function AdminCourse() {
   const { courseId } = useParams();
@@ -40,6 +43,8 @@ export default function AdminCourse() {
         faculty={header ? { id: header.faculty_id, name: header.faculty_name } : undefined}
         dept={header?.category_name}
         course={{ id: courseId, name: courseName }} />
+      <PageQuestion scope={<span style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <CoverageBadge criteria={sum?.criteria} /><DataScopeLine /></span>}>Em nào trong lớp cần giúp, vì sao?</PageQuestion>
       <Row gutter={[16, 16]}>
         {RISK_LEVELS.map((level) => {
           const key = level.toLowerCase();

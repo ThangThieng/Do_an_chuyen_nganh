@@ -9,13 +9,15 @@ import { downloadFile, errorMessage, errorText } from "../../api/client.js";
 import { useRiskStudents, useRiskSummary, useRiskTrend } from "../../api/hooks.js";
 import RiskDoughnut from "../../charts/RiskDoughnut.jsx";
 import RiskTrendChart, { trendTableColumns } from "../../charts/RiskTrendChart.jsx";
-import { ChartCard, Delta, KpiCard, QuestionBlock } from "../../components/common.jsx";
+import { ChartCard, Delta, KpiCard, PageQuestion, QuestionBlock } from "../../components/common.jsx";
 import MetricInfo from "../../components/MetricInfo.jsx";
 import RiskStudentTable, { INITIAL_TABLE_STATE, studentParams } from "../../components/RiskStudentTable.jsx";
 import StudentDetailModal from "../../components/StudentDetailModal.jsx";
 import { RISK, RISK_LEVELS } from "../../theme/tokens.js";
 import { fmtDate, fmtInt, fmtPercent, share } from "../../utils/format.js";
 import useStudentParam from "../../utils/useStudentParam.js";
+import CoverageBadge from "../../components/CoverageBadge.jsx";
+import DataScopeLine from "../../components/DataScopeLine.jsx";
 
 export default function TeacherRisk() {
   const { courseId } = useParams();
@@ -56,6 +58,8 @@ export default function TeacherRisk() {
 
   return (
     <>
+      <PageQuestion scope={<span style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+        <CoverageBadge criteria={sum?.criteria} /><DataScopeLine /></span>}>Em nào trong lớp cần giúp, vì sao?</PageQuestion>
       <Row gutter={[16, 16]}>
         <Col xs={24} xl={14}>
           <Row gutter={[12, 12]}>

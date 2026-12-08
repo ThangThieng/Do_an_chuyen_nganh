@@ -78,6 +78,7 @@ RISK_COLUMNS = (
     Column("missing_ratio", "Bài thiếu / tới hạn", width=0.75),
     Column("days_since_last_access", "Số ngày không hoạt động", "days", 0.8),
     Column("risk_reasons", "Lý do", "list", 2.35),
+    Column("criteria_text", "Tiêu chí đánh giá", width=1.1),
     Column("snapshot_date", "Ngày số liệu", "date", 0.75),
 )
 
@@ -182,8 +183,18 @@ def _risk(f: ReportFilters, today: date) -> ReportQuery:
                    (SELECT MAX(x.snapshot_date) FROM analytics.fact_student_risk_summary x
                     WHERE x.course_id = c.course_id AND x.snapshot_date <= :snapshot) AS snapshot_date
             FROM courses c
+        ), cov AS (     -- độ phủ tiêu chí của môn (đề xuất H9): tính trên cả lớp, trước khi lọc mức
+            SELECT f.course_id,
+                   BOOL_OR(f.total_sessions > 0)    AS att,
+                   BOOL_OR(f.total_assignments > 0) AS asg
+            FROM analytics.fact_student_risk_summary f
+            JOIN snap s ON s.course_id = f.course_id AND s.snapshot_date = f.snapshot_date
+            GROUP BY f.course_id
         )
-        SELECT f.faculty_name, f.course_id, f.course_shortname, f.course_fullname, f.user_id,
+        SELECT (1 + cov.att::int + cov.asg::int) || '/3'
+               || CASE WHEN cov.att THEN '' ELSE ' · không có dữ liệu chuyên cần' END
+               || CASE WHEN cov.asg THEN '' ELSE ' · chưa có bài đã tới hạn' END AS criteria_text,
+               f.faculty_name, f.course_id, f.course_shortname, f.course_fullname, f.user_id,
                f.student_code, f.student_name, f.email, f.risk_level, f.risk_score,
                {LEVEL_RANK.replace('risk_level', 'f.risk_level')} AS level_rank,
                f.absence_rate, f.attended_sessions, f.total_sessions,
@@ -196,6 +207,7 @@ def _risk(f: ReportFilters, today: date) -> ReportQuery:
                f.days_since_last_access, f.last_access_time, f.risk_reasons, f.snapshot_date
         FROM analytics.fact_student_risk_summary f
         JOIN snap s ON s.course_id = f.course_id AND s.snapshot_date = f.snapshot_date
+        JOIN cov ON cov.course_id = f.course_id
         WHERE {where(row_conditions)}"""
     return ReportQuery(sql, "course_shortname, level_rank, risk_score DESC, student_code, user_id", params)
 

@@ -10,7 +10,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { errorMessage, errorText } from "../../api/client.js";
-import { useCourseRules, usePreviewRules, useResetRules, useSaveRules } from "../../api/hooks.js";
+import { useRiskSummary, useCourseRules, usePreviewRules, useResetRules, useSaveRules } from "../../api/hooks.js";
 import { RiskBadge } from "../../components/common.jsx";
 import MetricInfo from "../../components/MetricInfo.jsx";
 import { RISK, RISK_LEVELS, SERIES } from "../../theme/tokens.js";
@@ -18,6 +18,7 @@ import { fmtDateTime, fmtInt } from "../../utils/format.js";
 import { PageQuestion } from "../../components/common.jsx";
 import DataScopeLine, { useDataScope } from "../../components/DataScopeLine.jsx";
 import { dayLabel } from "../../utils/conclusions.js";
+import { coverageText } from "../../components/CoverageBadge.jsx";
 
 const PCT_KEYS = ["absence_yellow", "absence_red", "missing_yellow", "missing_red", "low_access_ratio"];
 const EXTRA_LABEL = {
@@ -97,6 +98,7 @@ export default function TeacherRules() {
   const { courseId } = useParams();
   const { message } = App.useApp();
   const rules = useCourseRules(courseId);
+  const coverage = useRiskSummary(courseId).data?.criteria;   // H9: tiêu chí nào không áp dụng được ở môn này
   const preview = usePreviewRules(courseId);
   const save = useSaveRules(courseId);
   const reset = useResetRules(courseId);
@@ -162,6 +164,10 @@ export default function TeacherRules() {
       <Col xs={24} xl={14}>
         <Space direction="vertical" size={16} style={{ width: "100%" }}>
           {!canEdit && <Alert type="info" message="Chỉ giảng viên chính của môn được thay đổi luật cảnh báo; bạn có thể xem và xem trước." />}
+          {coverage && coverage.applicable < 3 && (
+            <Alert type="warning" showIcon data-role="coverage-note"
+              message={`${coverageText(coverage)}. Ngưỡng của tiêu chí không áp dụng được vẫn lưu nhưng chưa dùng để chấm môn này.`} />
+          )}
           <Card title="Mẫu luật cho môn này" extra={<MetricInfo metric={{ keys: ["risk_level", "risk_score"], courseId }} />}>
             <Segmented className="wrap-segmented" value={preset} onChange={choosePreset} disabled={!canEdit}
               options={[...data.presets.map((p) => ({ value: p.code, label: p.name })), { value: "CUSTOM", label: "Tùy chỉnh" }]} />

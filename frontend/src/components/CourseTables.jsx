@@ -8,6 +8,9 @@ import { useCourseStudents, useFacultyCourses } from "../api/hooks.js";
 import { RISK, SERIES } from "../theme/tokens.js";
 import { fmtDaysSince, fmtInt, fmtPercent } from "../utils/format.js";
 import { Rate, RiskBadge } from "./common.jsx";
+import { coverageText } from "./CoverageBadge.jsx";
+import { useVisibleColumns } from "./table/ColumnPicker.jsx";
+import HeaderHelp from "./table/HeaderHelp.jsx";
 
 const rateBar = (value) => (
   <div style={{ minWidth: 150 }}>
@@ -27,7 +30,29 @@ export function CourseTable({ facultyId, term, onPick, department, highlight }) 
   const { data, isLoading, isFetching } = useFacultyCourses(facultyId, term, sort.field, sort.order);
   const rows = (data?.items ?? []).filter((c) => !department || c.category_name === department);
   const sortOrder = (key) => (sort.field === key ? (sort.order === "asc" ? "ascend" : "descend") : null);
+  const columns = [
+        { title: "Mã môn", key: "shortname", dataIndex: "shortname", sorter: true, sortOrder: sortOrder("shortname") },
+        { title: "Tên môn", key: "fullname", dataIndex: "fullname", sorter: true, sortOrder: sortOrder("fullname") },
+        { title: "Bộ môn / Chuyên ngành", dataIndex: "category_name", optional: true, pickLabel: "Bộ môn / Chuyên ngành" },
+        { title: "Đăng ký", key: "enrolled", dataIndex: "enrolled", align: "right", render: fmtInt, sorter: true, sortOrder: sortOrder("enrolled") },
+        { optional: true, pickLabel: "Số SV tương tác", title: "Tương tác", key: "active", dataIndex: "active", align: "right", render: fmtInt, sorter: true, sortOrder: sortOrder("active") },
+        { optional: true, pickLabel: "Tỷ lệ tương tác", title: "Tỷ lệ tương tác", key: "active_rate", dataIndex: "active_rate", render: rateBar, sorter: true, sortOrder: sortOrder("active_rate") },
+        { optional: true, pickLabel: "Nộp bài", title: "Nộp bài", dataIndex: "assignment_submission_rate", align: "right", render: (v) => <Rate value={v} /> },
+        { optional: true, pickLabel: "Chuyên cần", title: "Chuyên cần", dataIndex: "attendance_rate", align: "right", render: (v) => <Rate value={v} /> },
+        { optional: true, pickLabel: "Số SV Nguy cơ cao", title: "Nguy cơ đỏ", key: "red_count", dataIndex: "red_count", align: "right", render: fmtInt, sorter: true, sortOrder: sortOrder("red_count") },
+        { title: "% Nguy cơ cao", key: "red_rate", dataIndex: "red_rate", align: "right", sorter: true, sortOrder: sortOrder("red_rate"),
+          render: (v) => <span className="tabular" style={{ color: RISK.RED.ink }}>{fmtPercent(v, 1, "–")}</span> },
+        { title: <HeaderHelp label="Tiêu chí đánh giá" help="Số tiêu chí chấm được ở môn: vắng học, không vào môn, thiếu bài" />,
+          key: "criteria", render: (_, r) => (r.criteria ? <span className={r.criteria.applicable < 3 ? "muted" : undefined}>{coverageText(r.criteria, { short: true })}</span> : "–") },
+        { title: "Luật cảnh báo", dataIndex: "rule_scope",
+          render: (v, r) => (v === "COURSE" ? <Tag color="orange">Riêng ({r.rule_label})</Tag> : <span className="muted">Mặc định</span>) },
+        { title: "", key: "open", width: 90,
+          render: (_, r) => <Button size="small" onClick={(e) => { e.stopPropagation(); onPick(r); }}>Xem SV</Button> },
+  ];
+  const { visible, picker } = useVisibleColumns("bang-mon-hoc", columns);
   return (
+    <>
+    {picker && <div style={{ marginBottom: 8 }}>{picker}</div>}
     <Table
       rowKey="course_id" size="middle" loading={isLoading || isFetching} pagination={false}
       dataSource={rows} scroll={{ x: "max-content" }}
@@ -36,24 +61,9 @@ export function CourseTable({ facultyId, term, onPick, department, highlight }) 
       onChange={(_, __, sorter) => setSort(sorter.order
         ? { field: COURSE_SORT[sorter.columnKey], order: sorter.order === "ascend" ? "asc" : "desc" }
         : { field: "active_rate", order: "desc" })}
-      columns={[
-        { title: "Mã môn", key: "shortname", dataIndex: "shortname", sorter: true, sortOrder: sortOrder("shortname") },
-        { title: "Tên môn", key: "fullname", dataIndex: "fullname", sorter: true, sortOrder: sortOrder("fullname") },
-        { title: "Bộ môn / Chuyên ngành", dataIndex: "category_name", responsive: ["lg"] },
-        { title: "Đăng ký", key: "enrolled", dataIndex: "enrolled", align: "right", render: fmtInt, sorter: true, sortOrder: sortOrder("enrolled") },
-        { title: "Tương tác", key: "active", dataIndex: "active", align: "right", render: fmtInt, sorter: true, sortOrder: sortOrder("active") },
-        { title: "Tỷ lệ tương tác", key: "active_rate", dataIndex: "active_rate", render: rateBar, sorter: true, sortOrder: sortOrder("active_rate") },
-        { title: "Nộp bài", dataIndex: "assignment_submission_rate", align: "right", render: (v) => <Rate value={v} /> },
-        { title: "Chuyên cần", dataIndex: "attendance_rate", align: "right", render: (v) => <Rate value={v} /> },
-        { title: "Nguy cơ đỏ", key: "red_count", dataIndex: "red_count", align: "right", render: fmtInt, sorter: true, sortOrder: sortOrder("red_count") },
-        { title: "% Nguy cơ cao", key: "red_rate", dataIndex: "red_rate", align: "right", sorter: true, sortOrder: sortOrder("red_rate"),
-          render: (v) => <span className="tabular" style={{ color: RISK.RED.ink }}>{fmtPercent(v, 1, "–")}</span> },
-        { title: "Luật cảnh báo", dataIndex: "rule_scope",
-          render: (v, r) => (v === "COURSE" ? <Tag color="orange">Riêng ({r.rule_label})</Tag> : <span className="muted">Mặc định</span>) },
-        { title: "", key: "open", width: 90,
-          render: (_, r) => <Button size="small" onClick={(e) => { e.stopPropagation(); onPick(r); }}>Xem SV</Button> },
-      ]}
+      columns={visible}
     />
+    </>
   );
 }
 

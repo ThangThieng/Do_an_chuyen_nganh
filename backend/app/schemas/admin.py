@@ -77,6 +77,7 @@ class CourseEnrollment(BaseModel):
     green_rate: float | None = None
     rule_scope: str | None = None              # GLOBAL = luật mặc định, COURSE = luật riêng của môn
     rule_label: str | None = None
+    criteria: dict | None = None               # độ phủ tiêu chí (E4.09): {applicable, attendance, assignment}
 
 
 class FacultySummary(BaseModel):
