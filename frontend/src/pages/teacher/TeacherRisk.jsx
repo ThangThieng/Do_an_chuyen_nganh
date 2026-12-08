@@ -9,7 +9,7 @@ import { downloadFile, errorMessage, errorText } from "../../api/client.js";
 import { useRiskStudents, useRiskSummary, useRiskTrend } from "../../api/hooks.js";
 import RiskDoughnut from "../../charts/RiskDoughnut.jsx";
 import RiskTrendChart, { trendTableColumns } from "../../charts/RiskTrendChart.jsx";
-import { ChartCard, Delta, KpiCard } from "../../components/common.jsx";
+import { ChartCard, Delta, KpiCard, QuestionBlock } from "../../components/common.jsx";
 import MetricInfo from "../../components/MetricInfo.jsx";
 import RiskStudentTable, { INITIAL_TABLE_STATE, studentParams } from "../../components/RiskStudentTable.jsx";
 import StudentDetailModal from "../../components/StudentDetailModal.jsx";
@@ -106,15 +106,15 @@ export default function TeacherRisk() {
         </Col>
 
         <Col span={24}>
-          <Card title="Bảng cảnh báo sinh viên">
+          <QuestionBlock question="Em nào cần liên hệ trước?" bare testId="bang-canh-bao">
             <RiskStudentTable state={table} setState={update} data={students.data} loading={students.isFetching}
-              onOpen={setOpenUser} rule={rule}
+              onOpen={setOpenUser} rule={rule} criteria={sum?.criteria}
               toolbarExtra={(
                 <Dropdown menu={{ items: [{ key: "xlsx", label: "Excel (.xlsx)" }, { key: "pdf", label: "PDF" }], onClick: onExport }}>
                   <Button loading={exporting}>Xuất danh sách</Button>
                 </Dropdown>
               )} />
-          </Card>
+          </QuestionBlock>
         </Col>
       </Row>
       {openUser && <StudentDetailModal courseId={courseId} userId={openUser} onClose={closeUser} />}

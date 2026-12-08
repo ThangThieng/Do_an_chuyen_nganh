@@ -9,7 +9,7 @@ const PAGES = [
   { name: "admin-khoa", user: ADMIN, path: `/admin/faculties/${FACULTY}`, charts: 4, ready: "Bảng môn học của khoa" },
   { name: "admin-mon-hoc", user: ADMIN, path: `/admin/courses/${COURSE}`, charts: 2, ready: "Bảng cảnh báo" },
   { name: "admin-luu-luong", user: ADMIN, path: "/admin/traffic", charts: 2, ready: "Đông nhất và vắng nhất vào lúc nào?" },
-  { name: "gv-canh-bao", user: TEACHER, path: `/teacher/courses/${COURSE}/risk`, charts: 2, ready: "Bảng cảnh báo sinh viên" },
+  { name: "gv-canh-bao", user: TEACHER, path: `/teacher/courses/${COURSE}/risk`, charts: 2, ready: "Em nào cần liên hệ trước?" },
   { name: "gv-tien-do", user: TEACHER, path: `/teacher/courses/${COURSE}/progress`, charts: 2, ready: "Nội dung nào sinh viên bỏ qua?" },
   { name: "gv-thiet-lap-canh-bao", user: TEACHER, path: `/teacher/courses/${COURSE}/rules`, charts: 0, ready: "Nếu lưu luật này, bao nhiêu em đổi mức?" },
   { name: "gv-can-thiep", user: TEACHER, nav: "Can thiệp", charts: 0, ready: "Cần liên hệ" },

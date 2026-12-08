@@ -62,7 +62,7 @@ export default function AdminCourse() {
             <Tabs items={[
               { key: "risk", label: "Bảng cảnh báo", children: (
                 <RiskStudentTable state={table} setState={update} data={students.data} loading={students.isFetching}
-                  onOpen={setOpenUser} rule={sum?.rule} />) },
+                  onOpen={setOpenUser} rule={sum?.rule} criteria={sum?.criteria} />) },
               { key: "all", label: "Tất cả sinh viên", children: <CourseStudentsTable courseId={courseId} onPick={setOpenUser} /> },
             ]} />
           </Card>
