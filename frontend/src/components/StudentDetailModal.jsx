@@ -5,8 +5,10 @@
  */
 import { Alert, App, Button, Col, Divider, Empty, Form, Input, List, Modal, Row, Skeleton, Space, Tag, Tooltip } from "antd";
 import { useState } from "react";
+import { Line } from "react-chartjs-2";
+import "../charts/setup.js";
 import { errorMessage, errorText } from "../api/client.js";
-import { useAdminStudentCompare, useAdminStudentDetail, useCreateIntervention, useRiskRule, useStudentCompare,
+import { useAdminStudentCompare, useFilters, useAdminStudentDetail, useCreateIntervention, useRiskRule, useStudentCompare,
   useStudentDetail } from "../api/hooks.js";
 import { StudentCompareChart, WeeklyActivityChart } from "../charts/StudentCharts.jsx";
 import { ACTIONS, RISK } from "../theme/tokens.js";
@@ -57,6 +59,168 @@ function NoteDialog({ action, student, courseId, onClose }) {
   );
 }
 
+/** Khối có viền trong cửa sổ chi tiết (bố cục quản trị viên). */
+function Box({ title, extra, children }) {
+  return (
+    <div className="sd-box">
+      <div className="sd-box-title"><span>{title}</span>{extra}</div>
+      {children}
+    </div>
+  );
+}
+
+const ICON = {
+  warn: <><path d="M12 3.5 2.8 19.5h18.4z" /><path d="M12 10v4.2" /><path d="M12 17.2v.1" /></>,
+  check: <><circle cx="12" cy="12" r="8.5" /><path d="m8.5 12.2 2.4 2.4 4.6-4.8" /></>,
+  clock: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>,
+};
+const Svg = ({ name, size = 14 }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>{ICON[name]}</svg>
+);
+const STATE_LABEL = { on_time: "Đúng hạn", late: "Trễ hạn", missing: "Thiếu", not_due: "Chưa tới hạn", early: "Đã nộp sớm (chưa tới hạn)" };
+const STATE_ICON = { on_time: "check", late: "clock", missing: "warn", not_due: "clock", early: "check" };
+// Thứ tự giống hình tham chiếu; "Hoàn thành hoạt động" chỉ hiện khi môn có theo dõi hoàn thành
+const COMPARE_ORDER = ["submission_rate", "attendance_rate", "access_14d", "total_access", "completion_rate"];
+const COMPARE_LABEL = { submission_rate: "Nộp bài" };
+
+/** So sánh với trung bình lớp: mỗi chỉ số 2 thanh (xanh = sinh viên, xám = TB lớp), % theo thang 0–100, lượt theo số lớn hơn. */
+function CompareBars({ metrics }) {
+  const rows = COMPARE_ORDER.map((k) => metrics.find((m) => m.key === k))
+    .filter((m) => m && (m.student != null || m.class_avg != null));
+  const unitText = (m, v) => (v == null ? "Chưa có dữ liệu" : m.unit === "%" ? fmtPercentShort(v)
+    : `${fmtNum(v)} ${m.key === "access_14d" ? "lượt" : m.unit}`);
+  return (
+    <div className="sd-compare">
+      {rows.map((m) => {
+        const max = m.unit === "%" ? 100 : Math.max(Number(m.student ?? 0), Number(m.class_avg ?? 0), 1);
+        const w = (v) => `${Math.max(0, Math.min(100, (100 * Number(v ?? 0)) / max))}%`;
+        return (
+          <div key={m.key} className="sd-cmp-row">
+            <div className="sd-cmp-label">{COMPARE_LABEL[m.key] ?? m.label}</div>
+            <div className="sd-cmp-bars">
+              <Tooltip title={`Sinh viên: ${unitText(m, m.student)}`}>
+                <div className="sd-cmp-line"><div className="sd-cmp-track"><span style={{ width: w(m.student), background: "#2a78d6" }} /></div>
+                  <b>{unitText(m, m.student)}</b></div>
+              </Tooltip>
+              <Tooltip title={`Trung bình lớp: ${unitText(m, m.class_avg)}`}>
+                <div className="sd-cmp-line"><div className="sd-cmp-track"><span style={{ width: w(m.class_avg), background: "#b8bcc6" }} /></div>
+                  <span className="muted">{unitText(m, m.class_avg)}</span></div>
+              </Tooltip>
+            </div>
+          </div>
+        );
+      })}
+      <div className="sd-legend"><span><i style={{ background: "#2a78d6" }} />Sinh viên</span><span><i style={{ background: "#b8bcc6" }} />Trung bình lớp</span></div>
+    </div>
+  );
+}
+
+const fmtNum = (v) => new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 }).format(Number(v));
+const fmtPercentShort = (v) => `${fmtNum(Math.round(Number(v)))}%`;
+
+/** Hoạt động theo tuần: một đường = lượt xem (crud r) + lượt thao tác (crud c/u) trong nhật ký môn; tuần chưa có nhật ký bỏ trống. */
+function WeeklyLine({ weeks }) {
+  const labels = weeks.map((w) => `T${w.week}`);
+  const values = weeks.map((w) => (w.no_log ? null : Number(w.views ?? 0) + Number(w.actions ?? 0)));
+  const data = {
+    labels,
+    datasets: [{ label: "Lượt hoạt động", data: values, borderColor: "#2a78d6", backgroundColor: "rgba(42,120,214,0.12)",
+      fill: "origin", tension: 0.25, pointRadius: 3, pointBackgroundColor: "#2a78d6", spanGaps: false }],
+  };
+  const options = {
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: {
+        title: (ctx) => `Tuần ${weeks[ctx[0].dataIndex].week}`,
+        label: (ctx) => {
+          const w = weeks[ctx.dataIndex];
+          return w.no_log ? " Chưa có nhật ký" : ` ${fmtNum(ctx.raw)} lượt (xem ${fmtNum(w.views)} · thao tác ${fmtNum(w.actions)})`;
+        } } } },
+    scales: { x: { grid: { display: false } }, y: { beginAtZero: true, suggestedMax: 10, ticks: { precision: 0 } } },
+  };
+  return <div style={{ height: 150 }}><Line data={data} options={options} role="img" aria-label="Lượt hoạt động theo tuần" /></div>;
+}
+
+/**
+ * Bố cục cửa sổ chi tiết khi QUẢN TRỊ VIÊN xem (hình tham chiếu 09/12/2026): lý do cảnh báo · trái: phân tích điểm rủi ro,
+ * bài tập · phải: so sánh với lớp, hoạt động theo tuần, lịch sử cảnh báo & can thiệp. Cùng dữ liệu với bố cục giảng viên.
+ */
+function AdminBody({ s, compare, rule, asOf }) {
+  const level = RISK[s.risk_level];
+  // Bài chưa tới hạn tại thời điểm dữ liệu: chưa nộp (ETL ghi not_due) hoặc đã nộp sớm (hạn sau thời điểm dữ liệu).
+  // Luật cảnh báo chỉ tính bài đã tới hạn -> đếm riêng, khớp số "x/y đã nộp".
+  const early = (a) => a.status === "submitted" && asOf && a.duedate && new Date(a.duedate) > new Date(asOf);
+  const stateOf = (a) => (early(a) ? "early" : assignmentState(a));
+  const notDue = s.assignment_detail.filter((a) => ["not_due", "early"].includes(stateOf(a))).length;
+  const history = riskTransitions(s.risk_history);
+  const weeks = s.weekly_activity ?? [];
+  return (
+    <>
+      <div className="sd-reason" style={{ background: level?.tint, borderColor: `${level?.color}66`, color: level?.ink }}>
+        <Svg name={s.risk_level === "GREEN" ? "check" : "warn"} size={16} />
+        <span>
+          <b>{s.risk_reasons.length ? "Lý do cảnh báo: " : "Không có dấu hiệu bất thường"}</b>
+          {s.risk_reasons.join(" · ")}
+        </span>
+      </div>
+      <Row gutter={[16, 0]} style={{ marginTop: 16 }}>
+        <Col xs={24} lg={15}>
+          <Box title="Phân tích điểm rủi ro">
+            {rule.data ? <ScoreBreakdown s={s} rule={rule.data} compact /> : <Skeleton active paragraph={{ rows: 3 }} />}
+          </Box>
+          <Box title={`Bài tập và bài kiểm tra (${s.submitted_assignments}/${s.total_assignments} đã nộp${notDue ? ` · ${notDue} bài chưa tới hạn` : ""})`}>
+            {s.assignment_detail.length ? (
+              <div className="sd-pills">
+                {s.assignment_detail.map((a) => {
+                  const key = stateOf(a);
+                  const tone = key === "early" ? RISK.GREEN : ASSIGNMENT_TAG[key].tone;
+                  return (
+                    <Tooltip key={a.assign_id ?? a.name} title={`Hạn ${fmtDateTime(a.duedate)}${a.submitted_at ? ` · nộp ${fmtDateTime(a.submitted_at)}` : ""}`}>
+                      <span className="sd-pill" style={tone ? { color: tone.ink, background: tone.tint, borderColor: `${tone.color}88` } : undefined}>
+                        <Svg name={STATE_ICON[key]} />{a.name}{a.kind === "quiz" ? " (trắc nghiệm)" : ""} – {STATE_LABEL[key]}
+                      </span>
+                    </Tooltip>
+                  );
+                })}
+              </div>
+            ) : <span className="muted">Môn chưa có bài tập</span>}
+          </Box>
+        </Col>
+        <Col xs={24} lg={9}>
+          <Box title="So sánh với trung bình lớp">
+            {compare.data ? <CompareBars metrics={compare.data.metrics} /> : <Skeleton active />}
+          </Box>
+          <Box title={`Hoạt động ${weeks.length} tuần${weeks.length ? ` (T${weeks[0].week} – T${weeks[weeks.length - 1].week})` : ""}`}>
+            {weeks.length ? <WeeklyLine weeks={weeks} /> : <span className="muted">Chưa có dữ liệu</span>}
+          </Box>
+          <Box title="Lịch sử cảnh báo & Can thiệp trước đây">
+            <div className="sd-timeline">
+              {history.slice(-6).reverse().map((p) => (
+                <div key={p.date}><i style={{ background: RISK[p.risk_level]?.color }} />
+                  {fmtShortDate(p.date)}: {RISK[p.risk_level]?.label}{p.risk_score != null ? ` (điểm ${p.risk_score})` : ""}</div>
+              ))}
+              {history.length > 6 && <div className="muted" style={{ fontSize: 12 }}>… và {history.length - 6} lần đổi mức trước đó</div>}
+            </div>
+            {s.interventions.length ? (
+              <List size="small" dataSource={s.interventions} renderItem={(i) => (
+                <List.Item style={{ paddingInline: 0 }}>
+                  <Space wrap size={[6, 2]} align="start">
+                    <span className="muted">{fmtDateTime(i.created_at)}</span>
+                    <Tag>{ACTIONS[i.action_type]?.label ?? i.action_type}</Tag>
+                    {i.origin === "AUTO" && <Tag color="blue">Tự động</Tag>}
+                    <span style={{ whiteSpace: "pre-line" }}>{i.content ?? <span className="muted">(không có nội dung)</span>}</span>
+                    <span className="muted">– {i.teacher_name ?? `GV #${i.teacher_id}`}</span>
+                  </Space>
+                </List.Item>
+              )} />
+            ) : <div className="muted sd-no-iv">Chưa có can thiệp nào</div>}
+          </Box>
+        </Col>
+      </Row>
+    </>
+  );
+}
+
 export default function StudentDetailModal({ courseId, userId, onClose, readOnly = false }) {
   const teacherDetail = useStudentDetail(readOnly ? null : courseId, userId);
   const adminDetail = useAdminStudentDetail(readOnly ? courseId : null, userId);
@@ -65,6 +229,7 @@ export default function StudentDetailModal({ courseId, userId, onClose, readOnly
   const adminCompare = useAdminStudentCompare(readOnly ? courseId : null, userId);
   const compare = readOnly ? adminCompare : teacherCompare;
   const rule = useRiskRule(courseId);
+  const { data: filters } = useFilters();
   const [note, setNote] = useState(null);
   const [compose, setCompose] = useState(null);
   const s = detail.data;
@@ -82,8 +247,27 @@ export default function StudentDetailModal({ courseId, userId, onClose, readOnly
     </Space>
   ) : "Chi tiết sinh viên";
 
+  const adminTitle = s ? (
+    <div className="sd-head">
+      <div>
+        <span className="sd-badge" style={{ background: RISK[s.risk_level]?.tint, color: RISK[s.risk_level]?.ink }}>
+          <Svg name={s.risk_level === "GREEN" ? "check" : "warn"} size={13} />{RISK[s.risk_level]?.label}</span>
+        <div style={{ fontSize: 20, fontWeight: 650, marginTop: 6 }}>{s.student_name}</div>
+        <div className="muted" style={{ fontWeight: 400, fontSize: 13 }}>
+          <Tooltip title="MSSV lấy từ mã số (idnumber) trong Moodle; Moodle để trống thì suy từ cụm 7 chữ số trong tên đăng nhập">
+            <span>MSSV: {s.student_code || "chưa rõ"}</span>
+          </Tooltip> · {s.email ?? "không có email"}
+        </div>
+      </div>
+      <Tooltip title="Xem bảng phân tích điểm rủi ro bên dưới">
+        <span className="sd-score" style={{ background: RISK[s.risk_level]?.color }}><Svg name={s.risk_level === "GREEN" ? "check" : "warn"} size={17} />Điểm rủi ro: {s.risk_score}</span>
+      </Tooltip>
+    </div>
+  ) : "Chi tiết sinh viên";
+
   return (
-    <Modal open={!!userId} onCancel={onClose} title={title} width={1080} destroyOnHidden
+    <Modal open={!!userId} onCancel={onClose} title={readOnly ? <><div style={{ marginBottom: 12 }}>Chi tiết sinh viên</div>{s && adminTitle}</> : title}
+      width={readOnly ? 1200 : 1080} destroyOnHidden
       footer={(
         <Space wrap>
           {!readOnly && (
@@ -99,7 +283,8 @@ export default function StudentDetailModal({ courseId, userId, onClose, readOnly
       )}>
       {detail.error && <Alert type="error" showIcon message={errorText(detail.error)} />}
       {detail.isLoading && <Skeleton active paragraph={{ rows: 10 }} />}
-      {s && (
+      {s && readOnly && <AdminBody s={s} compare={compare} rule={rule} asOf={filters?.as_of} />}
+      {s && !readOnly && (
         <>
           <Alert
             type={s.risk_level === "GREEN" ? "success" : s.risk_level === "YELLOW" ? "warning" : "error"}
@@ -107,7 +292,7 @@ export default function StudentDetailModal({ courseId, userId, onClose, readOnly
             description={(
               <Space wrap size={[16, 4]} className="muted" style={{ fontSize: 12 }}>
                 <span>Vắng: <Rate value={s.absence_rate} /> ({absenceCountText(s, " buổi")})</span>
-                <span>Bài tập: đã nộp {s.submitted_assignments}/{s.total_assignments} (trễ {s.late_submissions})</span>
+                <span>Bài tập: đã nộp {s.submitted_assignments}/{s.total_assignments}{s.late_submissions ? `, trong đó ${s.late_submissions} bài trễ hạn` : ""}</span>
                 <span title="Lần muộn nhất trong nhật ký, nộp bài hoặc làm bài kiểm tra">Hoạt động cuối: {fmtDaysSince(s.days_since_last_access)}</span>
                 {s.completion_rate != null && <span>Hoàn thành hoạt động: <Rate value={s.completion_rate} /></span>}
                 <span>Snapshot {fmtDate(s.snapshot_date)}</span>

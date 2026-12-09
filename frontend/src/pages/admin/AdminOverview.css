@@ -1,0 +1,50 @@
+/* Trang Tổng quan (admin) – bố cục theo hình tham chiếu 4 khu vực. Mọi lớp có tiền tố ov- để không ảnh hưởng trang khác. */
+.ov-section { margin: 22px 0 10px; }
+.ov-section:first-of-type { margin-top: 4px; }
+.ov-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ov-section h2 {
+  margin: 0; font-size: 17px; font-weight: 600; letter-spacing: 0.01em; text-transform: uppercase; color: #1f2937;
+}
+.ov-section-sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+.ov-filter { padding: 14px 18px; border: 1px solid #e5e7eb; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+
+/* Khu vực I: 5 thẻ KPI trên một hàng (xuống dòng khi hẹp) */
+.ov-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1280px) { .ov-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .ov-kpis { grid-template-columns: repeat(1, minmax(0, 1fr)); } }
+.ov-kpi {
+  display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; min-height: 104px;
+  background: var(--surface); border: 1px solid #e5e7eb; border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.ov-kpi.danger { background: #fdf1f1; border-color: #f3c7c7; }
+.ov-kpi-icon {
+  flex: none; width: 40px; height: 40px; border-radius: 8px; display: grid; place-items: center;
+}
+.ov-kpi-icon svg { width: 22px; height: 22px; }
+.ov-kpi-body { min-width: 0; flex: 1; }
+.ov-kpi-label { color: #374151; font-size: 13px; display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.ov-kpi-value { font-size: 26px; font-weight: 700; line-height: 1.2; margin-top: 2px; color: #111827; font-variant-numeric: tabular-nums; }
+.ov-kpi.danger .ov-kpi-label, .ov-kpi.danger .ov-kpi-value, .ov-kpi.danger .ov-kpi-hint { color: #9b2c2c; }
+.ov-kpi-hint { color: var(--secondary); font-size: 12.5px; margin-top: 2px; display: flex; align-items: center; gap: 8px; }
+.ov-progress { flex: 1; height: 6px; background: #e5e7eb; border-radius: 999px; overflow: hidden; min-width: 60px; }
+.ov-progress > span { display: block; height: 100%; background: #2e9d5b; border-radius: 999px; }
+
+/* Khối chứa biểu đồ / bảng */
+.ov-panel {
+  background: var(--surface); border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px 18px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.ov-panel-title { font-weight: 600; font-size: 15px; color: #111827; margin-bottom: 8px; }
+.ov-scope-note { color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }
+
+.ov-summary-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.ov-summary-table th, .ov-summary-table td { padding: 9px 10px; border-bottom: 1px solid #e5e7eb; text-align: left; vertical-align: top; }
+.ov-summary-table th { font-weight: 500; color: #374151; background: #f8fafc; white-space: nowrap; }
+.ov-summary-table td { font-variant-numeric: tabular-nums; }
+
+.ov-detail-link { font-size: 13.5px; white-space: nowrap; }
+.ov-panel { min-width: 0; }
+.ov-summary-table-wrap { overflow-x: auto; }
+.ov-section-tools { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: 100%; }

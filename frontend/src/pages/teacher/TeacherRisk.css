@@ -1,0 +1,47 @@
+/* Trang Cảnh báo của giảng viên – bố cục theo hình tham chiếu (12/2026) */
+.tr-page { --tr-c2: #256abf; --tr-c1: #e8a317; display: flex; flex-direction: column; gap: 16px; }
+
+.tr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.tr-stat { font: inherit; text-align: left; cursor: pointer; background: #fff; border: 1px solid #e3e6ec; border-radius: 10px; padding: 14px 18px; display: flex;
+  flex-direction: column; gap: 6px; min-width: 0; }
+.tr-stat.selected { box-shadow: 0 0 0 2px #256abf55; }
+.tr-stat:hover { border-color: #8495aa; }
+.tr-stat:focus-visible { outline: 2px solid #256abf; outline-offset: 2px; }
+.tr-stat-label { font-size: 15px; font-weight: 500; color: #1f2937; }
+.tr-stat-value { font-size: 26px; font-weight: 650; color: #111827; line-height: 1.2; }
+.tr-stat-hint { font-size: 12px; color: #6b6a65; }
+.tr-better { color: #1e6b3e; }
+.tr-worse { color: #9b2c2c; }
+
+.more-btn.ant-btn { font-size: 13px; border-radius: 6px; }
+
+.tr-card.ant-card { border-radius: 10px; }
+.tr-card-extra { display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.tr-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #52514e; }
+.tr-legend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-left: 6px; }
+
+.tr-crit { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.tr-crit-item { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+  padding: 6px 8px; margin: -6px -8px; border-radius: 8px; min-width: 0; }
+.tr-crit-item:hover { background: #f5f8fc; }
+.tr-crit-item.on { background: #eaf1fb; }
+.tr-crit-item:focus-visible { outline: 2px solid #256abf; }
+.tr-crit-head { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: #3b3a36; flex-wrap: wrap; }
+.tr-crit-head b { color: #1f2937; font-weight: 600; }
+.tr-crit-bar { display: flex; height: 8px; background: #eceef2; border-radius: 4px; overflow: hidden; }
+.tr-crit-bar span { display: block; height: 100%; }
+
+.tr-charts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
+.tr-count { margin-left: 10px; font-size: 14px; font-weight: 400; color: #6b6a65; }
+.tr-anchor { scroll-margin-top: 80px; height: 0; margin-bottom: -16px; }
+
+@media (max-width: 1100px) {
+  .tr-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tr-charts { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .tr-crit { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (max-width: 480px) {
+  .tr-stats { grid-template-columns: minmax(0, 1fr); }
+}

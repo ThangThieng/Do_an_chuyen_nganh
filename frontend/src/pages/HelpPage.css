@@ -1,0 +1,82 @@
+/* Trang Trợ giúp – bố cục 2 cột: hướng dẫn + cách xếp mức (trái), giới thiệu hệ thống (phải) */
+.help-page { display: flex; flex-direction: column; gap: 16px; }
+.help-crumb { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #6b6a66; }
+.help-crumb b { color: #1f2937; font-weight: 600; }
+.help-crumb .sep { color: #9a9993; }
+
+.help-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.52fr); gap: 20px; align-items: start; }
+.help-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+@media (max-width: 1100px) { .help-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.help-card { background: #fff; border: 1px solid #e3e6ec; border-radius: 10px; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); overflow: hidden; }
+.help-title { margin: 0; padding: 18px 22px 14px; font-size: 15px; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase; color: #1f2937; }
+.help-body { padding: 0 22px 20px; line-height: 1.6; }
+
+/* Danh sách hướng dẫn dạng xếp gọn: mục đang mở có vạch xanh bên trái */
+.help-collapse.ant-collapse { border-radius: 0; background: #fff; border-top: 1px solid #eceef2; }
+.help-collapse.ant-collapse > .ant-collapse-item { border-bottom: 1px solid #eceef2; border-left: 3px solid transparent; }
+.help-collapse.ant-collapse > .ant-collapse-item:last-child { border-bottom: 0; border-radius: 0; }
+.help-collapse.ant-collapse > .ant-collapse-item-active { border-left-color: #256abf; }
+.help-collapse.ant-collapse > .ant-collapse-item-active > .ant-collapse-header { background: #f3f7fd; }
+.help-collapse.ant-collapse > .ant-collapse-item > .ant-collapse-header { padding: 13px 22px 13px 20px; align-items: center; font-weight: 500; color: #1f2937; }
+.help-collapse .ant-collapse-content-box { padding: 6px 22px 14px 20px !important; line-height: 1.65; }
+.help-collapse .ant-collapse-content-box ol, .help-collapse .ant-collapse-content-box ul { margin: 0; padding-left: 26px; }
+.help-collapse .ant-collapse-content-box li { margin: 4px 0; }
+.help-collapse .ant-collapse-content-box p { margin: 0; }
+.help-caret { fill: #3b3a36; transition: transform 0.2s; }
+.help-caret.open { transform: rotate(90deg); }
+.help-chevron { color: #6b6a66; transition: transform 0.2s; display: block; }
+.help-collapse .ant-collapse-item-active .help-chevron { transform: rotate(90deg); }
+
+/* Cách xếp mức rủi ro */
+.help-formula { background: #f3f6fa; border: 1px solid #e3e8f0; border-left: 3px solid #256abf; border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; }
+.help-formula code { background: none; font-size: 13px; }
+.help-table-wrap { overflow-x: auto; }
+.help-rule-table { width: 100%; min-width: 620px; border-collapse: collapse; margin: 4px 0 12px; font-size: 14px; }
+.help-rule-table th { background: #e6f0fb; color: #1f2937; font-weight: 600; text-align: left; padding: 9px 14px; border: 1px solid #d6e2f2; }
+.help-rule-table td { padding: 9px 14px; border: 1px solid #e3e6ec; vertical-align: top; }
+.help-rule-table td:first-child { white-space: nowrap; }
+.help-rule-table td:last-child, .help-rule-table th:last-child { white-space: nowrap; }
+.help-levels { display: flex; flex-direction: column; gap: 8px; }
+.help-pill { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 13px; font-weight: 500; margin-right: 8px; }
+.help-note { color: #6b6a66; font-size: 13px; margin: 12px 0 0; }
+
+/* Giới thiệu hệ thống */
+.help-app { background: #f3f7fd; border-left: 3px solid #256abf; border-radius: 6px; padding: 12px 16px; font-weight: 500; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.help-ver { background: #e6ebf2; color: #3b3a36; border-radius: 999px; padding: 0 8px; font-size: 12px; font-weight: 500; }
+.help-dl { margin: 16px 0 0; }
+.help-dl dt { font-weight: 600; color: #1f2937; margin-top: 14px; }
+.help-dl dt:first-child { margin-top: 0; }
+.help-dl dd { margin: 2px 0 0 4px; color: #3b3a36; }
+.help-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; line-height: 1.7; background: #f7f8fa; border: 1px solid #e3e6ec; border-radius: 6px; padding: 10px 14px; margin: 8px 0; word-break: break-word; }
+.help-support { border-top: 1px solid #eceef2; margin-top: 18px; padding-top: 14px; color: #6b6a66; font-size: 13px; }
+.help-rule-table.help-metric-table td:last-child, .help-rule-table.help-metric-table th:last-child { white-space: normal; }
+.help-rule-table.help-metric-table { min-width: 520px; }
+
+/* Trợ giúp – giao diện giảng viên (gọn theo hình mẫu) */
+.help-teacher .help-title2 { margin: 0; padding: 16px 20px 12px; font-size: 16px; font-weight: 600; color: #1f2937; }
+.help-title2-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 20px; }
+.help-teacher .help-body { padding: 0 20px 18px; }
+.help-teacher .help-collapse.ant-collapse > .ant-collapse-item > .ant-collapse-header { padding: 12px 18px 12px 17px; }
+.help-chevron.down { transform: rotate(90deg); }
+.help-formula2 { background: #f3f6fa; border: 1px solid #e3e8f0; border-radius: 6px; padding: 10px 14px; margin-bottom: 12px; text-align: center; overflow-x: auto; }
+.help-formula2 code { background: none; font-size: 13.5px; white-space: nowrap; }
+.help-rule-table.help-rule-compact { min-width: 520px; }
+.help-rule-table.help-rule-compact td:last-child, .help-rule-table.help-rule-compact th:last-child { text-align: center; }
+.help-rule-table.help-rule-compact td:first-child { font-weight: 500; }
+.has-tip { border-bottom: 1px dotted #9a9993; cursor: help; }
+.help-levels.compact > div { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.help-levels.compact .help-pill { min-width: 92px; text-align: center; }
+.help-more { color: #256abf; cursor: help; }
+.help-app2 { background: #f3f7fd; border: 1px solid #dfe8f5; border-radius: 8px; padding: 12px 14px; margin-bottom: 6px; }
+.help-app2 .muted { color: #6b6a66; font-size: 13px; margin-top: 2px; }
+.help-kv { padding: 12px 0; border-bottom: 1px solid #eceef2; }
+.help-kv .k { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #6b6a66; margin-bottom: 4px; }
+.help-team { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
+.help-team .tabular { color: #6b6a66; font-variant-numeric: tabular-nums; }
+.help-tables.ant-collapse { background: none; margin-top: 4px; }
+.help-tables.ant-collapse > .ant-collapse-item { border-bottom: 0; }
+.help-tables.ant-collapse > .ant-collapse-item > .ant-collapse-header { padding: 12px 0; font-weight: 500; color: #1f2937; }
+.help-tables .ant-collapse-content-box { padding: 0 !important; }
+.help-tables .muted.small { color: #6b6a66; font-size: 12.5px; }
+.help-course-note { background: #fff8e6; border: 1px solid #f2dca4; border-radius: 6px; padding: 8px 12px; margin: -4px 0 12px; font-size: 13px; color: #5c4a12; }

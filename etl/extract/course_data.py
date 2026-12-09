@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pandas as pd
 from sqlalchemy import Engine, text
 
 from common.settings import APP_TIMEZONE
-from etl.config import EXCLUDED_COURSE_IDS
+from etl.config import C2_WINDOW_DAYS, EXCLUDED_COURSE_IDS
 from etl.db import read_frame
 from etl.extract import load_sql
 from etl.transform.semester import academic_term, category_term, term_start
@@ -22,10 +22,11 @@ from etl.transform.semester import academic_term, category_term, term_start
 log = logging.getLogger(__name__)
 
 DATASET_QUERIES = ("enrolments", "interaction", "weekly_activity", "attendance", "assignments", "completion",
-                   "submissions_day", "attendance_grades", "section_access", "attendance_days")
+                   "submissions_day", "attendance_grades", "section_access", "attendance_days", "activity_days")
 ATTENDANCE_GRADE_COLUMNS = ["course_id", "user_id", "attendance_id", "attendance_name", "points", "max_points"]
 SECTION_ACCESS_COLUMNS = ["course_id", "section_no", "section_name", "modules", "students_opened"]
 ATTENDANCE_DAYS_COLUMNS = ["course_id", "attendance_days"]
+ACTIVITY_DAYS_COLUMNS = ["course_id", "user_id", "active_date"]
 
 # Cột epoch có thể NULL. Nếu MỌI dòng đều NULL (vd đầu học kỳ chưa có bài nộp), pandas suy ra kiểu object/None
 # thay vì số -> ép về kiểu số nguyên nullable Int64 để Transform luôn nhận cùng một kiểu dữ liệu.
@@ -53,6 +54,8 @@ class CourseDataset:
     section_access: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=SECTION_ACCESS_COLUMNS))
     # Số ngày môn có điểm danh (nhật ký mod_attendance) – C1 theo sổ điểm chỉ chấm khi đủ MIN_ATTENDANCE_DAYS
     attendance_days: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=ATTENDANCE_DAYS_COLUMNS))
+    # Các ngày có hoạt động của từng (môn, SV) trong cửa sổ C2_WINDOW_DAYS ngày (luật v2 – C2 đếm ngày, không đếm click)
+    activity_days: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=ACTIVITY_DAYS_COLUMNS))
     # Thời điểm của dòng log đầu tiên (dữ liệu thật: 13/09/2026) – để lý do cảnh báo nói rõ "từ ngày nào"
     log_start_ts: int | None = None
 
@@ -99,7 +102,9 @@ def extract_course_dataset(moodle: Engine, as_of: datetime) -> CourseDataset:
     day_start = start_of_day(as_of)
     params = {"as_of": int(as_of.timestamp()), "day_start": int(day_start.timestamp()),
               "term_start": int(term_start(as_of).timestamp()), "tz": APP_TIMEZONE,
-              "excluded_course_ids": list(EXCLUDED_COURSE_IDS)}
+              "excluded_course_ids": list(EXCLUDED_COURSE_IDS),
+              # đầu cửa sổ C2: 00:00 của ngày (as_of − 13 ngày) -> đủ 14 ngày lịch tính cả ngày as_of
+              "window_start": int((day_start - timedelta(days=C2_WINDOW_DAYS - 1)).timestamp())}
     with moodle.connect().execution_options(isolation_level="REPEATABLE READ") as conn:
         courses = read_frame(conn, load_sql("courses"), params)
         warn_term_mismatch(courses)

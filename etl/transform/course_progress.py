@@ -19,23 +19,24 @@ PROGRESS_COLUMNS = (
     "active_students_day", "active_students_7d", "total_active_students", "total_views_day",
     "total_actions_day", "submissions_day", "total_assignments", "assignment_submission_rate",
     "attendance_rate", "avg_completion_rate", "avg_access_per_student", "red_count", "yellow_count",
-    "green_count", "section_progress", "rule_set_id", "editing_teacher_ids", "course_start_date", "attendance_days",
-    "etl_run_id",
+    "green_count", "gray_count", "section_progress", "rule_set_id", "editing_teacher_ids", "course_start_date",
+    "attendance_days", "etl_run_id",
 )
 
 
 def build_progress_rows(ds: CourseDataset, metrics: pd.DataFrame,
-                        risk_counts: Mapping[int, tuple[int, int, int]], run_id: int,
+                        risk_counts: Mapping[int, tuple[int, ...]], run_id: int,
                         rule_of: Mapping[int, int] | None = None) -> list[dict]:
     """
-    metrics: kết quả student_metrics(ds). risk_counts: course_id -> (red, yellow, green) từ snapshot rủi ro
+    metrics: kết quả student_metrics(ds). risk_counts: course_id -> (red, yellow, green[, gray]) từ snapshot rủi ro
     mới nhất không muộn hơn ngày thống kê. rule_of: course_id -> rule_set_id của snapshot đó (vạch đổi luật).
+    Bài tập của môn: danh mục đã làm sạch của luật v2 (bỏ bài bị loại), "đã tới hạn" = qua hạn + 24 giờ.
     """
     rule_of = rule_of or {}
     stat_date = ds.as_of.date()
     submissions_day = dict(zip(ds.submissions_day["course_id"].astype(int), ds.submissions_day["submissions_day"]))
     asg = effective_assignments(ds)
-    due = asg[asg["duedate"] < ds.as_of_ts]
+    due = asg[asg["counted_due"].astype(bool)] if not asg.empty else asg
     due_assignments = due.groupby("course_id")["assign_id"].nunique().to_dict()
     sections = (ds.completion.groupby(["course_id", "section_no", "section_name"], as_index=False)
                 [["tracked_activities", "completed_activities"]].sum())
@@ -50,7 +51,7 @@ def build_progress_rows(ds: CourseDataset, metrics: pd.DataFrame,
         cid = int(c.course_id)
         cm = metrics_by_course.get(cid, empty_metrics)
         academic_year, semester = academic_term(int(c.startdate))
-        red, yellow, green = risk_counts.get(cid, (0, 0, 0))
+        red, yellow, green, gray = (tuple(risk_counts.get(cid, ())) + (0, 0, 0, 0))[:4]
         section_progress = [
             dict(section=int(s.section_no), name=s.section_name,
                  completion_rate=percent(s.completed_activities, s.tracked_activities))
@@ -83,7 +84,7 @@ def build_progress_rows(ds: CourseDataset, metrics: pd.DataFrame,
             attendance_rate=percent(cm["attended_sessions"].sum(), cm["total_sessions"].sum()),
             avg_completion_rate=percent(cm["completed_activities"].sum(), cm["tracked_activities"].sum()),
             avg_access_per_student=round(float(cm["total_access_count"].mean()), 2) if len(cm) else 0.0,
-            red_count=red, yellow_count=yellow, green_count=green,
+            red_count=red, yellow_count=yellow, green_count=green, gray_count=gray,
             section_progress=section_progress,
             rule_set_id=rule_of.get(cid),
             editing_teacher_ids=[int(t) for t in getattr(c, "editing_teacher_ids", None) or []],

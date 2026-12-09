@@ -29,6 +29,7 @@ def report_filters(
     risk_level: RiskLevel | None = Query(None, description="Chỉ áp dụng cho báo cáo risk"),
     from_date: date | None = Query(None, alias="from", description="Báo cáo traffic: ngày bắt đầu"),
     to_date: date | None = Query(None, alias="to", description="traffic: ngày kết thúc; enrollment/risk: ngày số liệu"),
+    window: int = Query(14, description="enrollment: khoảng tính chỉ số tương tác – 7, 14, 30 ngày hoặc 0 (từ đầu kỳ)"),
     conn: Connection = Depends(get_conn),
 ) -> reports_repo.ReportFilters:
     academic_year, semester = selected
@@ -36,10 +37,12 @@ def report_filters(
         academic_year, semester = common_repo.current_term(conn, today())
     if from_date and to_date and from_date > to_date:
         raise unprocessable("`from` phải không muộn hơn `to`")
+    if window not in (7, 14, 30, 0):
+        raise unprocessable("window phải là 7, 14, 30 hoặc 0 (từ đầu kỳ)")
     filters = reports_repo.ReportFilters(report_type=report_type, academic_year=academic_year, semester=semester,
                                          faculty_id=faculty_id, category_id=category_id, course_id=course_id,
                                          risk_level=risk_level if report_type == "risk" else None,
-                                         from_date=from_date, to_date=to_date)
+                                         from_date=from_date, to_date=to_date, window=window)
     if report_type == "traffic":
         start, end = reports_repo.traffic_range(filters, today())
         if start > end:
@@ -67,6 +70,8 @@ def describe(conn: Connection, f: reports_repo.ReportFilters) -> list[tuple[str,
         lines.append(("Môn học", f"{header['shortname']} – {header['fullname']}" if header else f"#{f.course_id}"))
     if f.risk_level is not None:
         lines.append(("Mức rủi ro", RISK_LABELS[f.risk_level]))
+    if f.report_type == "enrollment":
+        lines.append(("Khoảng tính tương tác", f"{f.window} ngày gần nhất" if f.window else "từ đầu kỳ"))
     if f.to_date is not None:
         lines.append(("Ngày số liệu", f"{f.to_date:%d/%m/%Y}"))
     return lines
@@ -77,7 +82,8 @@ def filters_dict(f: reports_repo.ReportFilters) -> dict:
         start, end = reports_repo.traffic_range(f, today())
         return {"from": start, "to": end}
     return {"academic_year": f.academic_year, "semester": f.semester, "faculty_id": f.faculty_id,
-            "category_id": f.category_id, "course_id": f.course_id, "risk_level": f.risk_level, "to": f.to_date}
+            "category_id": f.category_id, "course_id": f.course_id, "risk_level": f.risk_level, "to": f.to_date,
+            **({"window": f.window} if f.report_type == "enrollment" else {})}
 
 
 def filename_stem(f: reports_repo.ReportFilters) -> str:

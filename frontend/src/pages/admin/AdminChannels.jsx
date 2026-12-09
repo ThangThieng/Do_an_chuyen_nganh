@@ -11,9 +11,9 @@ import { CHANNELS, MESSAGE_STATUS } from "../../theme/tokens.js";
 import { fmtDateTime } from "../../utils/format.js";
 
 const MODE = {
-  FILE: ["Kiểm thử offline", "Email được ghi thành file .eml trong thư mục máy chủ"],
+  FILE: ["Kiểm thử offline", "Email thử được lưu trên máy chủ"],
   REDIRECT: ["Kiểm thử chuyển hướng", "Gửi qua máy chủ thư thật nhưng mọi email tới hộp thư kiểm thử"],
-  STUB: ["Moodle mô phỏng", "Gửi tới máy chủ Moodle 3.9 mô phỏng (tools/moodle_ws_stub)"],
+  STUB: ["Moodle mô phỏng", "Tin nhắn chỉ xuất hiện trên Moodle mô phỏng"],
   LIVE: ["Vận hành thật", "Gửi tới sinh viên"],
 };
 
@@ -67,20 +67,19 @@ export default function AdminChannels() {
   const d = status.data;
   return (
     <Row gutter={[16, 16]}>
-      <Col span={24}>
-        <Alert type="info" message="Gửi tới người nhận thật chỉ khi đủ 3 điều kiện: MESSAGING_ALLOW_LIVE=true, hệ thống chạy dữ liệu thật (LMS_AS_OF trống), và kênh đã kiểm tra thành công với cấu hình hiện tại. Thiếu điều kiện nào, email tự chuyển về chế độ kiểm thử và Moodle thật bị từ chối." />
-      </Col>
       {d && ["MOODLE", "EMAIL"].map((ch) => (
         <Col xs={24} lg={12} key={ch}>
           <ChannelCard channel={ch} info={d.channels[ch]} onTest={onTest} testing={test.isPending && test.variables?.kind === (ch === "EMAIL" ? "email" : "moodle")}
             testResult={results[ch === "EMAIL" ? "email" : "moodle"]} />
         </Col>
       ))}
+      <Col span={24}>
+        <details><summary style={{ cursor: "pointer" }}>Điều kiện gửi thật</summary><p>Gửi tới người nhận thật chỉ khi đủ 3 điều kiện: MESSAGING_ALLOW_LIVE=true, hệ thống chạy dữ liệu thật (LMS_AS_OF trống), và kênh đã kiểm tra thành công với cấu hình hiện tại. Thiếu điều kiện nào, email tự chuyển về chế độ kiểm thử và Moodle thật bị từ chối.</p></details>
+      </Col>
       <Col xs={24} lg={12}>
         <Card title="Cấu hình hiện hành (đã che bí mật)" loading={status.isLoading}>
           {d && <Descriptions size="small" column={1} items={Object.entries(d.config).map(([k, v]) => ({ key: k, label: k,
             children: v == null ? "–" : typeof v === "boolean" ? (v ? "có" : "không") : String(v) }))} />}
-          <div className="muted small" style={{ marginTop: 8 }}>Thay đổi trong file .env của máy chủ rồi khởi động lại dịch vụ; mật khẩu và token không bao giờ hiển thị.</div>
         </Card>
       </Col>
       <Col xs={24} lg={12}>

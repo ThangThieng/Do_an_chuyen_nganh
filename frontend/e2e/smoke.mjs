@@ -106,7 +106,6 @@ try {
     await shot(page, "03_admin_traffic");
 
     await page.getByRole("link", { name: "Báo cáo" }).click();
-    await page.getByRole("button", { name: "Xem trước" }).click();
     await page.getByText(/dòng$/).first().waitFor();
     await settle(page);
     await shot(page, "04_admin_reports_preview");

@@ -10,6 +10,7 @@ from sqlalchemy import Connection
 from backend.app.core.config import today
 from backend.app.core.db import get_conn
 from backend.app.repositories import admin as admin_repo
+from backend.app.repositories import engagement as engagement_repo
 from backend.app.repositories import rules as rules_repo
 from backend.app.repositories import teacher as teacher_repo
 from backend.app.repositories import trends as trends_repo
@@ -27,8 +28,9 @@ TRAFFIC_MAX_DAYS = 92
 
 @router.get("/overview/kpis", response_model=KpisOut, summary="Thẻ KPI trang tổng quan")
 def overview_kpis(selected: tuple[str, int] = Depends(term), faculty_id: int | None = Query(None, ge=1),
+                  category_id: int | None = Query(None, ge=1, description="một bộ môn / chuyên ngành"),
                   conn: Connection = Depends(get_conn)) -> dict:
-    data = admin_repo.overview_kpis(conn, selected[0], selected[1], faculty_id, now_minute())
+    data = admin_repo.overview_kpis(conn, selected[0], selected[1], faculty_id, now_minute(), category_id)
     return {**data, "data_updated_at": stamp(conn)}
 
 
@@ -189,3 +191,45 @@ def course_student_compare(course_id: int = Path(ge=1), user_id: int = Path(ge=1
         raise not_found("Sinh viên không có trong danh sách lớp hiện tại")
     return {"course_id": course_id, "user_id": user_id, "snapshot_date": snapshot,
             "metrics": teacher_repo.compare_metrics(row), "data_updated_at": stamp(conn)}
+
+
+# ============================================================================ hồ sơ tương tác môn (V019, 09/12/2026)
+WINDOW_DESC = "khoảng thời gian: 7 / 14 / 30 ngày gần nhất, 0 = từ đầu kỳ (nhật ký chỉ có từ 13/09/2026)"
+
+
+def engagement_window(window: int = Query(14, description=WINDOW_DESC)) -> int:
+    if window not in engagement_repo.WINDOWS:
+        raise unprocessable("window phải là 7, 14, 30 hoặc 0 (từ đầu kỳ)")
+    return window
+
+
+@router.get("/engagement/courses", summary="Hồ sơ tương tác từng môn (6 chỉ số, nhãn so với trung vị khoa, ô của biểu đồ 4 ô)")
+def engagement_courses(selected: tuple[str, int] = Depends(term), window: int = Depends(engagement_window),
+                       faculty_id: int | None = Query(None, ge=1),
+                       category_id: int | None = Query(None, ge=1, description="chỉ trả các môn của một bộ môn"),
+                       conn: Connection = Depends(get_conn)) -> dict:
+    data = engagement_repo.courses(conn, selected[0], selected[1], today(), window, faculty_id, category_id)
+    return {**data, "academic_year": selected[0], "semester": selected[1], "data_updated_at": stamp(conn)}
+
+
+@router.get("/engagement/groups", summary="Hồ sơ tương tác gộp theo bộ môn / khoa và toàn phạm vi")
+def engagement_groups(selected: tuple[str, int] = Depends(term), window: int = Depends(engagement_window),
+                      faculty_id: int | None = Query(None, ge=1),
+                      group: Literal["faculty", "department"] = "department",
+                      conn: Connection = Depends(get_conn)) -> dict:
+    data = engagement_repo.groups(conn, selected[0], selected[1], today(), window, faculty_id, group)
+    return {**data, "academic_year": selected[0], "semester": selected[1], "data_updated_at": stamp(conn)}
+
+
+@router.get("/engagement/courses/{course_id}",
+            summary="Hồ sơ tương tác một môn (so với trung vị khoa), phễu từng bài, số SV hoạt động theo tuần")
+def engagement_course(course_id: int = Path(ge=1), window: int = Depends(engagement_window),
+                      conn: Connection = Depends(get_conn)) -> dict:
+    header = admin_repo.course_header(conn, course_id, today())
+    if header is None:
+        raise not_found("Không tìm thấy môn học")
+    data = engagement_repo.course_detail(conn, course_id, header["academic_year"], header["semester"],
+                                         header["faculty_id"], today(), window)
+    if data is None:
+        raise not_found("Môn học chưa có hồ sơ tương tác")
+    return {**data, "data_updated_at": stamp(conn)}

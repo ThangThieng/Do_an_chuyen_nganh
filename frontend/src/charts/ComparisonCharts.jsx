@@ -158,16 +158,17 @@ export function ComparisonColumns({ items, labelKey, valueKey, label, format = (
     style={{ cursor: onSelect ? "pointer" : "default" }} role="img" aria-label={ariaLabel ?? label} />;
 }
 
-export function VolumeColumns({ items, labelKey, orientation = "auto", onSelect, highlight, highlightNote }) {
+export function VolumeColumns({ items, labelKey, orientation = "auto", onSelect, highlight, highlightNote,
+  activeLabel = "Có tương tác", inactiveLabel = "Không tương tác" }) {
   const [ref, onClick] = useClick(items, onSelect);
   const horizontal = isHorizontal(orientation, items.length);
   const { data, options } = useMemo(() => ({
     data: {
       labels: items.map((i) => axisLabel(i[labelKey], horizontal)),
       datasets: [
-        { label: "Có tương tác", data: items.map((i) => i.active), backgroundColor: colorsFor(items, SERIES.blue, highlight),
+        { label: activeLabel, data: items.map((i) => i.active), backgroundColor: colorsFor(items, SERIES.blue, highlight),
           borderColor: CHROME.surface, borderWidth: horizontal ? { right: 2 } : { top: 2 }, maxBarThickness: horizontal ? 18 : 40 },
-        { label: "Không tương tác", data: items.map((i) => i.inactive), backgroundColor: colorsFor(items, CHROME.neutral, highlight),
+        { label: inactiveLabel, data: items.map((i) => i.inactive), backgroundColor: colorsFor(items, CHROME.neutral, highlight),
           borderRadius: 4, borderSkipped: "start", maxBarThickness: horizontal ? 18 : 40 },
       ],
     },
@@ -179,7 +180,7 @@ export function VolumeColumns({ items, labelKey, orientation = "auto", onSelect,
         tooltip: {
           callbacks: {
             title: fullTitle(items, labelKey),
-            label: (ctx) => ` ${ctx.dataset.label}: ${fmtInt(ctx.raw)} lượt`,
+            label: (ctx) => ` ${ctx.dataset.label}: ${ctx.raw == null ? "Chưa có dữ liệu" : `${fmtInt(ctx.raw)} lượt`}`,
             footer: (ctx) => {
               const it = items[ctx[0].dataIndex];
               const note = highlightFooter(items, highlight, highlightNote)(ctx);
@@ -197,9 +198,9 @@ export function VolumeColumns({ items, labelKey, orientation = "auto", onSelect,
         y: axis({ stacked: true, beginAtZero: true, ticks: { callback: vnNumber } }),
       },
     },
-  }), [items, labelKey, horizontal, highlight, highlightNote]);
+  }), [items, labelKey, horizontal, highlight, highlightNote, activeLabel, inactiveLabel]);
   return <Bar ref={ref} data={data} options={options} onClick={onClick} style={{ cursor: onSelect ? "pointer" : "default" }}
-    role="img" aria-label="Biểu đồ quy mô lượt ghi danh có và không tương tác" />;
+    role="img" aria-label={`Biểu đồ quy mô lượt ghi danh: ${activeLabel.toLowerCase()} và ${inactiveLabel.toLowerCase()}`} />;
 }
 
 const RATE_KEY = { RED: "red_rate", YELLOW: "yellow_rate", GREEN: "green_rate" };

@@ -46,6 +46,9 @@ BACKUP_TABLES = (
     "fact_student_risk_summary",
     "fact_course_module_access",       # V018 – nội dung môn (đề xuất M4, M6)
     "fact_course_usage",
+    "fact_course_engagement",         # V019 – hồ sơ tương tác môn
+    "fact_course_assignment_funnel",
+    "fact_course_weekly_active",
     "dim_assignment",
     "message_template",
     "auto_prompt_rule",

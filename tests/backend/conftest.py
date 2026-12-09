@@ -84,7 +84,7 @@ def courses(db, snapshot) -> list[dict]:
     with db.cursor(row_factory=psycopg.rows.dict_row) as cur:
         rows = cur.execute("""
             SELECT course_id, course_shortname, faculty_id, teacher_ids, total_enrolled_students AS enrolled,
-                   total_active_students AS active, red_count, yellow_count, green_count,
+                   total_active_students AS active, red_count, yellow_count, green_count, gray_count,
                    assignment_submission_rate, attendance_rate, avg_completion_rate
             FROM analytics.fact_course_progress_daily WHERE stat_date = %s ORDER BY course_id""", (snapshot,)).fetchall()
     assert rows, "Chưa có dữ liệu ETL tại AS_OF – hãy chạy backfill trước"
@@ -93,8 +93,12 @@ def courses(db, snapshot) -> list[dict]:
 
 @pytest.fixture(scope="session")
 def teachers(courses) -> dict:
-    """teacher: GV chính môn đầu tiên; other: một GV không dạy môn đó."""
-    first = courses[0]
+    """
+    teacher: GV chính của môn mẫu; other: một GV không dạy môn đó. Môn mẫu = môn đầu tiên có đủ Đỏ, Vàng, Xanh (luật v2
+    có môn toàn SV "Chưa đủ dữ liệu"), không có thì môn đầu tiên có SV Đỏ.
+    """
+    first = next((c for c in courses if c["teacher_ids"] and c["red_count"] and c["yellow_count"] and c["green_count"]),
+                 next((c for c in courses if c["teacher_ids"] and c["red_count"]), courses[0]))
     teacher = first["teacher_ids"][0]
     others = sorted({t for c in courses for t in c["teacher_ids"]} - set(first["teacher_ids"]))
     assert others, "Dữ liệu kiểm thử cần ít nhất 2 giảng viên"

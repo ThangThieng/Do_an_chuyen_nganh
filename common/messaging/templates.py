@@ -86,6 +86,14 @@ def situation_lines(student: Mapping) -> list[str]:
     return [f"– {line};" if i < len(lines) - 1 else f"– {line}." for i, line in enumerate(lines)]
 
 
+def _absence_percent(student: Mapping, total: int) -> int:
+    """Tỷ lệ vắng làm tròn: lấy absence_rate của snapshot (luật v2: vắng / buổi biết rõ), thiếu thì vắng / tổng buổi."""
+    rate = student.get("absence_rate")
+    if rate is not None:
+        return round(float(rate))
+    return round(100 * int(student.get("absent_sessions") or 0) / total)
+
+
 def build_context(student: Mapping, course: Mapping, teacher: Mapping, *, today: date,
                   contact_days: int = 7) -> dict[str, str]:
     """
@@ -109,7 +117,7 @@ def build_context(student: Mapping, course: Mapping, teacher: Mapping, *, today:
         "so_buoi_vang": ("không rõ" if attendance_text.is_gradebook(student)
                          else str(int(student.get("absent_sessions") or 0))),
         "tong_buoi": "không rõ" if attendance_text.is_gradebook(student) else str(total),
-        "ty_le_vang": ((f"{round(100 * int(student.get('absent_sessions') or 0) / total)}%"
+        "ty_le_vang": ((f"{_absence_percent(student, total)}%"
                         + (" (theo sổ điểm)" if attendance_text.is_gradebook(student) else "")) if total
                        else "chưa có buổi điểm danh"),
         "so_ngay_khong_vao": "nhiều" if days is None else str(days),     # "em đã nhiều ngày chưa truy cập"

@@ -2,23 +2,16 @@ import { Outlet } from "react-router-dom";
 import AppHeader from "../components/AppHeader.jsx";
 
 /**
- * Menu chính theo 5 nhánh: Nghiệp vụ/Báo cáo thống kê (Tổng quan, Lưu lượng, Báo cáo) · Danh mục ·
- * Hệ thống (Người dùng, Nhật ký ETL, Sao lưu & phục hồi) · Trợ giúp. Đổi mật khẩu/Đăng xuất nằm ở menu tài khoản.
+ * Menu chính: Tổng quan · Lưu lượng · Báo cáo · Danh mục · Người dùng · Trợ giúp. Đổi mật khẩu/Đăng xuất nằm ở menu tài khoản.
+ * 09/12/2026: Nhật ký ETL (/admin/etl), Sao lưu & phục hồi (/admin/backups), Kênh gửi tin (/admin/channels) là việc vận hành
+ * kỹ thuật -> ẩn khỏi menu theo yêu cầu; trang và API vẫn giữ, mở bằng đường dẫn trực tiếp.
  */
 const LINKS = [
   { to: "/admin", label: "Tổng quan", end: true, match: ["/admin/faculties", "/admin/courses"] },
   { to: "/admin/traffic", label: "Lưu lượng" },
   { to: "/admin/reports", label: "Báo cáo" },
   { to: "/admin/catalog", label: "Danh mục" },
-  {
-    label: "Hệ thống",
-    children: [
-      { to: "/admin/users", label: "Quản lý người dùng" },
-      { to: "/admin/etl", label: "Nhật ký ETL" },
-      { to: "/admin/backups", label: "Sao lưu & phục hồi" },
-      { to: "/admin/channels", label: "Kênh gửi tin" },
-    ],
-  },
+  { to: "/admin/users", label: "Người dùng" },
   { to: "/admin/help", label: "Trợ giúp" },
 ];
 

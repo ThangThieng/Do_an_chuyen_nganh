@@ -18,6 +18,7 @@ class KpisOut(Stamped):
     academic_year: str
     semester: int
     faculty_id: int | None
+    category_id: int | None = None             # bộ môn / chuyên ngành đang lọc (None = mọi bộ môn)
     stat_date: date | None
     total_courses: int
     total_enrolled: int
@@ -136,7 +137,7 @@ class CourseStudent(BaseModel):
     last_access_time: datetime | None
     days_since_last_access: int | None
     risk_level: str
-    risk_score: int
+    risk_score: int | None
 
 
 class CourseStudentsOut(Page[CourseStudent]):

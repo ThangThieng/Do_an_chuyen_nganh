@@ -3,12 +3,13 @@
  * (biến được điền từ số liệu cảnh báo mới nhất), sửa trực tiếp, gửi và xem kết quả từng tin kèm mã xác nhận.
  * Dải thông báo luôn cho biết chế độ gửi hiện hành (offline / chuyển hướng / thật) để không ai nhầm.
  */
-import { Alert, App, Button, Checkbox, Drawer, Input, InputNumber, List, Select, Skeleton, Space, Tag } from "antd";
+import { Alert, App, Button, Checkbox, Drawer, Input, InputNumber, List, Select, Skeleton, Space, Tag, Tooltip } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import { errorMessage } from "../api/client.js";
 import { useChannelModes, useMessageTemplates, usePreviewMessages, useSendMessages } from "../api/hooks.js";
 import { CHANNELS } from "../theme/tokens.js";
 import { RiskBadge } from "./common.jsx";
+import "./MessageComposer.css";
 
 const MODE_TEXT = {
   FILE: "Chế độ kiểm thử offline: email được ghi thành file .eml trên máy chủ, không gửi ra ngoài.",
@@ -21,7 +22,10 @@ function newRequestId() {
   return (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).replace(/[^A-Za-z0-9-]/g, "");
 }
 
-function ModeBanner({ modes, channels }) {
+const SHORT_CHANNEL = { MOODLE: "Moodle", EMAIL: "Email" };
+
+/** errorsOnly: chỉ hiện kênh không dùng được (chế độ gửi bình thường đã có nhãn ở chân trình soạn). */
+function ModeBanner({ modes, channels, errorsOnly = false }) {
   if (!modes) return null;
   const lines = channels.map((ch) => {
     const m = modes.channels?.[ch];
@@ -29,7 +33,7 @@ function ModeBanner({ modes, channels }) {
     if (!m.available) return { type: "error", text: `${CHANNELS[ch].label}: không dùng được – ${m.warnings.join("; ")}` };
     const text = m.mode === "REDIRECT" ? `${MODE_TEXT.REDIRECT} ${m.redirect_to}.` : MODE_TEXT[m.mode];
     return { type: m.mode === "LIVE" ? "info" : "warning", text: `${CHANNELS[ch].label}: ${text}${m.warnings.length ? ` (${m.warnings.join("; ")})` : ""}` };
-  }).filter(Boolean);
+  }).filter(Boolean).filter((l) => !errorsOnly || l.type === "error");
   return lines.map((l) => <Alert key={l.text} type={l.type} showIcon={false} style={{ marginBottom: 8 }} message={l.text} />);
 }
 
@@ -96,12 +100,29 @@ export default function MessageComposer({ courseId, students, defaultChannels = 
     }
   }
 
-  const names = Object.fromEntries(students.map((s) => [s.user_id, s.student_name]));
+  const byId = Object.fromEntries(students.map((s) => [s.user_id, s]));
+  const live = channels.length > 0 && channels.every((ch) => modes.data?.channels?.[ch]?.mode === "LIVE");
+  const modeLines = channels.map((ch) => {
+    const m = modes.data?.channels?.[ch];
+    if (!m?.available) return null;
+    return `${CHANNELS[ch].label}: ${m.mode === "REDIRECT" ? `${MODE_TEXT.REDIRECT} ${m.redirect_to}.` : MODE_TEXT[m.mode]}`;
+  }).filter(Boolean);
+  const footer = !result && (
+    <div className="mc-footer">
+      {modes.data && channels.length > 0 && (
+        <Tooltip title={<ul className="iv-reasons">{modeLines.map((l) => <li key={l}>{l}</li>)}</ul>}>
+          <span className={`iv-mode${live ? " live" : ""}`}>{live ? "Đang gửi thật" : "Chế độ kiểm thử"}</span>
+        </Tooltip>
+      )}
+      <span style={{ flex: 1 }} />
+      <Button onClick={onClose}>Hủy</Button>
+      <Button type="primary" onClick={onSend} loading={send.isPending}
+        disabled={!items.length || blocked || preview.isPending}>Gửi ({items.length})</Button>
+    </div>
+  );
   return (
-    <Drawer open width={720} onClose={onClose} destroyOnHidden
-      title={`Soạn tin – ${students.length === 1 ? students[0].student_name : `${students.length} sinh viên`}`}
-      extra={!result && <Button type="primary" onClick={onSend} loading={send.isPending}
-        disabled={!items.length || blocked || preview.isPending}>Gửi {items.length} tin</Button>}>
+    <Drawer open width={720} onClose={onClose} destroyOnHidden title="Soạn tin nhắn" footer={footer} className="mc-drawer"
+      closable={false} extra={<Button type="text" aria-label="Đóng" onClick={onClose} className="mc-close">✕</Button>}>
       {result ? (
         <>
           <Alert type={result.failed ? "warning" : "success"} style={{ marginBottom: 12 }}
@@ -122,44 +143,61 @@ export default function MessageComposer({ courseId, students, defaultChannels = 
         </>
       ) : (
         <>
-          <Space wrap style={{ marginBottom: 12 }}>
+          <div className="mc-row">
+            <span className="mc-label">Kênh gửi</span>
             <Checkbox.Group value={channels} onChange={setChannels}
-              options={Object.entries(CHANNELS).map(([value, c]) => ({ value, label: c.label }))} />
-            <Select style={{ width: 260 }} value={templateId} onChange={setTemplateId} loading={templates.isLoading}
-              aria-label="Mẫu tin" options={(templates.data?.items ?? []).map((t) => ({ value: t.template_id,
-                label: `${t.name}${t.is_system ? "" : " (của tôi)"}` }))} />
-            <span>Hạn liên hệ sau</span>
-            <InputNumber min={1} max={30} value={contactDays} onChange={(v) => setContactDays(v || 7)} suffix="ngày" style={{ width: 120 }}
-              aria-label="Hạn liên hệ sau số ngày" />
-          </Space>
-          <ModeBanner modes={modes.data} channels={channels} />
-          {(preview.data?.notices ?? []).map((n) => <Alert key={n} type="warning" showIcon={false} style={{ marginBottom: 8 }} message={n} />)}
-          {preview.isPending || !current ? <Skeleton active paragraph={{ rows: 8 }} /> : (
-            <>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8, flexWrap: "wrap" }}>
-                <span className="muted">Xem trước {index + 1}/{perStudent.length}:</span>
-                <b>{names[current.user_id] ?? current.student_name}</b>
-                <RiskBadge level={current.risk_level} compact />
-                <span style={{ marginLeft: "auto" }} />
-                <Button size="small" disabled={index === 0} onClick={() => setIndex(index - 1)}>Trước</Button>
-                <Button size="small" disabled={index >= perStudent.length - 1} onClick={() => setIndex(index + 1)}>Sau</Button>
+              options={Object.keys(CHANNELS).map((value) => ({ value, label: SHORT_CHANNEL[value] }))} />
+          </div>
+          <div className="mc-grid">
+            <div>
+              <div className="mc-label">Mẫu tin</div>
+              <Select style={{ width: "100%" }} value={templateId} onChange={setTemplateId} loading={templates.isLoading}
+                aria-label="Mẫu tin" options={(templates.data?.items ?? []).map((t) => ({ value: t.template_id,
+                  label: `${t.name}${t.is_system ? "" : " (của tôi)"}` }))} />
+            </div>
+            <div>
+              <div className="mc-label">
+                <Tooltip title="Số ngày tính từ hôm nay để điền vào câu “liên hệ Thầy/Cô trước ngày …” trong tin">
+                  <span className="has-tip">Hạn liên hệ sau</span>
+                </Tooltip>
               </div>
-              {Object.entries(current.errors).map(([ch, err]) => (
-                <Alert key={ch} type="error" style={{ marginBottom: 8 }} message={`${CHANNELS[ch].label}: ${err} – tin này sẽ không được gửi`} />
-              ))}
-              <div className="muted" style={{ fontSize: 12 }}>Tiêu đề {channels.includes("MOODLE") ? "(email; với Moodle là dòng đầu tin nhắn)" : ""}</div>
-              <Input value={value.subject} onChange={(e) => setValue({ subject: e.target.value })} maxLength={255} style={{ marginBottom: 8 }}
-                aria-label="Tiêu đề tin" />
-              <div className="muted" style={{ fontSize: 12 }}>Nội dung – đã điền số liệu cảnh báo mới nhất, sửa trực tiếp được</div>
-              <Input.TextArea value={value.body} onChange={(e) => setValue({ body: e.target.value })} autoSize={{ minRows: 9, maxRows: 18 }}
-                aria-label="Nội dung tin"
-                maxLength={5000} showCount />
-              {skipped.length > 0 && (
-                <Alert style={{ marginTop: 12 }} type="warning" message={`${skipped.length} tin không gửi được`}
-                  description={<ul style={{ margin: 0, paddingLeft: 18 }}>{skipped.slice(0, 8).map((x) => <li key={x}>{x}</li>)}</ul>} />
-              )}
-            </>
-          )}
+              <Space.Compact>
+                <InputNumber min={1} max={30} value={contactDays} onChange={(v) => setContactDays(v || 7)}
+                  style={{ width: 90 }} aria-label="Hạn liên hệ sau số ngày" />
+                <span className="mc-addon">ngày</span>
+              </Space.Compact>
+            </div>
+          </div>
+          <div className="mc-divider" />
+          <ModeBanner modes={modes.data} channels={channels} errorsOnly />
+          {(preview.data?.notices ?? []).map((n) => <Alert key={n} type="warning" showIcon={false} style={{ marginBottom: 8 }} message={n} />)}
+          {!channels.length ? <Alert type="info" showIcon={false} message="Chọn ít nhất một kênh gửi" />
+            : preview.isPending || !current ? <Skeleton active paragraph={{ rows: 8 }} /> : (
+              <>
+                <div className="mc-student">
+                  <b>{byId[current.user_id]?.student_name ?? current.student_name}</b>
+                  <span className="muted">{byId[current.user_id]?.student_code ?? ""}</span>
+                  <RiskBadge level={current.risk_level} compact />
+                  <span style={{ flex: 1 }} />
+                  <span className="muted tabular">{index + 1} / {perStudent.length}</span>
+                  <Button size="small" icon={<span aria-hidden>‹</span>} aria-label="Sinh viên trước" disabled={index === 0} onClick={() => setIndex(index - 1)} />
+                  <Button size="small" icon={<span aria-hidden>›</span>} aria-label="Sinh viên sau" disabled={index >= perStudent.length - 1} onClick={() => setIndex(index + 1)} />
+                </div>
+                {Object.entries(current.errors).map(([ch, err]) => (
+                  <Alert key={ch} type="error" style={{ marginBottom: 8 }} message={`${CHANNELS[ch].label}: ${err} – tin này sẽ không được gửi`} />
+                ))}
+                <div className="mc-label">Tiêu đề</div>
+                <Input value={value.subject} onChange={(e) => setValue({ subject: e.target.value })} maxLength={255} style={{ marginBottom: 14 }}
+                  aria-label="Tiêu đề tin" />
+                <div className="mc-label">Nội dung</div>
+                <Input.TextArea value={value.body} onChange={(e) => setValue({ body: e.target.value })} autoSize={{ minRows: 9, maxRows: 18 }}
+                  aria-label="Nội dung tin" maxLength={5000} showCount />
+                {skipped.length > 0 && (
+                  <Alert style={{ marginTop: 20 }} type="warning" message={`${skipped.length} tin không gửi được`}
+                    description={<ul style={{ margin: 0, paddingLeft: 18 }}>{skipped.slice(0, 8).map((x) => <li key={x}>{x}</li>)}</ul>} />
+                )}
+              </>
+            )}
         </>
       )}
     </Drawer>

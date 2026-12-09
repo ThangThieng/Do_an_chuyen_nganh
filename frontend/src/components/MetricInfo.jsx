@@ -38,7 +38,7 @@ export function RuleTable({ rule }) {
     { key: "c2", name: "C2 – Không tương tác",
       one: `quá ${t.inactive_yellow_days} ngày chưa vào, hoặc truy cập 14 ngày dưới ${pct(t.low_access_ratio)} trung vị lớp`,
       two: `quá ${t.inactive_red_days} ngày hoặc không có hoạt động nào`, weight: pct(w.inactivity) },
-    { key: "c3", name: "C3 – Thiếu bài tập", one: `thiếu từ ${pct(t.missing_yellow)} số bài đã tới hạn`,
+    { key: "c3", name: "C3 – Thiếu bài tập, kiểm tra", one: `thiếu từ ${pct(t.missing_yellow)} số bài đã tới hạn`,
       two: `từ ${pct(t.missing_red)}`, weight: pct(w.assignment) },
   ];
   return (
@@ -144,12 +144,12 @@ function MetricDrawer({ keys, courseId, note, onClose }) {
   );
 }
 
-export default function MetricInfo({ metric, compact = false, label }) {
+export default function MetricInfo({ metric, compact = false, label, bordered = false }) {
   const [open, setOpen] = useState(false);
   const { keys, courseId, note } = normalize(metric);
   return (
     <>
-      <Button type="link" size="small" className={compact ? "info-link compact" : "info-link"}
+      <Button type={bordered ? "default" : "link"} size="small" className={bordered ? "more-btn" : compact ? "info-link compact" : "info-link"}
         onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
         {label ?? (compact ? "Cách tính" : "Nguồn & cách tính")}
       </Button>

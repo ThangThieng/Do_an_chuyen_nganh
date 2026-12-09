@@ -14,6 +14,9 @@ import { FONT_FAMILY, UI_PRIMARY } from "./theme/tokens.js";
 
 dayjs.locale("vi");
 
+// Ô chọn số dòng chỉ hiện con số ("200"); nhãn "Số dòng / trang:" đứng trước ô (styles.css – thanh phân trang)
+const locale = { ...viVN, Pagination: { ...viVN.Pagination, items_per_page: "" } };
+
 const NO_RETRY_STATUSES = [400, 401, 403, 404, 422, 429];
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -46,7 +49,7 @@ const theme = {
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
-      <ConfigProvider locale={viVN} theme={theme}>
+      <ConfigProvider locale={locale} theme={theme}>
         {/* Thông báo xuất hiện dưới thanh tiêu đề (56 px) – không che menu điều hướng */}
         <AntApp message={{ top: 68, maxCount: 3 }}>
           <BrowserRouter>

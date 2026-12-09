@@ -17,7 +17,7 @@ export const RISK_LEVELS = ["RED", "YELLOW", "GREEN"];
 export const CRITERIA = {
   attendance: "Vắng học",
   inactivity: "Không tương tác",
-  assignment: "Thiếu bài tập",
+  assignment: "Thiếu bài tập, kiểm tra",
 };
 
 /** Thứ tự cố định: 1 xanh dương, 2 cam, 3 xanh ngọc. */

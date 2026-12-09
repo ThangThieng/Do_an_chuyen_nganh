@@ -1,4 +1,5 @@
 /** Hệ thống › Quản lý người dùng: danh sách tài khoản, khóa/mở khóa, đặt lại mật khẩu (mật khẩu tạm hiện một lần). */
+import { pageRange } from "../../components/common.jsx";
 import { Alert, App, Button, Card, Input, Modal, Popconfirm, Segmented, Space, Table, Tag, Typography } from "antd";
 import { useMemo, useState } from "react";
 import { errorMessage, errorText } from "../../api/client.js";
@@ -87,13 +88,8 @@ export default function AdminUsers() {
       <Card title="Tài khoản Dashboard" extra={data && <span className="muted">{fmtInt(rows.length)} / {fmtInt(data.length)} tài khoản</span>}>
         {error && <Alert type="error" showIcon message={errorText(error)} style={{ marginBottom: 12 }} />}
         <Table rowKey="user_id" size="small" loading={isLoading} columns={columns} dataSource={rows}
-          scroll={{ x: "max-content" }} pagination={{ pageSize: 20, hideOnSinglePage: true }}
+          scroll={{ x: "max-content" }} pagination={{ pageSize: 20, hideOnSinglePage: true, showTotal: pageRange("tài khoản") }}
           rowClassName={(u) => (u.is_active ? "" : "row-inactive")} />
-        <div className="muted" style={{ marginTop: 8, fontSize: 12 }}>
-          Tài khoản được tạo từ Moodle bằng lệnh <code>python -m backend.app.cli sync-users</code>: người có vai trò giảng dạy
-          trong ít nhất một môn là Giảng viên. Hệ thống không cho tạo tài khoản tùy ý vì mã tài khoản phải trùng với mã người dùng Moodle
-          để phân quyền dữ liệu theo môn.
-        </div>
       </Card>
 
       <Modal open={!!issued} title="Mật khẩu tạm đã được tạo" onCancel={() => setIssued(null)}

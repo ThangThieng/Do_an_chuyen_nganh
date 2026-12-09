@@ -1,7 +1,7 @@
 """
 Kiểm tra bất biến (kế hoạch E1.01, Phần F1): việc sửa giao diện / API / ETL mới KHÔNG được làm đổi
   - mức rủi ro, điểm, điểm tiêu chí, bộ luật của mọi dòng fact_student_risk_summary (mọi ngày),
-  - số Đỏ / Vàng / Xanh của fact_course_progress_daily,
+  - số Đỏ / Vàng / Xanh / Chưa đủ dữ liệu của fact_course_progress_daily,
   - bảng luật risk_rule_set,
   - dữ liệu gốc moodle_src (số dòng + checksum từng bảng mdl_*).
 
@@ -34,7 +34,7 @@ RISK_SQL = """
     FROM analytics.fact_student_risk_summary
     ORDER BY snapshot_date, course_id, user_id"""
 PROGRESS_SQL = """
-    SELECT stat_date, course_id, red_count, yellow_count, green_count
+    SELECT stat_date, course_id, red_count, yellow_count, green_count, gray_count
     FROM analytics.fact_course_progress_daily
     ORDER BY stat_date, course_id"""
 RULES_SQL = """

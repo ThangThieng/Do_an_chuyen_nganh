@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { errorMessage, errorText } from "../../api/client.js";
 import { useCourseRules, usePreviewRules, useResetRules, useSaveRules } from "../../api/hooks.js";
-import { RiskBadge } from "../../components/common.jsx";
+import { RiskBadge, pageRange } from "../../components/common.jsx";
 import MetricInfo from "../../components/MetricInfo.jsx";
 import { RISK, RISK_LEVELS, SERIES } from "../../theme/tokens.js";
 import { fmtDateTime, fmtInt } from "../../utils/format.js";
@@ -22,7 +22,9 @@ const EXTRA_LABEL = {
   inactive_days: "Không truy cập", missing_count: "Thiếu bài",
 };
 const EXTRA_UNIT = { consecutive_missing: "bài", absent_sessions: "buổi", absence_rate: "%", inactive_days: "ngày", missing_count: "bài" };
-const WEIGHT_LABEL = { attendance: "Vắng học", inactivity: "Không tương tác", assignment: "Thiếu bài tập" };
+/** Mô tả mẫu luật lấy từ API có thể thiếu dấu chấm cuối – thêm vào để không dính với câu sau. */
+const withPeriod = (text) => (/[.!?…]$/.test(text.trim()) ? text : `${text.trim()}.`);
+const WEIGHT_LABEL = { attendance: "Vắng học", inactivity: "Không tương tác", assignment: "Thiếu bài tập, kiểm tra" };
 
 const toPct = (v) => Math.round(Number(v) * 1000) / 10;
 const fromPct = (v) => Math.round(Number(v) * 10) / 1000;
@@ -159,37 +161,38 @@ export default function TeacherRules() {
             <Segmented className="wrap-segmented" value={preset} onChange={choosePreset} disabled={!canEdit}
               options={[...data.presets.map((p) => ({ value: p.code, label: p.name })), { value: "CUSTOM", label: "Tùy chỉnh" }]} />
             <div className="muted" style={{ marginTop: 8 }}>
-              {presetDesc ?? "Đã chỉnh tay từ một mẫu."} Luật đang áp dụng: <b>{data.active.scope === "COURSE" ? `riêng của môn (${data.active.label})` : `mặc định của trường (${data.active.label})`}</b>.
+              {withPeriod(presetDesc ?? "Đã chỉnh tay từ một mẫu.")} Luật đang áp dụng: <b>{data.active.scope === "COURSE" ? `riêng của môn (${data.active.label})` : `mặc định của trường (${data.active.label})`}</b>.
             </div>
           </Card>
 
           <Card title="Ngưỡng và trọng số của 3 tiêu chí">
-            <Table size="small" pagination={false} rowKey="k" scroll={{ x: "max-content" }}
+            <Table size="small" pagination={false} rowKey="k" scroll={{ x: 600 }} className="rule-threshold-table"
               dataSource={[
                 { k: "c1", name: "Vắng học", one: <>vắng từ <Pct value={t.absence_yellow} onChange={setT("absence_yellow")} label={THRESHOLD_LABEL.absence_yellow} disabled={!canEdit} /> số buổi</>,
                   two: <>từ <Pct value={t.absence_red} onChange={setT("absence_red")} label={THRESHOLD_LABEL.absence_red} disabled={!canEdit} /></>, w: "attendance" },
                 { k: "c2", name: "Không tương tác",
                   one: <>quá <Days value={t.inactive_yellow_days} onChange={setT("inactive_yellow_days")} label={THRESHOLD_LABEL.inactive_yellow_days} disabled={!canEdit} /> chưa vào, hoặc truy cập 14 ngày dưới <Pct value={t.low_access_ratio} onChange={setT("low_access_ratio")} label={THRESHOLD_LABEL.low_access_ratio} disabled={!canEdit} /> trung vị lớp</>,
                   two: <>quá <Days value={t.inactive_red_days} onChange={setT("inactive_red_days")} label={THRESHOLD_LABEL.inactive_red_days} disabled={!canEdit} /> hoặc không có hoạt động nào</>, w: "inactivity" },
-                { k: "c3", name: "Thiếu bài tập", one: <>thiếu từ <Pct value={t.missing_yellow} onChange={setT("missing_yellow")} label={THRESHOLD_LABEL.missing_yellow} disabled={!canEdit} /> số bài đã tới hạn</>,
+                { k: "c3", name: "Thiếu bài tập, kiểm tra", one: <>thiếu từ <Pct value={t.missing_yellow} onChange={setT("missing_yellow")} label={THRESHOLD_LABEL.missing_yellow} disabled={!canEdit} /> số bài đã tới hạn</>,
                   two: <>từ <Pct value={t.missing_red} onChange={setT("missing_red")} label={THRESHOLD_LABEL.missing_red} disabled={!canEdit} /></>, w: "assignment" },
               ]}
               columns={[
-                { title: "Tiêu chí", dataIndex: "name", width: 130 },
+                { title: "Tiêu chí", dataIndex: "name", width: 120 },
                 { title: "Cần lưu ý (1 điểm)", dataIndex: "one" },
                 { title: "Nguy cơ cao (2 điểm)", dataIndex: "two" },
-                { title: "Trọng số", dataIndex: "w", align: "right",
+                { title: "Trọng số", dataIndex: "w", align: "right", width: 112,
                   render: (k) => <InputNumber size="small" min={0} max={100} value={toPct(params.weights[k])} onChange={setW(k)}
                     suffix="%" style={{ width: 96 }} disabled={!canEdit} aria-label={`Trọng số ${WEIGHT_LABEL[k]}`} /> },
               ]} />
             <div className="weight-bar" aria-hidden>
               {["attendance", "inactivity", "assignment"].map((k, i) => (
-                <span key={k} style={{ width: `${toPct(params.weights[k])}%`, background: [SERIES.blue, SERIES.orange, SERIES.aqua][i] }} />
+                <span key={k} style={{ width: `${toPct(params.weights[k])}%`, background: [SERIES.blue, SERIES.orange, SERIES.aqua][i] }}
+                  title={`${WEIGHT_LABEL[k]} ${toPct(params.weights[k])}%`}>
+                  {`C${i + 1} · ${WEIGHT_LABEL[k].split(",")[0]} ${toPct(params.weights[k])}%`}</span>
               ))}
             </div>
             <div className="muted" style={{ fontSize: 12 }}>
               Tổng trọng số {toPct(weightSum)}% (phải bằng 100%). Mỗi trọng số {toPct(data.bounds.weight[0])}–{toPct(data.bounds.weight[1])}%.
-              Luật xếp mức chung của trường giữ nguyên để mức rủi ro so sánh được giữa các môn.
             </div>
           </Card>
 
@@ -238,7 +241,6 @@ export default function TeacherRules() {
                 </div>
               );
             }) : <span className="muted">Không có luật bổ sung.</span>}
-            <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>Luật bổ sung chỉ nâng mức rủi ro, không hạ, và không đổi điểm 0–100.</div>
           </Card>
         </Space>
       </Col>
@@ -259,7 +261,7 @@ export default function TeacherRules() {
                   </div>
                 ))}
                 <div className="muted" style={{ margin: "10px 0 6px" }}>{fmtInt(pv.changed)} sinh viên đổi mức</div>
-                <Table size="small" rowKey="user_id" dataSource={pv.changes} pagination={{ pageSize: 8, size: "small" }}
+                <Table size="small" rowKey="user_id" dataSource={pv.changes} pagination={{ pageSize: 8, size: "small", showTotal: pageRange("sinh viên") }}
                   locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Không ai đổi mức" /> }}
                   columns={[
                     { title: "MSSV", dataIndex: "student_code" },
@@ -282,15 +284,12 @@ export default function TeacherRules() {
                     </Popconfirm>
                   )}
                 </Space>
-                <div className="muted small" style={{ marginTop: 8 }}>
-                  Áp dụng ngay cho số liệu hôm nay; các ngày trước giữ luật cũ (đồ thị xu hướng có vạch đánh dấu ngày đổi luật).
-                </div>
               </>
             )}
           </Card>
 
           <Card title="Lịch sử phiên bản">
-            <Table size="small" rowKey="rule_set_id" pagination={{ pageSize: 6, size: "small" }} dataSource={data.history}
+            <Table size="small" rowKey="rule_set_id" pagination={{ pageSize: 6, size: "small", showTotal: pageRange("phiên bản") }} dataSource={data.history}
               columns={[
                 { title: "Phiên bản", render: (_, r) => <>{r.scope === "COURSE" ? `Riêng ${r.label}` : `Mặc định ${r.label}`}{r.is_active && r.rule_set_id === data.active.rule_set_id && <Tag color="green" style={{ marginLeft: 6 }}>đang dùng</Tag>}</> },
                 { title: "Người đặt", dataIndex: "created_by_name", render: (v) => v ?? "Hệ thống" },

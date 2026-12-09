@@ -17,7 +17,7 @@ await page.waitForURL(/\/teacher\//);
 await page.getByRole("link", { name: "Can thiệp" }).click();
 await page.locator("tbody tr.ant-table-row").first().waitFor();
 await page.locator("tbody .ant-checkbox-input").first().check();
-await page.getByRole("button", { name: /Soạn tin cho 1 sinh viên/ }).click();
+await page.getByRole("button", { name: /^Soạn tin \(1\)$/ }).click();
 const composer = page.locator(".ant-drawer-open");
 await composer.locator("textarea").waitFor();
 await page.keyboard.press("Escape");                       // như ảnh mh15_soan_tin
@@ -25,7 +25,7 @@ await page.getByRole("tab", { name: "Nhắc tự động" }).click();
 await page.waitForTimeout(800);
 await page.getByRole("tab", { name: "Cần liên hệ" }).click();
 await page.locator("tbody .ant-checkbox-input").first().check();
-await page.getByRole("button", { name: /Soạn tin cho 1 sinh viên/ }).click();
+await page.getByRole("button", { name: /^Soạn tin \(1\)$/ }).click();
 await composer.locator("textarea").waitFor();
 await page.waitForTimeout(800);
 await composer.getByRole("checkbox", { name: "Email" }).click();

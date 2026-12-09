@@ -37,6 +37,7 @@ class ReportFilters:
     from_date: date | None = None
     to_date: date | None = None
     teacher_id: int | None = None          # chỉ dùng cho export của giảng viên (phân quyền dữ liệu)
+    window: int = 14                       # báo cáo enrollment: khoảng tính 6 chỉ số tương tác (7/14/30 ngày, 0 = từ đầu kỳ)
 
 
 @dataclass(frozen=True)
@@ -53,10 +54,13 @@ ENROLLMENT_COLUMNS = (
     Column("course_shortname", "Mã môn", width=0.6),
     Column("course_fullname", "Tên môn", width=1.9),
     Column("total_enrolled_students", "SV đăng ký", "int", 0.7),
-    Column("total_active_students", "SV tương tác", "int", 0.7),
-    Column("inactive_students", "SV không tương tác", "int", 0.8),
-    Column("active_rate", "Tỷ lệ tương tác (%)", "percent", 0.8),
-    Column("assignment_submission_rate", "Nộp bài (%)", "percent", 0.7),
+    # 6 chỉ số tương tác trong khoảng đã chọn (bảng fact_course_engagement, xem bộ lọc "Khoảng tính tương tác")
+    Column("eng_reach", "Độ phủ (%)", "percent", 0.7),
+    Column("eng_days", "Ngày vào / tuần", "decimal", 0.7),
+    Column("eng_material", "Xem tài liệu (%)", "percent", 0.75),
+    Column("eng_coverage", "Phủ nội dung (%)", "percent", 0.75),
+    Column("eng_ontime", "Nộp đúng hạn (%)", "percent", 0.75),
+    Column("eng_skip", "Bỏ qua bài (%)", "percent", 0.7),
     Column("attendance_rate", "Chuyên cần (%)", "percent", 0.7),
     Column("avg_completion_rate", "Hoàn thành (%)", "percent", 0.7),
     Column("red_count", "Đỏ", "int", 0.55),
@@ -124,7 +128,7 @@ def _snapshot_day(f: ReportFilters, today: date) -> date:
 
 def _enrollment(f: ReportFilters, today: date) -> ReportQuery:
     conditions = ["stat_date <= :snapshot", "academic_year = :ay", "semester = :sem"]
-    params = {"snapshot": _snapshot_day(f, today), "ay": f.academic_year, "sem": f.semester}
+    params = {"snapshot": _snapshot_day(f, today), "ay": f.academic_year, "sem": f.semester, "win": f.window}
     if f.faculty_id is not None:
         conditions.append("faculty_id = :faculty_id")
         params["faculty_id"] = f.faculty_id
@@ -140,13 +144,21 @@ def _enrollment(f: ReportFilters, today: date) -> ReportQuery:
             FROM analytics.fact_course_progress_daily
             WHERE {where(conditions)}
             ORDER BY course_id, stat_date DESC)
-        SELECT faculty_id, faculty_name, category_name, course_id, course_shortname, course_fullname,
-               total_enrolled_students, total_active_students,
-               total_enrolled_students - total_active_students AS inactive_students,
-               COALESCE(ROUND(100.0 * total_active_students / NULLIF(total_enrolled_students, 0), 2), 0) AS active_rate,
-               assignment_submission_rate, attendance_rate, avg_completion_rate,
-               red_count, yellow_count, green_count, stat_date
-        FROM latest"""
+        SELECT l.faculty_id, l.faculty_name, l.category_name, l.course_id, l.course_shortname, l.course_fullname,
+               l.total_enrolled_students,
+               ROUND(100.0 * e.active_students / NULLIF(e.enrolled, 0), 1) AS eng_reach,
+               e.days_per_week AS eng_days,
+               ROUND(100.0 * e.material_students / NULLIF(e.enrolled, 0), 1) AS eng_material,
+               ROUND(100.0 * e.content_covered / NULLIF(e.content_modules, 0), 1) AS eng_coverage,
+               ROUND(100.0 * e.ontime_pairs / NULLIF(e.due_pairs, 0), 1) AS eng_ontime,
+               ROUND(100.0 * e.skipped_pairs / NULLIF(e.view_pairs, 0), 1) AS eng_skip,
+               l.attendance_rate, l.avg_completion_rate,
+               l.red_count, l.yellow_count, l.green_count, l.stat_date
+        FROM latest l
+        LEFT JOIN LATERAL (
+            SELECT * FROM analytics.fact_course_engagement x
+            WHERE x.course_id = l.course_id AND x.window_days = :win AND x.stat_date <= :snapshot
+            ORDER BY x.stat_date DESC LIMIT 1) e ON TRUE"""
     return ReportQuery(sql, "faculty_name, category_name, course_shortname, course_id", params)
 
 

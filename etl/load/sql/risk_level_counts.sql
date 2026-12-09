@@ -3,7 +3,8 @@
 SELECT r.course_id,
        COUNT(*) FILTER (WHERE r.risk_level = 'RED')    AS red_count,
        COUNT(*) FILTER (WHERE r.risk_level = 'YELLOW') AS yellow_count,
-       COUNT(*) FILTER (WHERE r.risk_level = 'GREEN')  AS green_count
+       COUNT(*) FILTER (WHERE r.risk_level = 'GREEN')  AS green_count,
+       COUNT(*) FILTER (WHERE r.risk_level = 'GRAY')   AS gray_count
 FROM analytics.fact_student_risk_summary r
 JOIN (
     SELECT course_id, MAX(snapshot_date) AS snapshot_date

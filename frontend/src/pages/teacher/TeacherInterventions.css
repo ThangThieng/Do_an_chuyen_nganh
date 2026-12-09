@@ -1,0 +1,12 @@
+/* Trang Can thiệp của giảng viên – bố cục theo hình tham chiếu (12/2026) */
+.iv-page { background: #fff; border: 1px solid #e3e6ec; border-radius: 10px; padding: 0 20px 20px; }
+.iv-tabs > .ant-tabs-nav { margin-bottom: 20px; }
+.iv-tabs .ant-tabs-tab { font-size: 15px; padding: 16px 4px; }
+.iv-panel { border: 1px solid #e3e6ec; border-radius: 10px; padding: 0; overflow: hidden; }
+.iv-toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 18px 20px; }
+.iv-levels { min-width: 230px; }
+.iv-levels .ant-select-selector { padding-left: 0 !important; }
+.iv-level-tag.ant-tag { font-size: 14px; padding: 3px 10px; border-radius: 999px; margin-inline-end: 6px; }
+.iv-compose { margin-left: auto; }
+.iv-panel .ant-table-wrapper .ant-table-pagination { padding: 0 20px; }
+.iv-name { font-weight: 500; }

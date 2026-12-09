@@ -7,7 +7,7 @@ from typing import Generic, Literal, TypeVar
 from pydantic import BaseModel
 
 T = TypeVar("T")
-RiskLevel = Literal["RED", "YELLOW", "GREEN"]
+RiskLevel = Literal["RED", "YELLOW", "GREEN", "GRAY"]   # GRAY: chưa đủ dữ liệu (luật v2)
 
 
 class Stamped(BaseModel):

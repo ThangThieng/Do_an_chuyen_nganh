@@ -19,7 +19,7 @@ STUDENT_COLUMNS = """r.user_id, r.student_code, r.student_name, r.email, r.risk_
        r.score_attendance, r.score_inactivity, r.score_assignment, r.total_sessions, r.absent_sessions,
        r.absence_rate, r.attendance_source, r.attendance_days, r.days_since_last_access, r.total_assignments,
        r.missing_assignments_count,
-       r.assignment_detail, r.snapshot_date, r.course_shortname, r.course_fullname"""
+       r.assignment_detail, r.snapshot_date, r.course_shortname, r.course_fullname, r.rule_set_id"""
 
 
 def _json(value):

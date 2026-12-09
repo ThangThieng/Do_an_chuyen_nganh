@@ -18,7 +18,9 @@ def test_kpis_match_fact_tables(client, admin_headers, courses, db, snapshot):
     assert body["total_enrolled"] == enrolled
     assert body["total_active"] == sum(c["active"] for c in courses)
     assert body["red_students"] == sum(c["red_count"] for c in courses)
-    assert body["red_students"] + body["yellow_students"] + body["green_students"] == enrolled
+    # Phần còn lại là SV "Chưa đủ dữ liệu" (GRAY, luật v2) – API tổng quan chưa có trường riêng cho mức này
+    gray = sum(c["gray_count"] for c in courses)
+    assert body["red_students"] + body["yellow_students"] + body["green_students"] + gray == enrolled
     assert body["stat_date"] == snapshot.isoformat()
 
     now = as_of().replace(tzinfo=None)
@@ -155,3 +157,26 @@ def test_traffic_heatmap(client, admin_headers):
     assert cell[(2, 9)] > cell[(2, 3)]          # sáng thứ 3 đông hơn 3 giờ sáng
     assert datetime.fromisoformat(body["to_date"]).date() < as_of().date()
     assert client.get(f"{API}/admin/traffic/heatmap", params={"weeks": 13}, headers=admin_headers).status_code == 422
+
+
+def test_kpis_filter_by_department(client, admin_headers, db, snapshot):
+    """Bộ lọc bộ môn trang Tổng quan: KPI của từng bộ môn = cột tương ứng của khối so sánh; Đỏ+Vàng+Xanh = lượt ghi danh."""
+    dep = client.get(f"{API}/admin/compare/faculties", params={**TERM, "group": "department"}, headers=admin_headers).json()
+    assert dep["items"]
+    for item in dep["items"]:
+        body = client.get(f"{API}/admin/overview/kpis", params={**TERM, "category_id": item["group_id"]},
+                          headers=admin_headers).json()
+        n, enrolled, gray = db.execute("""SELECT COUNT(*), SUM(total_enrolled_students), SUM(gray_count)
+                                          FROM analytics.fact_course_progress_daily
+                                          WHERE stat_date = %s AND category_id = %s""",
+                                       (snapshot, item["group_id"])).fetchone()
+        assert body["category_id"] == item["group_id"]
+        assert body["total_courses"] == n == item["course_count"]
+        assert body["total_enrolled"] == int(enrolled) == item["enrolled"]
+        assert body["unique_students"] == item["unique_students"]
+        assert (body["red_students"], body["yellow_students"], body["green_students"]) == \
+               (item["red"], item["yellow"], item["green"])
+        assert (body["red_students"] + body["yellow_students"] + body["green_students"] + int(gray)
+                == body["total_enrolled"])
+    assert client.get(f"{API}/admin/overview/kpis", params={**TERM, "category_id": 999_999},
+                      headers=admin_headers).json()["total_courses"] == 0

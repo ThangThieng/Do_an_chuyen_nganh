@@ -1,0 +1,15 @@
+/* Trình soạn tin nhắn – bố cục theo hình tham chiếu (12/2026) */
+.mc-drawer .ant-drawer-title { font-size: 20px; font-weight: 600; }
+.mc-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 18px; }
+.mc-row .mc-label { margin: 0; }
+.mc-label { font-weight: 600; color: #1f2937; margin-bottom: 6px; }
+.mc-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: end; }
+.mc-divider { border-top: 1px solid #e3e6ec; margin: 18px 0; }
+.mc-student { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #f5f6f8; border-radius: 8px;
+  padding: 10px 14px; margin-bottom: 16px; }
+.mc-student b { font-size: 16px; }
+.mc-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; }
+@media (max-width: 560px) { .mc-grid { grid-template-columns: minmax(0, 1fr); } }
+.mc-addon { display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid #d9d9d9; border-left: 0;
+  border-radius: 0 6px 6px 0; background: #fafafa; color: #3b3a36; }
+.mc-close.ant-btn { font-size: 18px; color: #52514e; }

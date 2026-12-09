@@ -16,9 +16,9 @@ export const useEtlStatus = () => useQuery({
 });
 
 // ----------------------------------------------------------------------------- Admin 1.1
-export const useKpis = (term, facultyId) => useQuery({
-  queryKey: ["kpis", term, facultyId],
-  queryFn: () => get("/admin/overview/kpis", { ...termParams(term), faculty_id: facultyId }),
+export const useKpis = (term, facultyId, categoryId) => useQuery({
+  queryKey: ["kpis", term, facultyId, categoryId],
+  queryFn: () => get("/admin/overview/kpis", { ...termParams(term), faculty_id: facultyId, category_id: categoryId }),
   enabled: !!term, placeholderData: keepPreviousData, refetchInterval: 60_000,
 });
 
@@ -39,6 +39,25 @@ export const useCourseStudents = (courseId, params) => useQuery({
   queryKey: ["course-students", courseId, params],
   queryFn: () => get(`/admin/enrollment/courses/${courseId}/students`, params),
   enabled: !!courseId, placeholderData: keepPreviousData,
+});
+
+// Hồ sơ tương tác môn (V019, 09/12/2026): window = 7 | 14 | 30 | 0 (từ đầu kỳ)
+export const useEngagementCourses = (term, window, facultyId, categoryId) => useQuery({
+  queryKey: ["engagement-courses", term, window, facultyId, categoryId],
+  queryFn: () => get("/admin/engagement/courses", { ...termParams(term), window, faculty_id: facultyId, category_id: categoryId }),
+  enabled: !!term, placeholderData: keepPreviousData,
+});
+
+export const useEngagementGroups = (term, window, facultyId, group = "department") => useQuery({
+  queryKey: ["engagement-groups", term, window, facultyId, group],
+  queryFn: () => get("/admin/engagement/groups", { ...termParams(term), window, faculty_id: facultyId, group }),
+  enabled: !!term, placeholderData: keepPreviousData,
+});
+
+export const useEngagementCourse = (courseId, window) => useQuery({
+  queryKey: ["engagement-course", courseId, window],
+  queryFn: () => get(`/admin/engagement/courses/${courseId}`, { window }),
+  enabled: !!courseId, placeholderData: keepPreviousData, retry: false,
 });
 
 // ----------------------------------------------------------------------------- Admin 1.2

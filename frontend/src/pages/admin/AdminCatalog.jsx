@@ -2,6 +2,7 @@
  * Danh mục môn học: khoa, bộ môn, mã/tên môn, giảng viên phụ trách (chính / trợ giảng), sĩ số, luật cảnh báo đang áp dụng.
  * Chỉ tra cứu – danh mục được quản lý trong Moodle và nạp sang qua ETL.
  */
+import { pageRange } from "../../components/common.jsx";
 import { Alert, Card, Input, Table, Tag } from "antd";
 import { useEffect, useMemo, useState } from "react";
 import { errorText } from "../../api/client.js";
@@ -22,13 +23,15 @@ export default function AdminCatalog() {
   }, [filters, term]);
   const catalog = useCatalog(term, facultyId);
 
+  const [ruleScopes, setRuleScopes] = useState([]);
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (catalog.data?.items ?? [])
+      .filter((c) => !ruleScopes.length || ruleScopes.includes(c.rule_scope))
       .filter((c) => !departmentName || c.category_name === departmentName)
       .filter((c) => !q || [c.shortname, c.fullname, ...c.teachers.map((t) => t.full_name)]
         .some((v) => v?.toLowerCase().includes(q)));
-  }, [catalog.data, search, departmentName]);
+  }, [catalog.data, search, departmentName, ruleScopes]);
 
   const columns = [
     ...(single ? [] : [{ title: "Khoa", dataIndex: "faculty_name" }]),     // một khoa: cột lặp cùng một tên – ẩn
@@ -46,7 +49,7 @@ export default function AdminCatalog() {
     {
       title: "Luật cảnh báo", dataIndex: "rule_scope",
       filters: [{ text: "Mặc định của trường", value: "GLOBAL" }, { text: "Riêng của môn", value: "COURSE" }],
-      onFilter: (value, r) => r.rule_scope === value,
+      filteredValue: ruleScopes,
       render: (v, r) => (v === "COURSE"
         ? <Tag color="orange" title={r.rule_updated_at ? `Cập nhật ${fmtDate(r.rule_updated_at)}` : undefined}>Riêng ({r.rule_label})</Tag>
         : <span className="muted">Mặc định ({r.rule_label})</span>),
@@ -57,21 +60,21 @@ export default function AdminCatalog() {
 
   return (
     <>
+      <header style={{ display: "flex", alignItems: "baseline", gap: 12, marginBottom: 12 }}>
+        <h1 style={{ fontSize: 22, margin: 0 }}>Danh mục môn học</h1>
+        {catalog.data && <span className="muted">{fmtInt(rows.length)} môn</span>}
+      </header>
       <div className="filter-bar">
-        <b>Danh mục môn học</b>
         <TermFilterBar filters={filters} term={term} onTermChange={setTerm} facultyId={facultyId} onFacultyChange={setFacultyId}
           departmentId={departmentId} onDepartmentChange={setDepartmentId} />
         <Input.Search allowClear placeholder="Tìm mã môn, tên môn, giảng viên" style={{ width: 300 }}
           value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Tìm môn học" />
       </div>
-      <Card title={single && filters ? `Môn học và giảng viên phụ trách – ${filters.faculties[0].name}` : "Môn học và giảng viên phụ trách"}
-        extra={catalog.data && <span className="muted">{fmtInt(rows.length)} môn</span>}>
+      <Card>
         {catalog.error && <Alert type="error" showIcon message={errorText(catalog.error)} style={{ marginBottom: 12 }} />}
         <Table rowKey="course_id" size="small" loading={catalog.isLoading} columns={columns} dataSource={rows}
-          scroll={{ x: "max-content" }} pagination={{ pageSize: 20, hideOnSinglePage: true }} />
-        <div className="muted" style={{ marginTop: 8, fontSize: 12 }}>
-          Danh mục khoa, môn học và phân công giảng dạy được quản lý trong Moodle; màn hình này chỉ tra cứu dữ liệu đã được ETL nạp sang.
-        </div>
+          onChange={(_, filters) => setRuleScopes(filters.rule_scope ?? [])}
+          scroll={{ x: "max-content" }} pagination={{ pageSize: 20, hideOnSinglePage: true, showTotal: pageRange("môn") }} />
       </Card>
     </>
   );

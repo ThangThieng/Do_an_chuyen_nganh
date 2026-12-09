@@ -34,9 +34,6 @@ export default function AccountPage() {
             <Descriptions.Item label="Email">{user.email ?? "–"}</Descriptions.Item>
             <Descriptions.Item label="Vai trò">{ROLE_LABEL[user.role]}</Descriptions.Item>
           </Descriptions>
-          <div className="muted" style={{ marginTop: 12, fontSize: 12 }}>
-            Họ tên, email và vai trò được đồng bộ từ Moodle; muốn thay đổi, liên hệ quản trị viên.
-          </div>
         </Card>
       </Col>
       <Col xs={24} lg={14}>

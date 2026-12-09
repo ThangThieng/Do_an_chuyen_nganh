@@ -16,13 +16,16 @@ from backend.app.repositories._sql import IS_ACTIVE_IN_TERM, like_pattern, offse
 
 
 def latest_courses_cte(*, faculty_id: int | None = None, course_id: int | None = None,
-                       term: bool = True, teacher: bool = False) -> str:
-    """CTE `latest`: dòng tiến độ mới nhất (<= :today) của mỗi môn. Tham số bind: :ay :sem :today [:faculty_id] ..."""
+                       term: bool = True, teacher: bool = False, category_id: int | None = None) -> str:
+    """CTE `latest`: dòng tiến độ mới nhất (<= :today) của mỗi môn. Tham số bind: :ay :sem :today [:faculty_id]
+    [:category_id] ..."""
     conditions = ["stat_date <= :today"]
     if term:
         conditions += ["academic_year = :ay", "semester = :sem"]
     if faculty_id is not None:
         conditions.append("faculty_id = :faculty_id")
+    if category_id is not None:
+        conditions.append("category_id = :category_id")
     if course_id is not None:
         conditions.append("course_id = :course_id")
     if teacher:
@@ -39,12 +42,15 @@ ACTIVE_RATE = "ROUND(100.0 * total_active_students / NULLIF(total_enrolled_stude
 
 @cached
 def overview_kpis(conn: Connection, academic_year: str, semester: int, faculty_id: int | None,
-                  now: datetime) -> dict:
-    """now: thời điểm tham chiếu (giờ địa phương, không kèm múi giờ) đã làm tròn tới phút."""
+                  now: datetime, category_id: int | None = None) -> dict:
+    """now: thời điểm tham chiếu (giờ địa phương, không kèm múi giờ) đã làm tròn tới phút.
+    category_id: chỉ tính các môn của một bộ môn / chuyên ngành (bộ lọc trang Tổng quan khi dữ liệu có một khoa).
+    Phần lưu lượng (giờ cao điểm, online) là của toàn hệ thống – nhật ký máy chủ không gắn với bộ môn."""
     today = now.date()
-    params = {"ay": academic_year, "sem": semester, "today": today, "faculty_id": faculty_id}
+    params = {"ay": academic_year, "sem": semester, "today": today, "faculty_id": faculty_id,
+              "category_id": category_id}
     courses = fetch_one(conn, f"""
-        WITH {latest_courses_cte(faculty_id=faculty_id)}
+        WITH {latest_courses_cte(faculty_id=faculty_id, category_id=category_id)}
         SELECT COUNT(*)                                     AS total_courses,
                COALESCE(SUM(total_enrolled_students), 0)    AS total_enrolled,
                COALESCE(SUM(total_active_students), 0)      AS total_active,
@@ -69,14 +75,15 @@ def overview_kpis(conn: Connection, academic_year: str, semester: int, faculty_i
         WHERE slot_start >= :day_start AND slot_start <= :now""", {"day_start": day_start, "now": now})
 
     prev = fetch_one(conn, f"""
-        WITH {latest_courses_cte(faculty_id=faculty_id)}
+        WITH {latest_courses_cte(faculty_id=faculty_id, category_id=category_id)}
         SELECT COALESCE(SUM(total_enrolled_students), 0) AS enrolled, COALESCE(SUM(red_count), 0) AS red
         FROM latest""", {**params, "today": today - timedelta(days=7)})
-    unique = unique_students(conn, academic_year, semester, today, faculty_id)
+    unique = unique_students(conn, academic_year, semester, today, faculty_id, category_id)
 
     enrolled = int(courses["total_enrolled"])
     return dict(
-        academic_year=academic_year, semester=semester, faculty_id=faculty_id, stat_date=courses["stat_date"],
+        academic_year=academic_year, semester=semester, faculty_id=faculty_id, category_id=category_id,
+        stat_date=courses["stat_date"],
         total_courses=int(courses["total_courses"]), total_enrolled=enrolled,
         total_active=int(courses["total_active"]),
         active_rate=round(100 * int(courses["total_active"]) / enrolled, 2) if enrolled else 0.0,
@@ -201,7 +208,7 @@ def active_counts_by_course(conn: Connection, today: date) -> dict[int, int]:
     return {int(r["course_id"]): int(r["active"]) for r in rows}
 
 
-def latest_risk_snapshots_cte(term: bool = True, faculty: bool = False) -> str:
+def latest_risk_snapshots_cte(term: bool = True, faculty: bool = False, category: bool = False) -> str:
     """
     CTE "snap(course_id, d)": snapshot rủi ro mới nhất (<= :today) của TỪNG môn.
     Danh sách môn lấy từ fact_course_progress_daily (nhỏ: môn × ngày), ngày mới nhất tra theo chỉ mục
@@ -213,6 +220,8 @@ def latest_risk_snapshots_cte(term: bool = True, faculty: bool = False) -> str:
         conditions += ["academic_year = :ay", "semester = :sem"]
     if faculty:
         conditions.append("faculty_id = :faculty_id")
+    if category:
+        conditions.append("category_id = :category_id")
     return f"""snap AS (
             SELECT c.course_id, s.d
             FROM (SELECT DISTINCT course_id FROM analytics.fact_course_progress_daily WHERE {where(conditions)}) c
@@ -229,12 +238,13 @@ SNAP_ROWS = """CROSS JOIN LATERAL (SELECT x.user_id, x.faculty_id FROM analytics
 
 @cached
 def unique_students(conn: Connection, academic_year: str, semester: int, today: date,
-                    faculty_id: int | None = None) -> int:
+                    faculty_id: int | None = None, category_id: int | None = None) -> int:
     """Số sinh viên khác nhau trên snapshot rủi ro mới nhất của từng môn (một SV học nhiều môn tính một lần)."""
     return int(fetch_value(conn, f"""
-        WITH {latest_risk_snapshots_cte(faculty=faculty_id is not None)}
+        WITH {latest_risk_snapshots_cte(faculty=faculty_id is not None, category=category_id is not None)}
         SELECT COUNT(DISTINCT r.user_id) FROM snap {SNAP_ROWS}""",
-        {"ay": academic_year, "sem": semester, "today": today, "faculty_id": faculty_id}) or 0)
+        {"ay": academic_year, "sem": semester, "today": today, "faculty_id": faculty_id,
+         "category_id": category_id}) or 0)
 
 
 # Chỉ lấy 2 cột của bộ luật (risk_rule_set cũng có course_id… – JOIN nguyên bảng làm tên cột bị mơ hồ)

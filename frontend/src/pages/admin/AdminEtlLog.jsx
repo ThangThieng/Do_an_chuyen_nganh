@@ -1,4 +1,5 @@
 /** Hệ thống › Nhật ký ETL: lần chạy gần nhất của từng job + bảng các lần chạy (lọc theo job, trạng thái). */
+import { pageRange } from "../../components/common.jsx";
 import { Alert, Card, Col, Row, Select, Table, Tag, Tooltip } from "antd";
 import { useState } from "react";
 import { errorText } from "../../api/client.js";
@@ -47,9 +48,10 @@ export default function AdminEtlLog() {
         {(latest ?? []).map((j) => (
           <Col key={j.job_name} xs={12} md={8} xl={4}>
             <Card size="small">
-              <div className="kpi-label">{jobLabel(j.job_name)} <span className="muted">· {JOBS[j.job_name]?.schedule}</span></div>
+              <strong>{jobLabel(j.job_name)}</strong>
+              {JOBS[j.job_name]?.schedule && <div className="kpi-hint">{JOBS[j.job_name].schedule}</div>}
               <div style={{ margin: "6px 0 2px" }}>{j.status ? STATUS_TAG[j.status] : <Tag>Chưa chạy</Tag>}</div>
-              <div className="kpi-hint">Thành công gần nhất: {j.last_success_at ? fmtDateTime(j.last_success_at) : "–"}</div>
+              {j.last_success_at && <div className="kpi-hint">Thành công gần nhất: {fmtDateTime(j.last_success_at)}</div>}
             </Card>
           </Col>
         ))}
@@ -64,7 +66,7 @@ export default function AdminEtlLog() {
       <Card title="Các lần chạy" extra={runs.data && <span className="muted">{fmtInt(runs.data.items.length)} / {fmtInt(runs.data.total)} lần chạy (mới nhất trước)</span>}>
         {runs.error && <Alert type="error" showIcon message={errorText(runs.error)} style={{ marginBottom: 12 }} />}
         <Table rowKey="run_id" size="small" loading={runs.isLoading} columns={columns} dataSource={runs.data?.items ?? []}
-          scroll={{ x: "max-content" }} pagination={{ pageSize: 20, showSizeChanger: false }} />
+          scroll={{ x: "max-content" }} pagination={{ pageSize: 20, showSizeChanger: false, showTotal: pageRange("lượt chạy") }} />
       </Card>
     </>
   );

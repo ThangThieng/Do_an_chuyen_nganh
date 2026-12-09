@@ -60,11 +60,11 @@ class RiskStudent(BaseModel):
     student_name: str
     email: str | None
     risk_level: RiskLevel
-    risk_score: int
+    risk_score: int | None
     risk_reasons: list[str]
-    score_attendance: int
-    score_inactivity: int
-    score_assignment: int
+    score_attendance: int | None
+    score_inactivity: int | None
+    score_assignment: int | None
     total_sessions: int
     attended_sessions: int
     absent_sessions: int
@@ -115,10 +115,10 @@ class AssignmentItem(BaseModel):
 class HistoryPoint(BaseModel):
     date: date
     risk_level: RiskLevel
-    risk_score: int
-    score_attendance: int
-    score_inactivity: int
-    score_assignment: int
+    risk_score: int | None
+    score_attendance: int | None
+    score_inactivity: int | None
+    score_assignment: int | None
 
 
 class InterventionOut(BaseModel):

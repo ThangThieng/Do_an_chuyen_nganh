@@ -3,8 +3,13 @@ import { Alert, Card, Segmented, Skeleton, Table, Tooltip } from "antd";
 import { useState } from "react";
 import { errorText } from "../api/client.js";
 import { RISK } from "../theme/tokens.js";
-import { NO_DATA, fmtDecimal, fmtPercent } from "../utils/format.js";
+import { NO_DATA, fmtDecimal, fmtInt, fmtPercent } from "../utils/format.js";
 import MetricInfo from "./MetricInfo.jsx";
+
+/** Chữ bên trái thanh phân trang: "Hiển thị 1 – 200 / 2.228 dòng" (dùng làm showTotal của mọi bảng có phân trang). */
+export const pageRange = (unit = "dòng") => (total, [from, to]) => (
+  <span>Hiển thị <b>{fmtInt(from)} – {fmtInt(to)}</b> / <b>{fmtInt(total)}</b> {unit}</span>
+);
 
 /**
  * Đèn giao thông: nền màu nhạt + chữ (không bao giờ chỉ có màu – SPEC 5.4). Không dùng icon trang trí.
@@ -66,12 +71,12 @@ export function Rate({ value, digits = 1 }) {
  * Khung biểu đồ: tiêu đề, phụ đề ngắn, liên kết "Nguồn & cách tính" (info = khóa chỉ số + phạm vi),
  * nút chuyển "Biểu đồ | Bảng" (mọi giá trị trên biểu đồ đều xem được dạng bảng), giữ khung cũ mờ đi khi đang tải lại.
  */
-export function ChartCard({ title, subtitle, extra, table, loading, error, fetching, height, bare = false, info, children }) {
+export function ChartCard({ title, subtitle, extra, table, loading, error, fetching, height, bare = false, info, infoLabel, children }) {
   const [view, setView] = useState("chart");
   let body;
   if (error) body = <Alert type="error" showIcon message={errorText(error)} />;
   else if (loading) body = <Skeleton active paragraph={{ rows: 6 }} />;
-  else if (view === "table" && table) body = <Table size="small" scroll={{ x: "max-content" }} pagination={{ pageSize: 10, showSizeChanger: false }} {...table} />;
+  else if (view === "table" && table) body = <Table size="small" scroll={{ x: "max-content" }} pagination={{ pageSize: 10, showSizeChanger: false, showTotal: pageRange() }} {...table} />;
   else if (bare) body = <div className={fetching ? "is-fetching" : undefined}>{children}</div>;
   else body = <div className={`chart-box${fetching ? " is-fetching" : ""}`} style={height ? { height } : undefined}>{children}</div>;
   return (
@@ -79,12 +84,13 @@ export function ChartCard({ title, subtitle, extra, table, loading, error, fetch
       title={title}
       extra={(
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          {info && <MetricInfo metric={info} />}
+          {info && !infoLabel && <MetricInfo metric={info} />}
           {extra}
           {table && (
             <Segmented size="small" value={view} onChange={setView}
               options={[{ label: "Biểu đồ", value: "chart" }, { label: "Bảng", value: "table" }]} />
           )}
+          {info && infoLabel && <MetricInfo metric={info} label={infoLabel} bordered />}
         </div>
       )}
       style={{ height: "100%" }}

@@ -34,7 +34,7 @@ def test_absent_sessions_rule_targets_one_attendance_activity():
     by_id = [dict(type="absent_sessions", count=2, attendance_id=2, level="RED")]
     by_name = [dict(type="absent_sessions", count=2, attendance_name="thực hành", level="RED")]
     any_activity = [dict(type="absent_sessions", count=3, level="RED")]
-    kw = dict(absent_sessions=3, attendance_detail=detail)
+    kw = dict(absent_sessions=3, total_sessions=40, attendance_detail=detail)     # 3/40 = 7,5%: C1 chưa có dấu hiệu
     assert score(by_id, **kw)["risk_level"] != "RED"            # chỉ vắng 1 buổi thực hành
     assert score(by_name, **kw)["risk_level"] != "RED"
     assert score(any_activity, **kw)["risk_level"] == "RED"     # tổng 3 buổi
@@ -46,26 +46,55 @@ def test_absent_sessions_rule_targets_one_attendance_activity():
 
 @pytest.mark.parametrize("absent, expected", [(2, False), (3, True)])
 def test_absence_rate_rule_uses_exact_fraction(absent, expected):
-    r = score([dict(type="absence_rate", percent=25, level="RED")], total_sessions=12, absent_sessions=absent)
-    assert (r["risk_level"] == "RED") is expected        # 3/12 = 25% đúng ngưỡng
+    # 20 buổi: vắng 2 = 10%, vắng 3 = 15% (C1 chỉ = 1) -> chỉ luật "vắng từ 15%" mới nâng Đỏ
+    r = score([dict(type="absence_rate", percent=15, level="RED")], total_sessions=20, absent_sessions=absent)
+    assert r["score_attendance"] == 1
+    assert (r["risk_level"] == "RED") is expected        # 3/20 = 15% đúng ngưỡng
 
 
-def test_extra_rule_never_lowers_level_and_never_changes_score():
-    base = score([], days_since_last_access=None)
+def test_extra_rule_never_lowers_level_and_score_follows_level():
+    base = score([], missing_assignments_count=5)
     assert base["risk_level"] == "RED"
-    lowered = score([dict(type="missing_count", count=1, level="YELLOW")], days_since_last_access=None,
-                    missing_assignments_count=1)
-    assert lowered["risk_level"] == "RED"
+    lowered = score([dict(type="missing_count", count=1, level="YELLOW")], missing_assignments_count=5)
+    assert lowered["risk_level"] == "RED" and lowered["risk_score"] == base["risk_score"]
     yellow_rule = score([dict(type="inactive_days", days=5, level="YELLOW")], days_since_last_access=6)
     assert yellow_rule["risk_level"] == "YELLOW"
-    assert yellow_rule["risk_score"] == score([], days_since_last_access=6)["risk_score"]
+    assert 30 <= yellow_rule["risk_score"] <= 69          # điểm ưu tiên luôn nằm trong dải của mức
 
 
-def test_course_weights_change_score():
+# ----------------------------------------------------------------------------- rào chắn của luật v2
+def test_inactive_days_rule_is_capped_at_yellow():
+    r = score([dict(type="inactive_days", days=10, level="RED")], days_since_last_access=20)
+    assert r["risk_level"] == "YELLOW"
+    assert r["matched_rules"] == [dict(index=0, type="inactive_days", level="YELLOW", reason="20 ngày chưa truy cập")]
+
+
+def test_inactive_days_rule_ignored_when_class_does_not_use_moodle():
+    r = score([dict(type="inactive_days", days=10, level="YELLOW")], days_since_last_access=20, c2_applicable=False)
+    assert r["matched_rules"] == [] and r["risk_level"] == "GREEN"
+
+
+def test_absence_rate_rule_from_gradebook_is_capped_at_yellow():
+    r = score([dict(type="absence_rate", percent=10, level="RED")], attendance_source="GRADEBOOK",
+              total_sessions=100, absent_sessions=15)                     # điểm chuyên cần 85/100: C1 = 0
+    assert r["score_attendance"] == 0 and r["risk_level"] == "YELLOW"
+
+
+def test_red_extra_rules_count_strong_items_only():
+    weak = dict(missing_assignments_count=2, strong_total=3, strong_missing=0, strong_missing_dates=0,
+                max_consecutive_missing=2, max_consecutive_missing_strong=0)
+    assert score([dict(type="consecutive_missing", count=2, level="RED")], **weak)["risk_level"] == "YELLOW"
+    assert score([dict(type="missing_count", count=2, level="RED")], **weak)["risk_level"] == "YELLOW"
+    assert score([dict(type="consecutive_missing", count=2, level="YELLOW")], **weak)["matched_rules"]
+
+
+def test_course_weights_change_priority_score():
     p = PRESETS["PROJECT"]["params"]
     r = score_student({**GOOD, "missing_assignments_count": 5}, 20, p["thresholds"], p["weights"], p["level_rules"])
-    assert r["score_assignment"] == 2
-    assert r["risk_score"] == 50          # 100 × 0,5 × 2 ÷ 2
+    assert (r["score_assignment"], r["risk_level"]) == (2, "RED")
+    # E = (0,30·0 + 0,20·1/30 + 0,50·1) / 1 = 0,507 -> 70 + 30 × 0,507 = 85,2 -> 85 (trọng số mặc định cho 81)
+    assert r["risk_score"] == 85
+    assert score([], missing_assignments_count=5)["risk_score"] == 81
 
 
 def test_max_consecutive_missing_follows_due_dates():
@@ -97,12 +126,13 @@ def test_validation_reports_every_error_in_vietnamese():
 
 def test_level_rules_cannot_be_changed_by_teacher():
     p = default_params()
-    p["level_rules"] = dict(red_if_inactivity_red=False, red_min_red_criteria=3, red_min_total=6)
+    p["level_rules"] = dict(c2_can_red=True, c3_red_min_dates=1, proxy_red_max=90)
     assert validate_params(p)["level_rules"] == default_params()["level_rules"]
+    assert default_params()["level_rules"]["c2_can_red"] is False
 
 
 def test_diff_and_description_are_readable():
     p = PRESETS["PRACTICE"]["params"]
     lines = diff_from(p, default_params())
-    assert "Ngưỡng vắng (nguy cơ cao): 20% (mặc định 30%)" in lines
+    assert "Ngưỡng thiếu bài (nguy cơ cao): 40% (mặc định 60%)" in lines
     assert describe_extra(p["extra_rules"][0]) == "vắng từ 2 buổi của hoạt động “thực hành” → nguy cơ cao"

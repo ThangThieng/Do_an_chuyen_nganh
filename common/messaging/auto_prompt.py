@@ -4,6 +4,10 @@ Nhắc tự động (chức năng 2): đánh giá quy tắc trên snapshot rủi
     INACTIVE_DAYS    {"days": n}        không vào môn từ n ngày hoặc chưa từng vào
     BECAME_RED       {}                 Nguy cơ cao ở snapshot mới nhất, khác Nguy cơ cao ở snapshot liền trước
     MISSED_DEADLINE  {"days_after": n}  có bài đã tới hạn chưa nộp, hạn nộp đúng n ngày trước ngày snapshot
+Rào chắn của luật v2 (09/12/2026):
+    INACTIVE_DAYS    chỉ khi tiêu chí C2 áp dụng cho SV (lớp dùng Moodle đều) – score_inactivity khác NULL
+    BECAME_RED       chỉ khi snapshot liền trước chấm cùng bộ luật (rule_set_id) – không nhắn vì đổi luật
+    MISSED_DEADLINE  chỉ bài MẠNH (phần lớn lớp đã nộp) và đã qua 24 giờ ân hạn (status "missing")
 
 Chống gửi dồn: mỗi sinh viên nhận tối đa 1 tin của cùng quy tắc trong cooldown_days (tính theo thời gian thực);
 khóa chống trùng auto:{quy tắc}:{SV}:{kênh}:{ngày snapshot} bảo đảm chạy lại job không tạo tin lặp.
@@ -40,19 +44,23 @@ def matching(conn: Connection, rule: dict, snapshot_date: date) -> list[dict]:
     trig = rule["trigger_type"]
     if trig == "INACTIVE_DAYS":
         days = int(params.get("days", 7))
-        return [r for r in rows if r["days_since_last_access"] is None or r["days_since_last_access"] >= days]
+        return [r for r in rows if r["score_inactivity"] is not None
+                and (r["days_since_last_access"] is None or r["days_since_last_access"] >= days)]
     if trig == "BECAME_RED":
         prev_date = conn.execute(text("""SELECT MAX(snapshot_date) FROM analytics.fact_student_risk_summary
                                          WHERE course_id = :c AND snapshot_date < :d"""),
                                  {"c": rule["course_id"], "d": snapshot_date}).scalar()
-        prev = {} if prev_date is None else dict(conn.execute(text(
-            """SELECT user_id, risk_level FROM analytics.fact_student_risk_summary
-               WHERE course_id = :c AND snapshot_date = :d"""), {"c": rule["course_id"], "d": prev_date}).all())
-        return [r for r in rows if r["risk_level"] == "RED" and prev.get(r["user_id"]) != "RED"]
+        prev = {} if prev_date is None else {u: (lv, rs) for u, lv, rs in conn.execute(text(
+            """SELECT user_id, risk_level, rule_set_id FROM analytics.fact_student_risk_summary
+               WHERE course_id = :c AND snapshot_date = :d"""), {"c": rule["course_id"], "d": prev_date}).all()}
+        # SV mới chuyển Đỏ do ĐỔI LUẬT (snapshot trước chấm bằng bộ luật khác) không phải SV thay đổi -> không nhắn
+        return [r for r in rows if r["risk_level"] == "RED"
+                and (r["user_id"] not in prev
+                     or (prev[r["user_id"]][0] != "RED" and prev[r["user_id"]][1] == r["rule_set_id"]))]
     if trig == "MISSED_DEADLINE":
         target = snapshot_date - timedelta(days=int(params.get("days_after", 1)))
-        return [r for r in rows if any(a.get("status") == "missing" and _due_date(a.get("duedate")) == target
-                                       for a in r["assignment_detail"])]
+        return [r for r in rows if any(a.get("status") == "missing" and a.get("tier", "STRONG") == "STRONG"
+                                       and _due_date(a.get("duedate")) == target for a in r["assignment_detail"])]
     raise ValueError(f"Loại quy tắc không hỗ trợ: {trig}")
 
 

@@ -74,7 +74,20 @@ Mã thoát: `0` thành công, `3` bị bỏ qua vì job khác đang giữ khóa,
 | Spec gốc: bất kỳ tiêu chí = 2 hoặc tổng ≥ 3 | 23,8% | 100% | 62,9% |
 | **Đang dùng:** C2 = 2 hoặc ≥ 2 tiêu chí = 2 hoặc tổng ≥ 4 | 17,1% | 97,8% | 85,3% |
 
-Không đổi gì khác: ngưỡng từng tiêu chí, công thức `risk_score`, các cột dữ liệu và cách trực quan hóa vẫn giữ nguyên. Muốn quay về luật gốc, sửa `RISK_LEVEL_RULES` trong `config.py` thành `red_min_red_criteria=1, red_min_total=3`.
+Bảng trên là lịch sử hiệu chỉnh trên dữ liệu mô phỏng. **Từ 09/12/2026, ETL dùng luật v2** (migration V020, chi tiết và lý do ở `docs/PHUONG_AN_LUAT_CANH_BAO_HOP_NHAT.md`):
+
+- **Xếp mức theo thứ tự, không cộng điểm.** Đỏ khi C1 = 2 hoặc C3 = 2. C2 (lâu không vào Moodle) chỉ dẫn tới Vàng. Vàng khi có tiêu chí ≥ 1. Xanh chỉ khi có bằng chứng (có chấm chuyên cần, hoặc ≥ 2 bài được tính). Còn lại là `GRAY`: "Chưa đủ dữ liệu".
+- **Tiêu chí không áp dụng thì lưu NULL**, không lưu 0. `risk_score` là điểm ưu tiên trong dải của mức: Đỏ 70–100, Vàng 30–69, Xanh 0–29. Mức `GRAY` có `risk_score` NULL.
+- **C1.** Theo buổi: chỉ buổi `A` là vắng; `E` (có phép) bỏ khỏi mẫu số; buổi không có bản ghi là "không rõ". Cần ≥ 3 buổi rõ và ≥ 80% số buổi rõ trạng thái. Theo sổ điểm: điểm chuyên cần ≤ 80 → 1, ≤ 50 → 2.
+- **C2.** Đếm số ngày hoạt động trong 14 ngày. Chỉ xét ở lớp dùng Moodle đều: ≥ 11 SV, mỗi tuần ≥ 60% SV có hoạt động, trung vị ≥ 2 ngày. SV phải được quan sát đủ 14 ngày.
+- **C3.** Dùng danh mục bài tính lại mỗi lần chạy (`item_catalog`):
+  - ân hạn 24 giờ sau hạn nộp;
+  - bỏ bài có hạn trước ngày SV ghi danh;
+  - bỏ bài có hạn cũ do sao chép môn, bài nhóm một người nộp hộ, và bài có < 30% lớp nộp;
+  - chỉ bài "mạnh" (≥ 60% lớp nộp, ≥ 10 SV, hạn không chỉ là hạn chấm) mới dẫn tới Đỏ, và phải thiếu ở ≥ 2 ngày hạn khác nhau.
+- **`risk_inputs` (JSONB)** lưu đầu vào riêng của luật v2: số buổi có phép/không rõ, số ngày hoạt động, trung vị lớp, C2 có áp dụng không, số bài mạnh… Backend dùng cột này để chấm lại khi giáo viên đổi luật môn, cho đúng như ETL.
+
+Ngưỡng nằm trong `RISK_THRESHOLDS`, `RISK_LEVEL_RULES` và nhóm hằng số `ITEM_*` / `C2_*` của `config.py`. Đổi ngưỡng thì lần chạy ETL kế tiếp tự phát hành phiên bản luật GLOBAL mới.
 
 ## Kiểm thử
 

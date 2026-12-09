@@ -173,6 +173,10 @@ def test_foreign_keys(db):
         # V018 – nội dung môn (đề xuất M4, M6)
         ("analytics.fact_course_module_access", "analytics.etl_run_log"),
         ("analytics.fact_course_usage", "analytics.etl_run_log"),
+        # V019 – hồ sơ tương tác môn
+        ("analytics.fact_course_engagement", "analytics.etl_run_log"),
+        ("analytics.fact_course_assignment_funnel", "analytics.etl_run_log"),
+        ("analytics.fact_course_weekly_active", "analytics.etl_run_log"),
         ("analytics.dim_assignment", "analytics.etl_run_log"),
     }
 

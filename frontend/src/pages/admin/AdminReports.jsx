@@ -1,10 +1,11 @@
 /** Admin 1.3 – Báo cáo: loại báo cáo + bộ lọc đa chiều → Data Preview Table (phân trang) → Xuất Excel / Xuất PDF (SPEC 5.2). */
-import { App, Button, Card, DatePicker, Empty, Select, Space, Table, Typography } from "antd";
+import { App, Button, Card, DatePicker, Empty, Select, Table, Typography } from "antd";
 import dayjs from "dayjs";
 import { useEffect, useMemo, useState } from "react";
 import { downloadFile, errorMessage } from "../../api/client.js";
 import { useFacultyCourses, useFilters, useReportPreview } from "../../api/hooks.js";
-import { RiskBadge } from "../../components/common.jsx";
+import { RiskBadge, pageRange } from "../../components/common.jsx";
+import { ENG_WINDOWS } from "../../components/Engagement.jsx";
 import TermFilterBar, { isSingleFaculty } from "../../components/TermFilterBar.jsx";
 import { RISK, RISK_LEVELS } from "../../theme/tokens.js";
 import { fmtDate, fmtDateTime, fmtDaysSince, fmtDecimal, fmtInt, fmtPercent } from "../../utils/format.js";
@@ -32,8 +33,7 @@ export default function AdminReports() {
   const { message } = App.useApp();
   const { data: filters } = useFilters();
   const asOf = filters ? dayjs(filters.as_of) : null;
-  const [form, setForm] = useState({ report_type: "enrollment" });
-  const [applied, setApplied] = useState(null);
+  const [form, setForm] = useState({ report_type: "enrollment", window: 14 });
   const [page, setPage] = useState({ current: 1, pageSize: 50 });
   const [exporting, setExporting] = useState(null);
 
@@ -59,12 +59,19 @@ export default function AdminReports() {
       category_id: form.category_id,
       course_id: form.course_id, to: form.to?.format("YYYY-MM-DD"),
       risk_level: form.report_type === "risk" ? form.risk_level : undefined,
+      window: form.report_type === "enrollment" ? form.window : undefined,
     };
   }, [form]);
 
-  const preview = useReportPreview(applied && { ...applied, page: page.current, page_size: page.pageSize }, !!applied);
+  // Bảng xem trước luôn đi theo loại báo cáo + bộ lọc đang chọn (đổi loại/bộ lọc là bảng đổi ngay, về trang 1)
+  const ready = form.report_type === "traffic" || !!form.academic_year;
+  const paramsKey = JSON.stringify(params);
+  useEffect(() => { setPage((p) => (p.current === 1 ? p : { ...p, current: 1 })); }, [paramsKey]);
+  const preview = useReportPreview(ready && { ...params, page: page.current, page_size: page.pageSize }, ready);
 
-  const columns = (preview.data?.columns ?? []).map((c) => ({
+  // Trong lúc tải loại báo cáo mới, không hiện tạm cột/dòng của loại cũ
+  const data = preview.data?.report_type === form.report_type ? preview.data : undefined;
+  const columns = (data?.columns ?? []).map((c) => ({
     title: c.title, dataIndex: c.key, key: c.key,
     align: NUMERIC.includes(c.kind) ? "right" : undefined,
     render: RENDERERS[c.kind] ?? ((v) => v),
@@ -89,7 +96,7 @@ export default function AdminReports() {
       <div className="filter-bar">
         <b>Loại báo cáo:</b>
         <Select aria-label="Loại báo cáo" style={{ width: 300 }} value={form.report_type} options={REPORT_TYPES}
-          onChange={(report_type) => set({ report_type })} />
+          onChange={(report_type) => set({ report_type, risk_level: undefined })} />
         {form.report_type !== "traffic" ? (
           <>
             <TermFilterBar filters={filters} term={form} onTermChange={(t) => set({ ...t, course_id: undefined })}
@@ -99,6 +106,11 @@ export default function AdminReports() {
               disabled={!courseFaculty} value={form.course_id} onChange={(course_id) => set({ course_id })}
               options={courseOptions}
               showSearch optionFilterProp="label" />
+            {form.report_type === "enrollment" && (
+              <Select aria-label="Khoảng tính tương tác" style={{ width: 210 }} value={form.window}
+                onChange={(window) => set({ window })}
+                options={ENG_WINDOWS.map((w) => ({ value: w.value, label: `Tương tác: ${w.value ? `${w.value} ngày gần nhất` : "từ đầu kỳ"}` }))} />
+            )}
             {form.report_type === "risk" && (
               <Select aria-label="Mức rủi ro" style={{ width: 170 }} allowClear placeholder="Mọi mức rủi ro" value={form.risk_level}
                 onChange={(risk_level) => set({ risk_level })}
@@ -113,32 +125,29 @@ export default function AdminReports() {
             placeholder={["Từ ngày (mặc định 7 ngày)", "Đến ngày"]} />
         )}
         <span className="spacer" />
-        <Button type="primary" onClick={() => { setPage((p) => ({ ...p, current: 1 })); setApplied(params); }}>Xem trước</Button>
+        <Button type="primary" loading={preview.isFetching} onClick={() => preview.refetch()}>Làm mới</Button>
         <Button onClick={() => onExport("xlsx")} loading={exporting === "xlsx"}>Xuất Excel</Button>
         <Button onClick={() => onExport("pdf")} loading={exporting === "pdf"}>Xuất PDF</Button>
       </div>
 
       <Card
-        title={preview.data ? preview.data.title : "Xem trước dữ liệu"}
-        extra={preview.data && <span className="muted">{fmtInt(preview.data.total)} dòng</span>}
+        title={data ? data.title : REPORT_TYPES.find((t) => t.value === form.report_type)?.label}
+        extra={data && <span className="muted">{fmtInt(data.total)} dòng</span>}
       >
-        {!applied ? (
-          <Empty description="Chọn loại báo cáo, bộ lọc rồi nhấn “Xem trước”. Có thể xuất file ngay mà không cần xem trước." />
+        {!ready ? (
+          <Empty description="Đang tải danh sách học kỳ…" />
         ) : (
           <>
             {preview.error && <Typography.Text type="danger">{preview.error?.response?.data?.detail ?? "Không tải được dữ liệu"}</Typography.Text>}
             <Table
               size="small" rowKey="__row" columns={columns}
-              dataSource={(preview.data?.items ?? []).map((row, i) => ({ ...row, __row: (page.current - 1) * page.pageSize + i }))}
+              dataSource={(data?.items ?? []).map((row, i) => ({ ...row, __row: (page.current - 1) * page.pageSize + i }))}
               loading={preview.isFetching} scroll={{ x: "max-content" }}
-              pagination={{ ...page, total: preview.data?.total ?? 0, showSizeChanger: true, pageSizeOptions: [20, 50, 100, 200], showTotal: (t) => `${fmtInt(t)} dòng` }}
+              pagination={{ ...page, total: data?.total ?? 0, showSizeChanger: true, pageSizeOptions: [20, 50, 100, 200], showTotal: pageRange("dòng") }}
               onChange={(p) => setPage({ current: p.current, pageSize: p.pageSize })}
             />
           </>
         )}
-        <Space style={{ marginTop: 8 }} className="muted">
-          PDF tối đa 5.000 dòng, Excel tối đa 200.000 dòng. Ô “–” là chưa có dữ liệu để tính (khác 0%).
-        </Space>
       </Card>
     </>
   );

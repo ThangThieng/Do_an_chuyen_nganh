@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-# Thứ tự mức rủi ro: RED -> YELLOW -> GREEN
-LEVEL_RANK = "CASE risk_level WHEN 'RED' THEN 0 WHEN 'YELLOW' THEN 1 ELSE 2 END"
+# Thứ tự mức rủi ro: RED -> YELLOW -> GRAY (chưa đủ dữ liệu, cần xem lại) -> GREEN
+LEVEL_RANK = "CASE risk_level WHEN 'RED' THEN 0 WHEN 'YELLOW' THEN 1 WHEN 'GRAY' THEN 2 ELSE 3 END"
 
 # SV "có tương tác trong học kỳ" (khớp total_active_students của fact_course_progress_daily): có ít nhất 1 log từ
 # ngày bắt đầu môn (weekly_activity chỉ đếm log từ startdate), HOẶC không có dòng log nào nhưng có bài nộp / lượt

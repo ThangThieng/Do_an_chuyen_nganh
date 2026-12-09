@@ -21,7 +21,8 @@ def ctx(student):
 
 def test_risk_reason_keeps_previous_wording():
     assert attendance_text.risk_reason(SESSIONS) == "Vắng 3/15 buổi (20%)"
-    assert attendance_text.risk_reason(GRADEBOOK) == "Chuyên cần 75% theo sổ điểm (vắng 25%)"
+    # Luật v2: sổ điểm chỉ là điểm chuyên cần cả kỳ, không gọi là "tỷ lệ vắng"
+    assert attendance_text.risk_reason(GRADEBOOK) == "Điểm chuyên cần trong sổ điểm 75/100"
 
 
 def test_message_never_invents_sessions_for_gradebook():

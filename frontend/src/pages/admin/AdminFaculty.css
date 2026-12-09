@@ -1,0 +1,42 @@
+/* Trang Khoa / Bộ môn (admin) – theo hình tham chiếu. Dùng chung các lớp ov-* của AdminOverview.css. */
+.fc-crumb { display: flex; align-items: center; gap: 10px; font-size: 14.5px; margin: 0 0 12px; color: var(--secondary); flex-wrap: wrap; }
+.fc-crumb a { color: var(--secondary); }
+.fc-crumb a:hover { color: var(--ui-primary, #256abf); }
+.fc-crumb .sep { color: #9ca3af; }
+.fc-crumb .on { color: #111827; font-weight: 600; }
+
+.fc-toolbar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center;
+  padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+.fc-pill { display: inline-block; min-width: 58px; padding: 1px 8px; border-radius: 6px; text-align: center;
+  font-variant-numeric: tabular-nums; }
+
+/* Khối so sánh các môn: 3 cột thẳng hàng từng dòng */
+.cc-grid { display: grid; grid-template-columns: minmax(180px, 300px) minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
+.cc-head, .cc-row { display: contents; }
+.cc-title { font-weight: 600; color: #111827; padding-bottom: 8px; }
+.cc-ref-label { position: relative; font-size: 12px; color: var(--muted); text-align: right; padding: 2px 52px 8px 0; }
+.cc-risk-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-left: 1px solid #e5e7eb; padding-left: 20px; }
+.cc-legend { display: inline-flex; gap: 12px; font-weight: 400; font-size: 12px; color: var(--secondary); }
+.cc-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.cc-row > div { padding: 5px 0; display: flex; align-items: center; min-width: 0; }
+.cc-row.clickable > div { cursor: pointer; }
+.cc-row:hover > div { background: #f5f8fd; }
+.cc-row.dim > div { opacity: 0.35; }
+.cc-name { font-size: 13.5px; color: #1f2937; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block !important; line-height: 24px; }
+.cc-bar-cell > *, .cc-risk-cell > * { flex: 1; }
+.cc-track { position: relative; height: 18px; margin-right: 52px; }
+.cc-bar { height: 100%; border-radius: 3px; }
+.cc-value { position: absolute; top: 0; line-height: 18px; font-size: 13px; font-weight: 600; color: #111827; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cc-ref { position: absolute; top: -6px; bottom: -6px; border-left: 1.5px dashed #6b7280; }
+.cc-risk-cell { border-left: 1px solid #e5e7eb; padding-left: 20px !important; }
+.cc-stack { display: flex; height: 18px; border-radius: 3px; overflow: hidden; gap: 2px; background: #fff; }
+.cc-nodata { font-size: 12px; color: var(--muted); line-height: 18px; }
+
+@media (max-width: 900px) {
+  .cc-grid { grid-template-columns: minmax(0, 1fr); }
+  .cc-ref-label, .cc-risk-head { display: none; }
+  .cc-risk-cell { border-left: 0; padding-left: 0 !important; }
+  .cc-row > .cc-name { padding-top: 10px; }
+}
+.fc-toolbar { min-width: 0; max-width: 100%; }
+.fc-toolbar .ant-segmented { max-width: 100%; overflow-x: auto; }

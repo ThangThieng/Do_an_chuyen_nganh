@@ -7,6 +7,7 @@
   .\scripts\lms.ps1 ingest         # nạp CSV Moodle thật ($env:REAL_DATA_DIR = thư mục chứa Data_11-2026\ và NEW\NEW\)
   .\scripts\lms.ps1 etl-backfill   # tính lịch sử 3 bảng fact từ 13/09/2026
   .\scripts\lms.ps1 etl-content    # nội dung môn + mức dùng Moodle tại LMS_AS_OF (bảng V018, không tính lại rủi ro)
+  .\scripts\lms.ps1 etl-engagement # hồ sơ tương tác môn 7/14/30 ngày/đầu kỳ tại LMS_AS_OF (bảng V019, không tính lại rủi ro)
   .\scripts\lms.ps1 users          # tạo/cập nhật tài khoản (cần $env:BACKEND_SEED_PASSWORD)
   .\scripts\lms.ps1 api | web      # chạy API :8000 / frontend dev :5173
   .\scripts\lms.ps1 moodle-stub    # máy chủ Moodle 3.9 mô phỏng :8091 (kênh tin nhắn; hộp tin /stub/inbox)
@@ -19,7 +20,7 @@
 #>
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet("setup", "ingest", "etl-backfill", "etl-content", "users", "api", "web", "moodle-stub", "etl", "messaging-check",
+    [ValidateSet("setup", "ingest", "etl-backfill", "etl-content", "etl-engagement", "users", "api", "web", "moodle-stub", "etl", "messaging-check",
                  "test", "e2e", "bench", "docker")]
     [string]$Command
 )
@@ -47,6 +48,7 @@ switch ($Command) {
     }
     "etl-backfill" { Invoke-Step "ETL backfill" { python -m etl.jobs.backfill --from 2026-09-13 } }
     "etl-content" { Invoke-Step "ETL nội dung môn" { python -m etl.jobs.job_course_content } }
+    "etl-engagement" { Invoke-Step "ETL hồ sơ tương tác môn" { python -m etl.jobs.job_course_engagement } }
     "users" { Invoke-Step "Đồng bộ tài khoản" { python -m backend.app.cli sync-users } }
     "api" { python -m uvicorn backend.app.main:app --port 8000 }
     "web" { Push-Location frontend; npm run dev; Pop-Location }

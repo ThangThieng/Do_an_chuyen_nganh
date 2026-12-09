@@ -3,8 +3,9 @@ Luật cảnh báo theo môn (chức năng 1 – màn hình "Thiết lập cản
 
 Xem trước và áp dụng CHẤM LẠI snapshot mới nhất của môn bằng ĐÚNG hàm chấm điểm của ETL
 (etl.transform.risk_rules.score_student) trên dữ liệu đã lưu trong fact_student_risk_summary – mọi đầu vào của luật
-(số buổi, số ngày chưa vào, số bài, chi tiết điểm danh theo hoạt động, bỏ nộp liên tiếp) đều có sẵn trong dòng snapshot,
-trung vị lớp tính lại từ cùng snapshot. Không cần kết nối Moodle.
+(số buổi, số ngày chưa vào, số bài, chi tiết điểm danh theo hoạt động, bỏ nộp liên tiếp) có sẵn trong dòng snapshot;
+đầu vào riêng của luật v2 (số ngày hoạt động, trung vị lớp, C2 áp dụng, số bài mạnh...) nằm ở cột risk_inputs.
+Không cần kết nối Moodle.
 Snapshot các ngày trước giữ nguyên kết quả theo luật cũ (rule_set_id trên từng dòng).
 """
 from __future__ import annotations
@@ -20,10 +21,11 @@ from etl.rules import (BOUNDS, EXTRA_RULE_TYPES, PRESETS, RuleSet, active_rule_s
                        diff_from, effective_params, validate_params)
 from etl.transform.risk_rules import score_student
 
-LEVELS = ("RED", "YELLOW", "GREEN")
+LEVELS = ("RED", "YELLOW", "GREEN", "GRAY")
+LEVEL_SORT = {"RED": 0, "YELLOW": 1, "GRAY": 2, "GREEN": 3}
 SCORE_INPUTS = """user_id, student_code, student_name, total_sessions, absent_sessions, days_since_last_access,
        access_count_14d, total_assignments, missing_assignments_count, max_consecutive_missing, attendance_detail,
-       attendance_source, risk_level, risk_score, risk_reasons, rule_set_id"""
+       attendance_source, attendance_days, risk_level, risk_score, risk_reasons, rule_set_id, risk_inputs"""
 
 
 def _json(value):
@@ -78,15 +80,23 @@ def snapshot_rows(conn: Connection, course_id: int, snapshot_date: date) -> list
     for r in rows:
         r["attendance_detail"] = _json(r["attendance_detail"])
         r["risk_reasons"] = _json(r["risk_reasons"])
+        r["risk_inputs"] = _json(r["risk_inputs"]) or {}
     return rows
 
 
 def rescore(rows: list[dict], params: dict) -> list[dict]:
-    """Chấm lại cả lớp theo params bằng hàm của ETL. Trung vị lớp tính trên chính snapshot này."""
+    """
+    Chấm lại cả lớp theo params bằng hàm của ETL, với đúng đầu vào ETL đã lưu (risk_inputs). Trung vị số ngày hoạt
+    động của lớp lấy từ risk_inputs (ETL tính trên toàn lớp); snapshot cũ chưa có thì tính lại trên chính snapshot.
+    """
     if not rows:
         return []
-    median = float(statistics.median(int(r["access_count_14d"]) for r in rows))
-    return [score_student(r, median, thresholds=params["thresholds"], weights=params["weights"],
+    medians = [r["risk_inputs"].get("class_median_days") for r in rows if r["risk_inputs"]]
+    if medians and medians[0] is not None:
+        median = float(medians[0])
+    else:
+        median = float(statistics.median(int(r["risk_inputs"].get("active_days_14d") or 0) for r in rows))
+    return [score_student({**r, **r["risk_inputs"]}, median, thresholds=params["thresholds"], weights=params["weights"],
                           level_rules=params["level_rules"], extra_rules=params.get("extra_rules", ())) for r in rows]
 
 
@@ -102,8 +112,7 @@ def preview(rows: list[dict], params: dict) -> dict:
                                 from_level=r["risk_level"], to_level=x["risk_level"],
                                 from_score=r["risk_score"], to_score=x["risk_score"],
                                 reasons=caused or x["risk_reasons"]))
-    order = {"RED": 0, "YELLOW": 1, "GREEN": 2}
-    changes.sort(key=lambda c: (order[c["to_level"]], c["student_code"] or ""))
+    changes.sort(key=lambda c: (LEVEL_SORT[c["to_level"]], c["student_code"] or ""))
     return dict(total=len(rows), before=before, after=after, changed=len(changes), changes=changes)
 
 
@@ -147,12 +156,13 @@ def apply_to_snapshot(conn: Connection, course_id: int, snapshot_date: date, rul
     counts = {lv: sum(x["risk_level"] == lv for x in results) for lv in LEVELS}
     conn.execute(text("""
         UPDATE analytics.fact_course_progress_daily
-        SET red_count = :red, yellow_count = :yellow, green_count = :green, rule_set_id = :rule_set_id
+        SET red_count = :red, yellow_count = :yellow, green_count = :green, gray_count = :gray,
+            rule_set_id = :rule_set_id
         WHERE course_id = :course_id AND stat_date = :d"""),
-        {"red": counts["RED"], "yellow": counts["YELLOW"], "green": counts["GREEN"], "rule_set_id": rule_set_id,
-         "course_id": course_id, "d": snapshot_date})
+        {"red": counts["RED"], "yellow": counts["YELLOW"], "green": counts["GREEN"], "gray": counts["GRAY"],
+         "rule_set_id": rule_set_id, "course_id": course_id, "d": snapshot_date})
     return dict(snapshot_date=snapshot_date, total=len(rows), red=counts["RED"], yellow=counts["YELLOW"],
-                green=counts["GREEN"])
+                green=counts["GREEN"], gray=counts["GRAY"])
 
 
 def presets_payload() -> list[dict]:

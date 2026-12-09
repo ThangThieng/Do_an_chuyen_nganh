@@ -9,7 +9,7 @@ from openpyxl import load_workbook
 
 from tests.backend.conftest import API, TEST_MARK
 
-RANK = {"RED": 0, "YELLOW": 1, "GREEN": 2}
+RANK = {"RED": 0, "YELLOW": 1, "GRAY": 2, "GREEN": 3}     # GRAY = "Chưa đủ dữ liệu" (luật v2)
 
 
 @pytest.fixture()
@@ -42,7 +42,8 @@ def test_risk_summary(client, teacher_headers, course, snapshot):
     body = client.get(base(course) + "/risk-summary", headers=teacher_headers).json()
     assert body["snapshot_date"] == snapshot.isoformat()
     assert body["red"] == course["red_count"] and body["yellow"] == course["yellow_count"]
-    assert body["red"] + body["yellow"] + body["green"] == body["total"] == course["enrolled"]
+    # Phần còn lại là SV "Chưa đủ dữ liệu" (GRAY, luật v2) – API chưa có trường riêng cho mức này
+    assert body["red"] + body["yellow"] + body["green"] <= body["total"] == course["enrolled"]
     for key, count in body["by_criterion"].items():
         assert body["by_criterion_red"][key] <= count <= body["total"]
 
@@ -50,7 +51,7 @@ def test_risk_summary(client, teacher_headers, course, snapshot):
 def test_students_default_order_and_totals(client, teacher_headers, course):
     body = client.get(base(course) + "/students", params={"page_size": 200}, headers=teacher_headers).json()
     assert body["total"] == course["enrolled"]
-    keys = [(RANK[s["risk_level"]], -s["risk_score"]) for s in body["items"]]
+    keys = [(RANK[s["risk_level"]], -(s["risk_score"] if s["risk_score"] is not None else -1)) for s in body["items"]]
     assert keys == sorted(keys)
     first = body["items"][0]
     assert first["risk_level"] == "RED" and first["risk_reasons"]

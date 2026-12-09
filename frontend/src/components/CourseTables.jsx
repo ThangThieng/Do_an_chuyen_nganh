@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useCourseStudents, useFacultyCourses } from "../api/hooks.js";
 import { RISK, SERIES } from "../theme/tokens.js";
 import { fmtDaysSince, fmtInt, fmtPercent } from "../utils/format.js";
-import { Rate, RiskBadge } from "./common.jsx";
+import { Rate, RiskBadge, pageRange } from "./common.jsx";
 
 const rateBar = (value) => (
   <div style={{ minWidth: 150 }}>
@@ -74,7 +74,7 @@ export function CourseStudentsTable({ courseId, onPick }) {
       <Table
         rowKey="user_id" size="small" loading={isLoading || isFetching} dataSource={data?.items ?? []} scroll={{ x: "max-content" }}
         onRow={(r) => ({ onClick: () => onPick?.(r.user_id), style: { cursor: onPick ? "pointer" : "default" } })}
-        pagination={{ ...page, total: data?.total ?? 0, showSizeChanger: true, pageSizeOptions: [20, 50, 100, 200], showTotal: (t) => `${fmtInt(t)} sinh viên` }}
+        pagination={{ ...page, total: data?.total ?? 0, showSizeChanger: true, pageSizeOptions: [20, 50, 100, 200], showTotal: pageRange("sinh viên") }}
         onChange={(pagination) => setPage({ current: pagination.current, pageSize: pagination.pageSize })}
         columns={[
           { title: "MSSV", dataIndex: "student_code" },

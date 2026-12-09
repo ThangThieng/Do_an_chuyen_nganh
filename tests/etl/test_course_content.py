@@ -69,8 +69,8 @@ def test_job_on_test_db(job_result):
                COUNT(*) FILTER (WHERE attendance_items > 0), COUNT(*) FILTER (WHERE attendance_items > 0 AND attendance_graded = 0),
                COUNT(*) FILTER (WHERE attendance_items = 0)
         FROM analytics.fact_course_usage WHERE stat_date = :d""")
-    assert (n, no_work, items, with_items, no_grades, no_items) == (38, 3, 25, 22, 8, 16)   # B-25: 3/38 (bài ẩn không tính)
+    assert (n, no_work, items, with_items, no_grades, no_items) == (37, 3, 25, 22, 8, 15)   # B-25: 3/37 (bài ẩn không tính); môn cao học 13982 đã loại (ETL_EXCLUDED_COURSE_IDS)
     resources, unnamed = q("""SELECT COUNT(*), COUNT(*) FILTER (WHERE name IS NULL) FROM analytics.fact_course_module_access
                               WHERE stat_date = :d AND module = 'resource'""")
-    assert resources == unnamed == 440
+    assert resources == unnamed == 431      # 440 trừ 9 tài liệu của môn cao học 13982 đã loại
 

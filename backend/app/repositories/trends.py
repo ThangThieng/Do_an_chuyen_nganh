@@ -88,7 +88,8 @@ def risk_trend(conn: Connection, academic_year: str, semester: int, today: date,
 
     rows = fetch_all(conn, f"""
         WITH days AS (
-            SELECT course_id, stat_date, red_count, yellow_count, green_count, rule_set_id, {period} AS period
+            SELECT course_id, stat_date, red_count, yellow_count, green_count, gray_count, rule_set_id,
+                   {period} AS period
             FROM analytics.fact_course_progress_daily
             WHERE {where(conditions)}
         ), last_of_period AS (
@@ -98,7 +99,7 @@ def risk_trend(conn: Connection, academic_year: str, semester: int, today: date,
         )
         SELECT period, MIN(stat_date) AS first_date, MAX(stat_date) AS stat_date,
                SUM(red_count) AS red, SUM(yellow_count) AS yellow, SUM(green_count) AS green,
-               COUNT(*) AS courses
+               SUM(gray_count) AS gray, COUNT(*) AS courses
         FROM last_of_period
         GROUP BY period
         ORDER BY period""", params)
@@ -106,7 +107,7 @@ def risk_trend(conn: Connection, academic_year: str, semester: int, today: date,
     series = []
     for r in rows:
         red, yellow, green = int(r["red"]), int(r["yellow"]), int(r["green"])
-        total = red + yellow + green
+        total = red + yellow + green + int(r["gray"])          # luật v2: mẫu số gồm cả SV "Chưa đủ dữ liệu"
         if granularity == "day":
             start = end = r["period"]
             label = r["period"].strftime("%d/%m")

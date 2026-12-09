@@ -27,7 +27,8 @@ def compute(ctx: JobContext, dataset: CourseDataset | None = None) -> JobStats:
     with ctx.analytics.begin() as conn:
         counts = read_frame(conn, load_sql("risk_level_counts"),
                             {"course_ids": ds.course_ids, "stat_date": ds.as_of.date()})
-        risk_counts = {int(r.course_id): (int(r.red_count), int(r.yellow_count), int(r.green_count))
+        risk_counts = {int(r.course_id): (int(r.red_count), int(r.yellow_count), int(r.green_count),
+                                          int(r.gray_count))
                        for r in counts.itertuples(index=False)}
         rule_of = {int(r.course_id): int(r.rule_set_id) for r in
                    read_frame(conn, load_sql("risk_rule_of_day"),

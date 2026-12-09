@@ -35,11 +35,16 @@ def few_days_text(r: Mapping) -> str:
 
 
 def risk_reason(r: Mapping) -> str:
-    """Lý do C1 trong bảng cảnh báo, ví dụ 'Vắng 3/15 buổi (20%)' hoặc 'Chuyên cần 75% theo sổ điểm (vắng 25%)'."""
+    """
+    Lý do C1 trong bảng cảnh báo, ví dụ 'Vắng 3/15 buổi (20%)' hoặc 'Điểm chuyên cần trong sổ điểm 75/100'.
+    Theo buổi: mẫu số là số buổi biết rõ (bỏ buổi vắng có phép và buổi không có bản ghi – luật v2).
+    Sổ điểm chỉ là điểm chuyên cần cả kỳ, không suy ra số buổi hay tỷ lệ vắng.
+    """
     total, absent = _counts(r)
     if is_gradebook(r):
-        return f"Chuyên cần {total - absent}% theo sổ điểm (vắng {absent}%)"
-    return f"Vắng {absent}/{total} buổi ({absent / total:.0%})"
+        return f"Điểm chuyên cần trong sổ điểm {total - absent}/100"
+    known = total - int(r.get("excused_sessions") or 0) - int(r.get("unknown_sessions") or 0)
+    return f"Vắng {absent}/{known} buổi ({absent / known:.0%})" if known else f"Vắng {absent} buổi"
 
 
 def message_phrase(r: Mapping) -> str:

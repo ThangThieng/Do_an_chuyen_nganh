@@ -2,6 +2,7 @@
  * Hệ thống › Sao lưu & phục hồi dữ liệu CSDL phân tích.
  * Phục hồi thay TOÀN BỘ dữ liệu hiện tại -> bắt buộc gõ lại tên file để xác nhận.
  */
+import { pageRange } from "../../components/common.jsx";
 import { Alert, App, Button, Card, Descriptions, Input, Modal, Popconfirm, Space, Table, Typography } from "antd";
 import { useState } from "react";
 import { downloadFile, errorMessage, errorText } from "../../api/client.js";
@@ -96,19 +97,12 @@ export default function AdminBackups() {
         <Button type="primary" loading={create.isPending} onClick={onCreate}>Tạo bản sao lưu</Button>
       </div>
       <Alert type="info" showIcon style={{ marginBottom: 16 }}
-        message="Bản sao lưu chứa toàn bộ dữ liệu của CSDL phân tích"
-        description={(
-          <>
-            Gồm 3 bảng fact, nhật ký ETL, tài khoản Dashboard và nhật ký can thiệp; lưu dạng file zip (CSV từng bảng + manifest.json).
-            Cấu trúc bảng do migration quản lý nên chỉ phục hồi được bản sao lưu có cùng phiên bản CSDL với hệ thống hiện tại.
-            Dữ liệu Moodle không nằm trong bản sao lưu vì hệ thống chỉ đọc Moodle.
-          </>
-        )} />
+        message="Bản sao lưu gồm dữ liệu phân tích và tài khoản. Chỉ có thể phục hồi trên cùng phiên bản cơ sở dữ liệu." />
       <Card title="Các bản sao lưu"
         extra={backups.data && <span className="muted">Thư mục trên máy chủ: <code>{backups.data.directory}</code></span>}>
         {backups.error && <Alert type="error" showIcon message={errorText(backups.error)} style={{ marginBottom: 12 }} />}
         <Table rowKey="name" size="small" loading={backups.isLoading} columns={columns} dataSource={backups.data?.items ?? []}
-          scroll={{ x: "max-content" }} pagination={{ pageSize: 10, hideOnSinglePage: true }}
+          scroll={{ x: "max-content" }} pagination={{ pageSize: 10, hideOnSinglePage: true, showTotal: pageRange("bản sao lưu") }}
           locale={{ emptyText: "Chưa có bản sao lưu nào" }}
           expandable={{
             expandedRowRender: (b) => (

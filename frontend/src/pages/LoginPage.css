@@ -1,0 +1,183 @@
+/*
+ * Trang đăng nhập dựng theo ảnh mẫu (2976 × 1407 px).
+ * --u = số px màn hình ứng với 1 px của ảnh mẫu khi ảnh nền phủ kín (background-size: cover),
+ * nên khung đăng nhập luôn co giãn cùng ảnh nền và nằm đúng chỗ như trong mẫu. Mọi kích thước bên dưới
+ * ghi theo px đo trên ảnh mẫu × var(--u).
+ */
+.login-scene {
+  --u: calc(max(100vw, 211.514vh) / 2976);
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  background: #8fa3a6 url("../assets/login/nen-dang-nhap.jpg") center / cover no-repeat;
+  font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+.login-panel {
+  transform: translate(calc(9.5 * var(--u)), calc(27.5 * var(--u)));
+  width: calc(797 * var(--u));
+  box-sizing: border-box;
+  min-height: calc(760 * var(--u));
+  padding: calc(46 * var(--u)) calc(47 * var(--u)) calc(40 * var(--u));
+  border-radius: calc(30 * var(--u));
+  background: rgba(246, 248, 250, 0.88);
+  border: calc(2 * var(--u)) solid rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(calc(22 * var(--u)));
+  -webkit-backdrop-filter: blur(calc(22 * var(--u)));
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: calc(30 * var(--u));
+}
+
+.login-logo {
+  width: calc(127 * var(--u));
+  height: auto;
+  flex: none;
+}
+
+.login-title {
+  position: relative;
+  display: inline-block;
+  margin: calc(7 * var(--u)) 0 0;
+  font-size: calc(45 * var(--u));
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: calc(2.2 * var(--u));
+  color: #0f2468;
+}
+
+.login-subtitle {
+  margin-top: calc(8 * var(--u));
+  font-size: calc(27 * var(--u));
+  line-height: 1.2;
+  font-weight: 600;
+  color: #343f4f;
+}
+
+.login-divider {
+  margin: calc(38 * var(--u)) 0 calc(40 * var(--u));
+  border: 0;
+  border-top: calc(2 * var(--u)) solid #dde2e8;
+}
+
+.login-alert {
+  margin-bottom: calc(20 * var(--u));
+  font-size: calc(22 * var(--u));
+}
+
+/* ---- Form ---- */
+.login-form .ant-form-item {
+  margin-bottom: calc(34 * var(--u));
+}
+
+.login-form .ant-form-item-label {
+  padding: 0 0 calc(12 * var(--u)) !important;
+  line-height: 1.2;
+}
+
+.login-form .ant-form-item-label > label {
+  height: auto;
+  font-size: calc(26.5 * var(--u));
+  font-weight: 600;
+  color: #1b2633;
+}
+
+.login-form .ant-form-item-explain {
+  padding: calc(4 * var(--u)) 0 calc(6 * var(--u));
+  font-size: calc(21 * var(--u));
+}
+
+.login-form .ant-input-affix-wrapper {
+  height: calc(70 * var(--u));
+  padding: 0 calc(26 * var(--u)) 0 calc(28 * var(--u));
+  border-radius: calc(13 * var(--u));
+  border: calc(2 * var(--u)) solid #cfd6dd;
+  background: #fff;
+  box-shadow: none;
+}
+
+.login-form .ant-input-affix-wrapper:hover {
+  border-color: #9fb0c4;
+}
+
+.login-form .ant-input-affix-wrapper-focused,
+.login-form .ant-input-affix-wrapper:focus-within {
+  border-color: #1e388d;
+  box-shadow: 0 0 0 calc(4 * var(--u)) rgba(30, 56, 141, 0.12);
+}
+
+.login-form .ant-input-affix-wrapper .ant-input {
+  font-size: calc(27 * var(--u));
+  color: #1b2633;
+  background: transparent;
+}
+
+.login-form .ant-input-prefix {
+  margin-inline-end: calc(22 * var(--u));
+}
+
+.login-icon {
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
+  fill: none;
+  stroke: #858e9c;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+
+.login-key {
+  width: calc(38 * var(--u));
+  height: calc(38 * var(--u));
+  stroke-width: 1.7;
+}
+
+.login-eye {
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+  cursor: pointer;
+}
+
+.login-form .ant-input-password-icon:hover .login-icon {
+  stroke: #1e388d;
+}
+
+.login-submit.ant-btn {
+  height: calc(73 * var(--u));
+  margin-top: calc(13 * var(--u));
+  border-radius: calc(13 * var(--u));
+  background: #1e388d;
+  font-size: calc(28 * var(--u));
+  font-weight: 600;
+  box-shadow: 0 calc(6 * var(--u)) calc(16 * var(--u)) rgba(30, 56, 141, 0.28);
+}
+
+.login-submit.ant-btn:not(:disabled):hover {
+  background: #26449f !important;
+}
+
+.login-footer {
+  margin-top: calc(36 * var(--u));
+  text-align: center;
+  font-size: calc(22.5 * var(--u));
+  color: #5d6875;
+}
+
+/* Màn hình hẹp (điện thoại, cửa sổ dọc): khung chiếm 92% bề ngang, không bám theo vị trí trong ảnh nữa */
+@media (max-aspect-ratio: 1/1), (max-width: 640px) {
+  .login-scene {
+    --u: calc(min(92vw, 560px) / 831);
+    padding: 24px 0;
+    /* màn dọc chỉ thấy một dải ảnh: lấy dải bên trái (rừng thông, tháp) – không chạm vùng đã xóa khung mẫu */
+    background-position: left center;
+  }
+  .login-panel {
+    transform: none;
+  }
+}

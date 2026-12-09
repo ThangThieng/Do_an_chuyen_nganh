@@ -39,8 +39,8 @@ BOUNDS: dict[str, tuple[float, float]] = dict(RISK_RULE_BOUNDS)
 FIELD_LABELS = {
     "absence_yellow": "Ngưỡng vắng (cần lưu ý)", "absence_red": "Ngưỡng vắng (nguy cơ cao)",
     "missing_yellow": "Ngưỡng thiếu bài (cần lưu ý)", "missing_red": "Ngưỡng thiếu bài (nguy cơ cao)",
-    "inactive_yellow_days": "Số ngày chưa vào (cần lưu ý)", "inactive_red_days": "Số ngày chưa vào (nguy cơ cao)",
-    "low_access_ratio": "Tỷ lệ so với trung vị lớp",
+    "inactive_yellow_days": "Số ngày chưa vào (cần lưu ý)", "inactive_red_days": "Số ngày chưa vào (ưu tiên cao)",
+    "low_access_ratio": "Tỷ lệ số ngày hoạt động so với trung vị lớp",
     "attendance": "Trọng số vắng học", "inactivity": "Trọng số không tương tác", "assignment": "Trọng số thiếu bài tập",
 }
 
@@ -59,18 +59,20 @@ def _preset(thresholds: dict, weights: tuple[float, float, float], extra_rules: 
     return p
 
 
-# Mẫu luật theo loại môn (Mục 4.4) – giá trị đề xuất ban đầu, hiệu chỉnh lại trên dữ liệu 5 khoa
+# Mẫu luật theo loại môn (Mục 4.4) – luật v2 (09/12/2026): ngưỡng vắng mặc định đã theo quy chế (10% / 20%), nên
+# các mẫu không nới ngưỡng vắng nữa. Trọng số chỉ còn dùng cho điểm ưu tiên trong cùng mức.
 PRESETS: dict[str, dict] = {
-    "DEFAULT": dict(name="Mặc định của trường", description="Luật chung v1.1 áp dụng cho mọi môn",
+    "DEFAULT": dict(name="Mặc định của trường", description="Luật chung v2 áp dụng cho mọi môn",
                     params=default_params()),
-    "THEORY": dict(name="Lý thuyết", description="Ít bài lớn; vắng nhiều buổi lý thuyết là dấu hiệu quan trọng",
-                   params=_preset(dict(absence_red=0.25, missing_yellow=0.34, missing_red=0.67), (0.40, 0.30, 0.30),
-                                  [dict(type="absence_rate", percent=25, level="RED")])),
-    "PRACTICE": dict(name="Thực hành", description="Buổi thực hành mỗi tuần; vắng 2 buổi thực hành là nguy cơ cao",
-                     params=_preset(dict(absence_yellow=0.10, absence_red=0.20, missing_red=0.40), (0.40, 0.20, 0.40),
+    "THEORY": dict(name="Lý thuyết", description="Ít bài lớn: mỗi bài nặng hơn nên ngưỡng tỷ lệ thiếu bài cao hơn",
+                   params=_preset(dict(missing_yellow=0.34, missing_red=0.67), (0.40, 0.30, 0.30), [])),
+    "PRACTICE": dict(name="Thực hành", description="Phải dự đủ buổi thực hành (Đ.14.7 QĐ 600); vắng 2 buổi thực hành "
+                                                   "là nguy cơ cao",
+                     params=_preset(dict(missing_red=0.40), (0.40, 0.20, 0.40),
                                     [dict(type="absent_sessions", count=2, attendance_name="thực hành", level="RED")])),
-    "PROJECT": dict(name="Đồ án", description="Nộp báo cáo tiến độ hằng tuần; bỏ 2 bài liên tiếp là nguy cơ cao",
-                    params=_preset(dict(absence_red=0.25, missing_yellow=0.15, missing_red=0.40), (0.30, 0.20, 0.50),
+    "PROJECT": dict(name="Đồ án", description="Nộp báo cáo tiến độ hằng tuần; bỏ 2 bài liên tiếp (bài phần lớn lớp đã "
+                                              "nộp) là nguy cơ cao",
+                    params=_preset(dict(missing_yellow=0.15, missing_red=0.40), (0.30, 0.20, 0.50),
                                    [dict(type="consecutive_missing", count=2, level="RED")])),
 }
 

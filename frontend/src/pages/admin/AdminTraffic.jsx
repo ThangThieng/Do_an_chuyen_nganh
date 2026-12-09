@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useFilters, useTrafficHeatmap, useTrafficHourly, useTrafficRealtime } from "../../api/hooks.js";
 import TrafficDualAxisChart, { PeakLegend, trafficColumnsFor } from "../../charts/TrafficDualAxisChart.jsx";
 import TrafficHeatmap, {
-  HEATMAP_SCOPE_NOTE, OperationHints, heatmapRange, heatmapTableColumns,
+  OperationHints, heatmapRange, heatmapTableColumns,
 } from "../../charts/TrafficHeatmap.jsx";
 import { ChartCard, KpiCard } from "../../components/common.jsx";
 import { fmtDateTime, fmtDecimal, fmtHour, fmtInt } from "../../utils/format.js";
@@ -118,7 +118,6 @@ export default function AdminTraffic() {
               <>
                 <TrafficHeatmap matrix={heatmap.data.matrix} metric="online" />
                 <OperationHints matrix={heatmap.data.matrix} />
-                <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>{HEATMAP_SCOPE_NOTE}</div>
               </>
             )}
           </ChartCard>

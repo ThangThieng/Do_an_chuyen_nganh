@@ -8,7 +8,6 @@ Tiền điều kiện: dữ liệu 5 khoa đã backfill tới LMS_AS_OF. Mọi d
 from __future__ import annotations
 
 import socket
-import statistics
 import threading
 import time
 import uuid
@@ -112,8 +111,9 @@ def test_faculty_comparison_reconciles_with_kpis(client, admin_headers):
     assert sum(i["active"] for i in cmp["items"]) == kpi["total_active"]
     assert kpi["unique_students"] == cmp["school"]["unique_students"] <= sum(i["unique_students"] for i in cmp["items"])
     for i in cmp["items"]:
-        assert i["red"] + i["yellow"] + i["green"] == i["enrolled"]
-        assert abs(i["red_rate"] + i["yellow_rate"] + i["green_rate"] - 100) < 0.05
+        # Phần còn lại là SV "Chưa đủ dữ liệu" (GRAY, luật v2) – API chưa có trường riêng cho mức này
+        assert i["red"] + i["yellow"] + i["green"] <= i["enrolled"]
+        assert i["red_rate"] + i["yellow_rate"] + i["green_rate"] <= 100.05
 
 
 def test_school_trend_ends_at_current_distribution(client, admin_headers):
@@ -179,31 +179,35 @@ def test_meta_rule_equals_etl_configuration(client, admin_headers):
 
 
 def test_every_stored_score_is_reproducible_from_its_rule(db, snapshot):
-    """Σ đóng góp == risk_score và mức suy ra == risk_level cho MỌI dòng snapshot hôm nay (theo rule_set_id đã lưu)."""
+    """
+    Mức và điểm ưu tiên đã lưu == chấm lại từ đầu vào đã lưu (cột chỉ số + risk_inputs, trung vị số ngày hoạt động
+    của lớp trong risk_inputs) theo bộ luật rule_set_id của từng dòng, cho MỌI dòng snapshot hôm nay.
+    """
     rules = {r[0]: r[1] for r in db.execute("SELECT rule_set_id, params FROM analytics.risk_rule_set").fetchall()}
-    global_levels = next(p["level_rules"] for i, p in rules.items() if i == 1)
-    rows = db.execute("""SELECT course_id, total_sessions, absent_sessions, days_since_last_access, access_count_14d,
-                                total_assignments, missing_assignments_count, max_consecutive_missing, attendance_detail,
-                                risk_score, risk_level, rule_set_id
+    rows = db.execute("""SELECT total_sessions, absent_sessions, days_since_last_access, total_assignments,
+                                missing_assignments_count, max_consecutive_missing, attendance_detail, attendance_source,
+                                attendance_days, risk_inputs, risk_score, risk_level, rule_set_id
                          FROM analytics.fact_student_risk_summary WHERE snapshot_date = %s""", (snapshot,)).fetchall()
-    by_course: dict[int, list] = {}
-    for r in rows:
-        by_course.setdefault(r[0], []).append(r)
     checked = 0
-    for course_rows in by_course.values():
-        median = float(statistics.median(r[4] for r in course_rows))
-        for r in course_rows:
-            p = rules[r[11]]
-            res = score_student(dict(total_sessions=r[1], absent_sessions=r[2], days_since_last_access=r[3],
-                                     access_count_14d=r[4], total_assignments=r[5], missing_assignments_count=r[6],
-                                     max_consecutive_missing=r[7], attendance_detail=r[8]), median,
-                                p["thresholds"], p["weights"], global_levels, p["extra_rules"])
-            assert (res["risk_score"], res["risk_level"]) == (r[9], r[10])
-            checked += 1
+    for r in rows:
+        p, inputs = rules[r[12]], r[9]
+        res = score_student(dict(total_sessions=r[0], absent_sessions=r[1], days_since_last_access=r[2],
+                                 total_assignments=r[3], missing_assignments_count=r[4], max_consecutive_missing=r[5],
+                                 attendance_detail=r[6], attendance_source=r[7], attendance_days=r[8], **inputs),
+                            float(inputs["class_median_days"]), p["thresholds"], p["weights"], p["level_rules"],
+                            p["extra_rules"])
+        assert (res["risk_score"], res["risk_level"]) == (r[10], r[11])
+        checked += 1
     assert checked == len(rows) > 0
 
 
 # ----------------------------------------------------------------------------- chức năng 1: luật theo môn
+def _levels(summary: dict) -> dict:
+    """Số SV theo mức từ /risk-summary; GRAY ("Chưa đủ dữ liệu", luật v2) = phần còn lại của sĩ số."""
+    gray = summary["total"] - summary["red"] - summary["yellow"] - summary["green"]
+    return {"RED": summary["red"], "YELLOW": summary["yellow"], "GREEN": summary["green"], "GRAY": gray}
+
+
 def test_course_rule_preview_save_apply_and_reset(client, teacher_headers, other_teacher_headers, course, db, snapshot):
     url = teacher_base(course) + "/risk-rules"
     state = client.get(url, headers=teacher_headers).json()
@@ -213,13 +217,13 @@ def test_course_rule_preview_save_apply_and_reset(client, teacher_headers, other
     params = PRESETS["PROJECT"]["params"]
     body = {"preset": "PROJECT", "params": params, "note": "[pytest] thử luật đồ án"}
     preview = client.post(url + "/preview", json=body, headers=teacher_headers).json()
-    assert preview["before"] == {"RED": before["red"], "YELLOW": before["yellow"], "GREEN": before["green"]}
+    assert preview["before"] == _levels(before)
     assert client.put(url, json=body, headers=other_teacher_headers).status_code == 403
     try:
         saved = client.put(url, json=body, headers=teacher_headers)
         assert saved.status_code == 200, saved.text
         after = client.get(teacher_base(course) + "/risk-summary", headers=teacher_headers).json()
-        assert {"RED": after["red"], "YELLOW": after["yellow"], "GREEN": after["green"]} == preview["after"]
+        assert _levels(after) == preview["after"]
         assert after["rule"]["scope"] == "COURSE" and after["rule"]["preset"] == "PROJECT"
         assert after["rule"]["differs_from_default"]
         progress = db.execute("""SELECT red_count, rule_set_id FROM analytics.fact_course_progress_daily

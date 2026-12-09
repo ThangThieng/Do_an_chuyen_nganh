@@ -16,10 +16,12 @@ import {
   useAutoPromptMutation, useAutoPrompts, useChannelModes, useContactList, useMessageAction, useMessageTemplates,
   useMessages, useTemplateMutation,
 } from "../../api/hooks.js";
-import { RiskBadge } from "../../components/common.jsx";
+import { RiskBadge, pageRange } from "../../components/common.jsx";
 import MessageComposer from "../../components/MessageComposer.jsx";
 import { CHANNELS, MESSAGE_STATUS, RISK } from "../../theme/tokens.js";
-import { fmtDateTime, fmtDaysSince, fmtInt } from "../../utils/format.js";
+import { fmtDateTime, fmtDaysSince } from "../../utils/format.js";
+import { shortReason } from "../../utils/riskReason.js";
+import "./TeacherInterventions.css";
 
 const MODE_LABEL = { FILE: "file .eml", REDIRECT: "chuyển hướng", LIVE: "thật", STUB: "Moodle mô phỏng" };
 const PURPOSE = { RISK_HIGH: "Nguy cơ cao", INACTIVE: "Không truy cập", MISSING_WORK: "Thiếu bài", CHECK_IN: "Hỏi thăm", GENERAL: "Chung" };
@@ -32,47 +34,64 @@ function StatusTag({ status, nextAttempt }) {
 }
 
 // ----------------------------------------------------------------------------- Cần liên hệ
-function ContactTab({ courseId }) {
-  const [levels, setLevels] = useState(["RED", "YELLOW"]);
-  const [days, setDays] = useState(7);
+const LEVEL_OPTIONS = ["RED", "YELLOW"].map((l) => ({ value: l, label: RISK[l].label }));
+const DAY_OPTIONS = [{ value: 3, label: "Chưa liên hệ 3 ngày" }, { value: 7, label: "Chưa liên hệ 7 ngày" },
+  { value: 14, label: "Chưa liên hệ 14 ngày" }, { value: 0, label: "Hiện tất cả" }];
+const CONTACT_VIA = (r) => (r.last_contact_origin === "AUTO" ? "tự động"
+  : r.last_contact_action === "EMAIL" ? "email" : r.last_contact_action === "MESSAGE" ? "Moodle" : "ghi nhận");
+
+function LevelTag({ label, value, closable, onClose }) {
+  const r = RISK[value];
+  return (
+    <Tag closable={closable} onClose={onClose} onMouseDown={(e) => e.preventDefault()} className="iv-level-tag"
+      style={{ background: r?.tint, color: r?.ink, borderColor: r ? `${r.color}88` : undefined }}>{label}</Tag>
+  );
+}
+
+function ContactTab({ courseId, filter, setFilter, list }) {
   const [selected, setSelected] = useState([]);
   const [compose, setCompose] = useState(null);
-  const list = useContactList(courseId, { levels, not_contacted_days: days });
   const rows = list.data?.items ?? [];
   const picked = rows.filter((r) => selected.includes(r.user_id));
   return (
-    <>
-      <Space wrap style={{ marginBottom: 12 }}>
-        <Select mode="multiple" value={levels} onChange={(v) => setLevels(v.length ? v : ["RED"])} style={{ minWidth: 220 }}
-          aria-label="Mức" options={[{ value: "RED", label: RISK.RED.label }, { value: "YELLOW", label: RISK.YELLOW.label }]} />
-        <Select value={days} onChange={setDays} style={{ width: 230 }} aria-label="Khoảng chưa liên hệ"
-          options={[{ value: 3, label: "Chưa liên hệ trong 3 ngày" }, { value: 7, label: "Chưa liên hệ trong 7 ngày" },
-            { value: 14, label: "Chưa liên hệ trong 14 ngày" }, { value: 0, label: "Hiện tất cả" }]} />
+    <div className="iv-panel">
+      <div className="iv-toolbar">
+        <Select mode="multiple" value={filter.levels} variant="borderless" className="iv-levels" aria-label="Mức"
+          onChange={(v) => setFilter((f) => ({ ...f, levels: v.length ? v : ["RED"] }))} options={LEVEL_OPTIONS}
+          tagRender={LevelTag} />
+        <Select value={filter.days} onChange={(days) => setFilter((f) => ({ ...f, days }))} style={{ width: 200 }}
+          aria-label="Khoảng chưa liên hệ" options={DAY_OPTIONS} />
         {/* Chụp danh sách SV lúc mở trình soạn: sau khi gửi, bảng bỏ chọn nhưng trình soạn vẫn hiện kết quả của đúng các SV đó */}
-        <Button type="primary" disabled={!picked.length} onClick={() => setCompose({ channels: ["MOODLE", "EMAIL"], students: picked })}>
-          Soạn tin cho {picked.length} sinh viên đã chọn</Button>
-      </Space>
+        <Button type="primary" className="iv-compose" disabled={!picked.length}
+          onClick={() => setCompose({ channels: ["MOODLE", "EMAIL"], students: picked })}>Soạn tin ({picked.length})</Button>
+      </div>
       {/* Cuộn ngang bằng khung bọc: scroll.x của Ant Design sinh hàng đo aria-hidden chứa ô chọn nhận tiêu điểm (WCAG) */}
       <div className="table-scroll">
-      <Table rowKey="user_id" size="middle" loading={list.isFetching} dataSource={rows}
-        rowSelection={{ selectedRowKeys: selected, onChange: setSelected,
-          columnTitle: (node) => <span aria-label="Chọn tất cả sinh viên trên trang">{node}</span>,
-          getCheckboxProps: (r) => ({ "aria-label": `Chọn ${r.student_name} (${r.student_code ?? r.user_id})` }) }}
-        pagination={{ pageSize: 20, showTotal: (t) => `${fmtInt(t)} sinh viên` }}
-        columns={[
-          { title: "Mức", dataIndex: "risk_level", render: (v) => <RiskBadge level={v} />, width: 120 },
-          { title: "MSSV", dataIndex: "student_code" },
-          { title: "Họ tên", dataIndex: "student_name" },
-          { title: "Lý do chính", dataIndex: "main_reason" },
-          { title: "Hoạt động cuối", dataIndex: "days_since_last_access", render: fmtDaysSince },
-          { title: "Liên hệ gần nhất", dataIndex: "last_contact_at",
-            render: (v, r) => (v ? `${fmtDateTime(v)} · ${r.last_contact_origin === "AUTO" ? "tự động" : r.last_contact_action === "EMAIL" ? "email" : r.last_contact_action === "MESSAGE" ? "Moodle" : "ghi nhận"}`
-              : <span className="muted">chưa có</span>) },
-        ]} />
+        <Table rowKey="user_id" size="middle" loading={list.isFetching} dataSource={rows}
+          rowSelection={{ selectedRowKeys: selected, onChange: setSelected,
+            columnTitle: (node) => <span aria-label="Chọn tất cả sinh viên trên trang">{node}</span>,
+            getCheckboxProps: (r) => ({ "aria-label": `Chọn ${r.student_name} (${r.student_code ?? r.user_id})` }) }}
+          pagination={{ defaultPageSize: 50, showSizeChanger: true, pageSizeOptions: [50, 100, 200], showTotal: pageRange("sinh viên") }}
+          columns={[
+            { title: "Mức", dataIndex: "risk_level", render: (v) => <RiskBadge level={v} />, width: 140 },
+            { title: "Sinh viên", dataIndex: "student_name",
+              render: (v, r) => <div><div className="iv-name">{v}</div><div className="muted small">{r.student_code || "chưa rõ MSSV"}</div></div> },
+            { title: "Lý do", dataIndex: "risk_reasons",
+              render: (reasons) => (reasons?.length
+                ? <Tooltip title={<ul className="iv-reasons">{reasons.map((x) => <li key={x}>{x}</li>)}</ul>}>
+                  <span>{reasons.map(shortReason).join(" · ")}</span></Tooltip>
+                : <span className="muted">–</span>) },
+            { title: "Hoạt động cuối", dataIndex: "days_since_last_access",
+              render: (v) => (v == null ? <Tooltip title="Chưa có hoạt động nào trong môn kể từ ngày đầu của nhật ký"><span className="muted">—</span></Tooltip>
+                : fmtDaysSince(v)) },
+            { title: "Liên hệ cuối", dataIndex: "last_contact_at",
+              render: (v, r) => (v ? <Tooltip title={`Liên hệ qua ${CONTACT_VIA(r)}`}>{fmtDateTime(v)}</Tooltip>
+                : <Tooltip title="Chưa có lần liên hệ nào được ghi nhận"><span className="muted">—</span></Tooltip>) },
+          ]} />
       </div>
       {compose && <MessageComposer courseId={courseId} students={compose.students} defaultChannels={compose.channels}
         onClose={() => setCompose(null)} onSent={() => setSelected([])} />}
-    </>
+    </div>
   );
 }
 
@@ -109,7 +128,7 @@ function SentTab({ courseId }) {
       </Space>
       <Table rowKey="message_id" size="middle" loading={msgs.isFetching} dataSource={msgs.data?.items ?? []} scroll={{ x: "max-content" }}
         onRow={(r) => ({ onClick: () => setView(r), style: { cursor: "pointer" } })}
-        pagination={{ current: filters.page, pageSize: filters.page_size, total: msgs.data?.total ?? 0,
+        pagination={{ current: filters.page, pageSize: filters.page_size, total: msgs.data?.total ?? 0, showTotal: pageRange("tin nhắn"),
           onChange: (page, page_size) => setFilters((f) => ({ ...f, page, page_size })) }}
         columns={[
           { title: "Tạo lúc", dataIndex: "created_at", render: fmtDateTime },
@@ -132,7 +151,6 @@ function SentTab({ courseId }) {
             </Space>
           ) },
         ]} />
-      <div className="muted small">Mã xác nhận do máy chủ nhận trả về: mã tin nhắn trong Moodle (bảng mdl_messages) hoặc Message-ID của email – bằng chứng tin đã được gửi đi.</div>
       <Drawer open={!!view} onClose={() => setView(null)} width={560} title={view ? `Tin #${view.message_id} – ${view.recipient_name}` : ""}>
         {view && (
           <>
@@ -258,7 +276,6 @@ function AutoTab({ courseId }) {
             </Space>
           </Card>
         )} />
-      <div className="muted small">Hệ thống tự chạy các quy tắc đang bật sau mỗi lần cập nhật cảnh báo (07:15–21:15, 2 giờ/lần); không gửi tự động trong khung giờ yên lặng 22:00–06:00 (tin tạo trong khung này được hẹn gửi 07:00).</div>
       {editing && templates.data && <RuleForm courseId={courseId} rule={editing.rule_id ? editing : null} triggers={triggers}
         templates={templates.data.items} onClose={() => setEditing(null)} />}
       <Modal open={!!dry} onCancel={() => setDry(null)} footer={null} title={dry ? `Chạy thử: ${dry.rule.name}` : ""} width={620}>
@@ -266,7 +283,7 @@ function AutoTab({ courseId }) {
           <>
             <Alert type="info" style={{ marginBottom: 12 }}
               message={`${dry.res.matched} sinh viên khớp điều kiện; ${dry.res.skipped_cooldown} đã nhận tin của quy tắc này trong thời gian chờ; ${dry.res.recipients.length} sẽ nhận tin nếu chạy bây giờ.`} />
-            <Table size="small" rowKey="user_id" dataSource={dry.res.recipients} pagination={{ pageSize: 8 }}
+            <Table size="small" rowKey="user_id" dataSource={dry.res.recipients} pagination={{ pageSize: 8, showTotal: pageRange("sinh viên") }}
               columns={[{ title: "MSSV", dataIndex: "student_code" }, { title: "Họ tên", dataIndex: "student_name" },
                 { title: "Mức", dataIndex: "risk_level", render: (v) => <RiskBadge level={v} compact /> }]} />
           </>
@@ -329,21 +346,37 @@ function TemplatesTab() {
   );
 }
 
+/** Nhãn "Chế độ kiểm thử" khi có kênh không gửi thật; rê chuột xem chi tiết từng kênh (cùng nguồn /meta/channels). */
+export function TestModeBadge({ modes }) {
+  const ch = modes?.channels ?? {};
+  const entries = Object.entries(ch);
+  if (!entries.length) return null;
+  const live = entries.every(([, m]) => m.available && m.mode === "LIVE");
+  const broken = entries.some(([, m]) => !m.available);
+  const lines = entries.map(([k, m]) => `${CHANNELS[k].label}: ${m.available ? `${m.mode_label}${m.mode === "REDIRECT" && m.redirect_to ? ` (tới ${m.redirect_to})` : ""}` : `không dùng được – ${m.warnings.join("; ")}`}`);
+  return (
+    <Tooltip title={<ul className="iv-reasons">{lines.map((l) => <li key={l}>{l}</li>)}</ul>}>
+      <span className={`iv-mode${live ? " live" : ""}${broken ? " broken" : ""}`}>
+        {broken ? "Có kênh không dùng được" : live ? "Đang gửi thật" : "Chế độ kiểm thử"}</span>
+    </Tooltip>
+  );
+}
+
 export default function TeacherInterventions() {
   const { courseId } = useParams();
   const modes = useChannelModes();
-  const ch = modes.data?.channels ?? {};
-  const banner = Object.entries(ch).map(([k, m]) => `${CHANNELS[k].label}: ${m.available ? m.mode_label : `không dùng được (${m.warnings.join("; ")})`}`);
+  const [filter, setFilter] = useState({ levels: ["RED", "YELLOW"], days: 7 });
+  const list = useContactList(courseId, { levels: filter.levels, not_contacted_days: filter.days });
+  const count = list.data?.items?.length;
   return (
-    <Card>
-      {banner.length > 0 && <Alert type={Object.values(ch).some((m) => m.mode === "LIVE") ? "info" : "warning"} style={{ marginBottom: 12 }}
-        message={banner.join(" · ")} />}
-      <Tabs items={[
-        { key: "contact", label: "Cần liên hệ", children: <ContactTab courseId={courseId} /> },
-        { key: "sent", label: "Đã gửi", children: <SentTab courseId={courseId} /> },
-        { key: "auto", label: "Nhắc tự động", children: <AutoTab courseId={courseId} /> },
-        { key: "templates", label: "Mẫu tin nhắn", children: <TemplatesTab /> },
-      ]} destroyOnHidden />
-    </Card>
+    <div className="iv-page">
+      <Tabs className="iv-tabs" destroyOnHidden tabBarExtraContent={{ right: <TestModeBadge modes={modes.data} /> }} items={[
+        { key: "contact", label: `Cần liên hệ${count != null ? ` (${count})` : ""}`,
+          children: <ContactTab courseId={courseId} filter={filter} setFilter={setFilter} list={list} /> },
+        { key: "sent", label: "Đã gửi", children: <Card><SentTab courseId={courseId} /></Card> },
+        { key: "auto", label: "Nhắc tự động", children: <Card><AutoTab courseId={courseId} /></Card> },
+        { key: "templates", label: "Mẫu tin nhắn", children: <Card><TemplatesTab /></Card> },
+      ]} />
+    </div>
   );
 }

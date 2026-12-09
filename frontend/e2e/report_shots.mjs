@@ -45,9 +45,10 @@ async function login(page, username, password = PASSWORD) {
   await page.getByLabel("Mật khẩu").fill(password);
   await page.getByRole("button", { name: "Đăng nhập" }).click();
 }
+// Nhật ký ETL, Sao lưu & phục hồi, Kênh gửi tin đã ẩn khỏi menu (09/12/2026) -> mở bằng đường dẫn trực tiếp
+const SYSTEM_PAGES = { "Nhật ký ETL": "/admin/etl", "Sao lưu & phục hồi": "/admin/backups" };
 async function openSystem(page, label) {
-  await page.getByRole("button", { name: /Hệ thống/ }).click();
-  await page.getByRole("menuitem", { name: label }).click();
+  await page.goto(`${BASE}${SYSTEM_PAGES[label]}`);
 }
 
 const browser = await chromium.launch({ channel: process.env.SHOT_CHANNEL ?? "chrome", headless: true });
@@ -98,7 +99,6 @@ try {
     await shot(page, "mh03_luu_luong", { fullPage: true });
 
     await page.getByRole("link", { name: "Báo cáo" }).click();
-    await page.getByRole("button", { name: "Xem trước" }).click();
     await page.getByText(/dòng$/).first().waitFor();
     await settle(page);
     await shot(page, "mh04_bao_cao", { fullPage: true });
@@ -108,11 +108,7 @@ try {
     await settle(page);
     await shot(page, "mh05_danh_muc", { fullPage: true });
 
-    await page.getByRole("button", { name: /Hệ thống/ }).click();
-    await page.getByRole("menuitem", { name: "Quản lý người dùng" }).waitFor();
-    await page.waitForTimeout(400);
-    await shot(page, "menu_he_thong", { clip: { x: 0, y: 0, width: 1440, height: 260 } });
-    await page.getByRole("menuitem", { name: "Quản lý người dùng" }).click();
+    await page.getByRole("link", { name: "Người dùng", exact: true }).click();
     await page.getByRole("cell", { name: TEACHER, exact: true }).waitFor();
     await settle(page);
     await shot(page, "mh06_nguoi_dung", { fullPage: true });
@@ -149,7 +145,7 @@ try {
     await page.locator(".ant-table-row", { hasText: name }).waitFor({ state: "detached" });
     await page.locator(".ant-message-notice").first().waitFor({ state: "detached", timeout: 15_000 });   // chờ thông báo tắt
 
-    await openSystem(page, "Kênh gửi tin");                                            // chức năng 2 – quản trị
+    await page.goto(`${BASE}/admin/channels`);                                         // chức năng 2 – quản trị (ẩn khỏi menu)
     await page.getByRole("button", { name: "Kiểm tra Moodle" }).click();
     await page.getByText(/Kết nối được:/).waitFor();
     await settle(page);
@@ -212,7 +208,7 @@ try {
     await settle(page, 1200);
     await shot(page, "mh15_can_thiep_can_lien_he", { fullPage: true });
     await page.locator("tbody .ant-checkbox-input").first().check();
-    await page.getByRole("button", { name: /Soạn tin cho 1 sinh viên/ }).click();
+    await page.getByRole("button", { name: /^Soạn tin \(1\)$/ }).click();
     await page.locator(".ant-drawer-open textarea").waitFor();
     await settle(page, 1200);
     await shot(page.locator(".ant-drawer-open .ant-drawer-content"), "mh15_soan_tin");
@@ -224,17 +220,17 @@ try {
     // Bằng chứng gửi (mức 3): gửi 1 tin minh họa qua Moodle mô phỏng -> mã xác nhận -> hộp tin của sinh viên
     await page.getByRole("tab", { name: "Cần liên hệ" }).click();
     await page.locator("tbody .ant-checkbox-input").first().check();
-    await page.getByRole("button", { name: /Soạn tin cho 1 sinh viên/ }).click();
+    await page.getByRole("button", { name: /^Soạn tin \(1\)$/ }).click();
     const composer = page.locator(".ant-drawer-open");
     await composer.locator("textarea").waitFor();
     await settle(page, 800);                                                         // chờ ngăn trượt vào xong
     const email = composer.getByRole("checkbox", { name: "Email" });
     await email.click();
     await expect.poll(() => email.isChecked()).toBe(false);
-    await composer.getByText(/Xem trước 1\/1/).waitFor();
+    await composer.getByText("1 / 1", { exact: true }).waitFor();
     const subject = composer.locator("input.ant-input").first();
     await subject.fill(`[e2e] ${await subject.inputValue()}`);
-    await composer.getByRole("button", { name: /^Gửi 1 tin$/ }).click();
+    await composer.getByRole("button", { name: /^Gửi \(1\)$/ }).click();
     await composer.getByText(/Đã gửi 1 tin/).waitFor();
     await settle(page, 500);
     await shot(composer.locator(".ant-drawer-content"), "mh15_ket_qua_gui");

@@ -10,6 +10,8 @@
 -- Bài kiểm tra trắc nghiệm (quiz) có ngày đóng (timeclose) cũng là một bài cần làm: "đã nộp" = có lượt làm
 --   hoàn thành (state = 'finished', không phải lượt xem trước) trước :as_of. assign_id của quiz là số ÂM (-quiz.id)
 --   để không trùng mã bài tập; cột kind = 'assign' | 'quiz'.
+-- due_source: hạn lấy từ gia hạn / hạn riêng SV / hạn nhóm / hạn chung / khóa nộp / hạn chấm / ngày đóng quiz;
+--   teamsubmission: 1 = bài nộp theo nhóm của Moodle (luật v2 dùng để nhận ra bài nhóm do một người nộp hộ).
 -- Bài / bài kiểm tra có Hạn chế truy cập theo nhóm (course_modules.availability) chỉ tính cho SV trong nhóm đó
 --   (dữ liệu thật: môn gộp nhiều lớp giao bài riêng từng lớp, vd "Bài tập nhóm buổi 4 - CTK48B").
 WITH student_enrol AS ({{student_enrol}}),
@@ -25,7 +27,9 @@ SELECT a.course        AS course_id,
        a.name          AS assign_name,
        due.duedate,
        sub.submitted_ts,
-       'assign'        AS kind
+       'assign'        AS kind,
+       due.due_source,
+       a.teamsubmission
 FROM mdl_assign a
 JOIN mdl_course_modules cm ON cm.instance = a.id AND cm.course = a.course
                           AND cm.visible = 1 AND cm.deletioninprogress = 0 AND cm.added <= :as_of
@@ -69,7 +73,15 @@ LEFT JOIN LATERAL (
 ) go ON TRUE
 CROSS JOIN LATERAL (
     SELECT COALESCE(NULLIF(uf.extensionduedate, 0), uo.duedate, go.duedate, NULLIF(a.duedate, 0),
-                    NULLIF(a.cutoffdate, 0), NULLIF(a.gradingduedate, 0), 0) AS duedate
+                    NULLIF(a.cutoffdate, 0), NULLIF(a.gradingduedate, 0), 0) AS duedate,
+           -- Hạn lấy từ đâu (luật v2: bài chỉ có hạn chấm bài – sinh viên không thấy hạn này – chỉ là bài "yếu")
+           CASE WHEN NULLIF(uf.extensionduedate, 0) IS NOT NULL THEN 'extension'
+                WHEN uo.duedate IS NOT NULL THEN 'user_override'
+                WHEN go.duedate IS NOT NULL THEN 'group_override'
+                WHEN a.duedate > 0 THEN 'duedate'
+                WHEN a.cutoffdate > 0 THEN 'cutoffdate'
+                WHEN a.gradingduedate > 0 THEN 'gradingduedate'
+                ELSE 'none' END AS due_source
 ) due
 LEFT JOIN LATERAL (
     SELECT MIN(s.timemodified) AS submitted_ts
@@ -96,7 +108,9 @@ SELECT q.course        AS course_id,
        q.name          AS assign_name,
        q.timeclose     AS duedate,
        fin.submitted_ts,
-       'quiz'          AS kind
+       'quiz'          AS kind,
+       'timeclose'     AS due_source,
+       0               AS teamsubmission
 FROM mdl_quiz q
 JOIN mdl_course_modules cm ON cm.instance = q.id AND cm.course = q.course
                           AND cm.visible = 1 AND cm.deletioninprogress = 0 AND cm.added <= :as_of

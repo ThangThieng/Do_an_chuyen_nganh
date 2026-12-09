@@ -8,7 +8,7 @@ import { errorText } from "../../api/client.js";
 import { useCourseProgress } from "../../api/hooks.js";
 import { axis, crosshair } from "../../charts/setup.js";
 import { ChartCard, KpiCard, Rate } from "../../components/common.jsx";
-import { CHROME, SERIES } from "../../theme/tokens.js";
+import { SERIES } from "../../theme/tokens.js";
 import { NO_DATA, fmtDate, fmtDecimal, fmtInt, fmtPercent } from "../../utils/format.js";
 
 function RateBar({ label, value, hint }) {
@@ -75,7 +75,8 @@ export default function TeacherProgress() {
       ...(hasCompletion ? [["Hoàn thành hoạt động", "avg_completion_rate", SERIES.blue, []]] : []),
       ["Nộp bài", "assignment_submission_rate", SERIES.orange, [6, 4]],
       ...(d.attendance_from_gradebook ? [] : [["Chuyên cần", "attendance_rate", SERIES.aqua, [2, 3]]]),
-    ];
+    // Bỏ đường không có điểm nào (vd môn chưa điểm danh: chuyên cần trống cả kỳ) để chú thích không ghi tên đường không vẽ
+    ].filter(([, key]) => d.series.some((p) => p[key] != null));
     return {
       data: {
         labels: d.series.map((p) => periodLabel(p, granularity)),
@@ -119,7 +120,7 @@ export default function TeacherProgress() {
     <Row gutter={[16, 16]}>
       <Col xs={24} sm={8}><KpiCard label="SV đang học" loading={!s} value={fmtInt(s?.enrolled)} hint={s && `Số liệu ngày ${fmtDate(s.stat_date)}`} /></Col>
       <Col xs={24} sm={8}><KpiCard label="SV hoạt động 7 ngày qua" loading={!s} value={fmtInt(s?.active_students_7d)} hint={s && `${fmtPercent(s.enrolled ? (100 * s.active_students_7d) / s.enrolled : null)} lớp`} /></Col>
-      <Col xs={24} sm={8}><KpiCard label="Bài tập, kiểm tra đã tới hạn" loading={!s} value={fmtInt(s?.total_assignments)} hint={s && `TB ${fmtDecimal(s.avg_access_per_student, 1)} lượt truy cập/SV`} /></Col>
+      <Col xs={24} sm={8}><KpiCard label="Bài tập, kiểm tra đã tới hạn" loading={!s} value={fmtInt(s?.total_assignments)} /></Col>
 
       <Col xs={24} lg={10}>
         <Card title="Tiến độ lớp" loading={!s} style={{ height: "100%" }}>
@@ -136,12 +137,7 @@ export default function TeacherProgress() {
         </Card>
       </Col>
       <Col xs={24} lg={14}>
-        <Card title={accessSections ? "Mức tiếp cận nội dung theo chương / tuần" : "Tiến độ theo chương / tuần"} loading={!d} style={{ height: "100%" }}>
-          {d && accessSections && (
-            <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
-              Tỷ lệ sinh viên đã mở ít nhất một nội dung của chương (theo nhật ký truy cập – chỉ có từ ngày đầu của nhật ký, nên với môn mở sớm hơn, các chương đầu có thể thấp hơn thực tế). Môn không theo dõi hoàn thành hoạt động.
-            </div>
-          )}
+        <Card title={accessSections ? "Mức tiếp cận nội dung theo chương" : "Tiến độ theo chương"} loading={!d} style={{ height: "100%" }}>
           {d && (d.sections.length ? d.sections.map((sec) => {
             const value = accessSections ? sec.access_rate : sec.completion_rate;
             const verb = accessSections ? "đã mở nội dung" : "hoàn thành";
@@ -166,13 +162,13 @@ export default function TeacherProgress() {
       </Col>
       <Col xs={24} xl={12}>
         <ChartCard title="Tỷ lệ tiến độ theo thời gian"
-          subtitle={`Khoảng trống trên đường = chưa có dữ liệu để tính${d?.attendance_from_gradebook ? ". Chuyên cần lấy từ sổ điểm không có lịch sử nên không vẽ theo thời gian" : ""}`}
+          subtitle={`Khoảng trống trên đường = chưa có dữ liệu để tính${d?.attendance_from_gradebook ? ". Chuyên cần lấy từ sổ điểm không có lịch sử nên không vẽ theo thời gian"
+            : d && !d.series.some((p) => p.attendance_rate != null) ? ". Môn chưa có buổi điểm danh nên không có đường chuyên cần" : ""}`}
           extra={granularityControl} loading={progress.isLoading} error={progress.error} fetching={progress.isFetching}
           table={{ rowKey: "period", dataSource: d?.series ?? [], columns: tableColumns }}>
           {ratesChart && <Line data={ratesChart.data} options={ratesChart.options} plugins={[crosshair]} role="img" aria-label="Tỷ lệ tiến độ theo thời gian" />}
         </ChartCard>
       </Col>
-      <Col span={24}><span className="muted" style={{ color: CHROME.muted }}>Theo tuần: tỷ lệ và số SV hoạt động lấy tại ngày cuối mỗi tuần; tuần hiện tại tính tới hôm nay.{d?.hidden_before ? ` Đồ thị bắt đầu từ ${dayjs(d.hidden_before).format("DD/MM/YYYY")}: những ngày trước đó nhật ký chưa đủ 7 ngày nên chưa tính được số SV hoạt động.` : ""}</span></Col>
     </Row>
   );
 }
