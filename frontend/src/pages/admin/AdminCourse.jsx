@@ -36,6 +36,7 @@ const ICONS = {
   RED: <><path d="M12 3.5 2.8 19.5h18.4z" /><path d="M12 10v4.2" /><path d="M12 17.2v.1" /></>,
   YELLOW: <><path d="M12 3.5 2.8 19.5h18.4z" /><path d="M12 10v4.2" /><path d="M12 17.2v.1" /></>,
   GREEN: <><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8 7.5 9.5 4.3-1.5 7.5-4.9 7.5-9.5V6z" /><path d="m8.8 12 2.2 2.2 4.2-4.4" /></>,
+  GRAY: <><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6" /><path d="M12 16.8v.1" /></>,
 };
 
 function Icon({ name, bg, fg }) {
@@ -170,7 +171,7 @@ export default function AdminCourse() {
       {/* ------------------------------------------------------------------ II */}
       <Section no="II" title="Biểu đồ phân bố & xu hướng rủi ro" sub="Phân bố mức rủi ro hiện tại và xu hướng biến động theo thời gian" />
       <RiskOverviewPanel title={header?.shortname} loading={!sum} courseId={courseId} centerLabel="sinh viên"
-        summary={sum ? { red: sum.red, yellow: sum.yellow, green: sum.green, total: sum.total } : null}
+        summary={sum ? { red: sum.red, yellow: sum.yellow, green: sum.green, gray: sum.gray, total: sum.total } : null}
         trend={{ term, courseId: Number(courseId) }} />
 
       {/* ------------------------------------------------------------------ III */}

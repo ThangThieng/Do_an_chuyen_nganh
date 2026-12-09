@@ -116,9 +116,10 @@ def risk_trend(conn: Connection, academic_year: str, semester: int, today: date,
             end = start + timedelta(days=6)
             label = f"T{int(r['period'])}"
         series.append(dict(period=label, period_start=start, period_end=end, stat_date=r["stat_date"],
-                           red=red, yellow=yellow, green=green, total=total, courses=int(r["courses"]),
+                           red=red, yellow=yellow, green=green, gray=int(r["gray"]), total=total,
+                           courses=int(r["courses"]),
                            red_rate=_rate(red, total), yellow_rate=_rate(yellow, total),
-                           green_rate=_rate(green, total)))
+                           green_rate=_rate(green, total), gray_rate=_rate(int(r["gray"]), total)))
 
     # Ngày một môn trong phạm vi đổi bộ luật (vạch đánh dấu trên đồ thị)
     changes = fetch_all(conn, f"""

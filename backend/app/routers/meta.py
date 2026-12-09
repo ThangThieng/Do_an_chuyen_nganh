@@ -44,7 +44,7 @@ def risk_rule(course_id: int | None = Query(None, ge=1), user: CurrentUser = Dep
         if user.user_id not in teachers:
             raise HTTPException(HTTPStatus.FORBIDDEN, "Bạn không phụ trách môn học này")
     info = rules_repo.rule_info(conn, course_id) if course_id is not None else rules_repo.rule_info(conn, 0)
-    info["score_formula"] = "round(100 × (wC1·C1 + wC2·C2 + wC3·C3) ÷ 2)"
+    info["score_formula"] = "Điểm = đầu dải của mức + round(độ rộng dải × E); E = Σ w·x ÷ Σ w (tiêu chí được áp dụng)"
     return info
 
 

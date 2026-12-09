@@ -66,6 +66,7 @@ ENROLLMENT_COLUMNS = (
     Column("red_count", "Đỏ", "int", 0.55),
     Column("yellow_count", "Vàng", "int", 0.6),
     Column("green_count", "Xanh", "int", 0.6),
+    Column("gray_count", "Xám", "int", 0.55),
     Column("stat_date", "Ngày số liệu", "date", 0.75),
 )
 
@@ -153,7 +154,7 @@ def _enrollment(f: ReportFilters, today: date) -> ReportQuery:
                ROUND(100.0 * e.ontime_pairs / NULLIF(e.due_pairs, 0), 1) AS eng_ontime,
                ROUND(100.0 * e.skipped_pairs / NULLIF(e.view_pairs, 0), 1) AS eng_skip,
                l.attendance_rate, l.avg_completion_rate,
-               l.red_count, l.yellow_count, l.green_count, l.stat_date
+               l.red_count, l.yellow_count, l.green_count, l.gray_count, l.stat_date
         FROM latest l
         LEFT JOIN LATERAL (
             SELECT * FROM analytics.fact_course_engagement x

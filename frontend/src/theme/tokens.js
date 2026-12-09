@@ -11,8 +11,10 @@ export const RISK = {
   RED: { color: "#D64545", tint: "#FBEAEA", ink: "#9B2C2C", label: "Nguy cơ cao", short: "Đỏ" },
   YELLOW: { color: "#E0A100", tint: "#FDF3D8", ink: "#7A5800", label: "Cần lưu ý", short: "Vàng" },
   GREEN: { color: "#2E9D5B", tint: "#E3F3EA", ink: "#1E6B3E", label: "An toàn", short: "Xanh" },
+  // Luật v2: chưa đủ căn cứ để xếp mức (không có điểm rủi ro).
+  GRAY: { color: "#9CA3AF", tint: "#F1F2F4", ink: "#4B5563", label: "Chưa đủ dữ liệu", short: "Xám" },
 };
-export const RISK_LEVELS = ["RED", "YELLOW", "GREEN"];
+export const RISK_LEVELS = ["RED", "YELLOW", "GREEN", "GRAY"];
 
 export const CRITERIA = {
   attendance: "Vắng học",

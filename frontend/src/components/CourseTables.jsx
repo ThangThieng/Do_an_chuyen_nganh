@@ -85,7 +85,7 @@ export function CourseStudentsTable({ courseId, onPick }) {
           { title: "7 ngày", dataIndex: "access_count_7d", align: "right", render: fmtInt },
           { title: "Hoạt động cuối", dataIndex: "days_since_last_access", render: fmtDaysSince },
           { title: "Mức rủi ro", dataIndex: "risk_level", render: (v) => <RiskBadge level={v} /> },
-          { title: "Điểm", dataIndex: "risk_score", align: "right" },
+          { title: "Điểm", dataIndex: "risk_score", align: "right", render: (v) => v ?? "–" },
         ]}
       />
     </>

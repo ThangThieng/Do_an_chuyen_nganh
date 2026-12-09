@@ -1,7 +1,7 @@
 /* Trang Cảnh báo của giảng viên – bố cục theo hình tham chiếu (12/2026) */
 .tr-page { --tr-c2: #256abf; --tr-c1: #e8a317; display: flex; flex-direction: column; gap: 16px; }
 
-.tr-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.tr-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
 .tr-stat { font: inherit; text-align: left; cursor: pointer; background: #fff; border: 1px solid #e3e6ec; border-radius: 10px; padding: 14px 18px; display: flex;
   flex-direction: column; gap: 6px; min-width: 0; }
 .tr-stat.selected { box-shadow: 0 0 0 2px #256abf55; }

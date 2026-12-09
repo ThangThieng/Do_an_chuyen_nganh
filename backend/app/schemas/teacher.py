@@ -25,6 +25,7 @@ class TeacherCourse(BaseModel):
     red: int
     yellow: int
     green: int
+    gray: int = 0             # luật v2: chưa đủ dữ liệu
     avg_completion_rate: float | None          # None = chưa có dữ liệu (migration V007)
     assignment_submission_rate: float | None
     attendance_rate: float | None
@@ -47,6 +48,7 @@ class RiskSummaryOut(Stamped):
     red: int
     yellow: int
     green: int
+    gray: int = 0             # luật v2: chưa đủ dữ liệu
     by_criterion: Criteria          # số SV có điểm tiêu chí > 0
     by_criterion_red: Criteria      # số SV có điểm tiêu chí = 2
     attendance_no_data: int
@@ -182,6 +184,7 @@ class ProgressPoint(BaseModel):
     red_count: int
     yellow_count: int
     green_count: int
+    gray_count: int = 0
 
 
 class SectionProgress(BaseModel):
@@ -205,6 +208,7 @@ class ProgressSummary(BaseModel):
     red: int
     yellow: int
     green: int
+    gray: int = 0             # luật v2: chưa đủ dữ liệu
 
 
 class ProgressOut(Stamped):

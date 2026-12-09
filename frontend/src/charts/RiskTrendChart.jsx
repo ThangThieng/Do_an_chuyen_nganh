@@ -1,6 +1,6 @@
 /**
- * Góp ý 2 – Đồ thị xu hướng mức rủi ro: 3 đường % Đỏ/Vàng/Xanh theo tuần học (hoặc theo ngày), chốt tại ngày cuối
- * mỗi tuần. Nhãn giá trị ở cuối đường (không chồng nhau), tooltip đủ 3 mức + số tuyệt đối, vạch dọc mảnh tại ngày
+ * Góp ý 2 – Đồ thị xu hướng mức rủi ro: 4 đường % Đỏ/Vàng/Xanh/Xám (luật v2) theo tuần học (hoặc theo ngày), chốt tại ngày cuối
+ * mỗi tuần. Nhãn giá trị ở cuối đường (không chồng nhau), tooltip đủ các mức + số tuyệt đối, vạch dọc mảnh tại ngày
  * luật cảnh báo đổi (để không hiểu nhầm thay đổi do luật là thay đổi thật).
  */
 import { useMemo } from "react";
@@ -9,9 +9,9 @@ import { CHROME, RISK, RISK_LEVELS } from "../theme/tokens.js";
 import { fmtDate, fmtInt, fmtPercent } from "../utils/format.js";
 import { axis, crosshair } from "./setup.js";
 
-const DASH = { RED: [], YELLOW: [6, 4], GREEN: [2, 3] };
-const RATE_KEY = { RED: "red_rate", YELLOW: "yellow_rate", GREEN: "green_rate" };
-const COUNT_KEY = { RED: "red", YELLOW: "yellow", GREEN: "green" };
+const DASH = { RED: [], YELLOW: [6, 4], GREEN: [2, 3], GRAY: [1, 3] };
+const RATE_KEY = { RED: "red_rate", YELLOW: "yellow_rate", GREEN: "green_rate", GRAY: "gray_rate" };
+const COUNT_KEY = { RED: "red", YELLOW: "yellow", GREEN: "green", GRAY: "gray" };
 
 /** Nhãn cuối đường: "Đỏ 14,0%", dời xuống nếu chồng nhau. */
 const endLabels = {
@@ -122,5 +122,6 @@ export const trendTableColumns = [
   { title: "Nguy cơ cao", dataIndex: "red_rate", align: "right", render: (v, r) => `${fmtPercent(v, 1, "–")} (${fmtInt(r.red)})` },
   { title: "Cần lưu ý", dataIndex: "yellow_rate", align: "right", render: (v, r) => `${fmtPercent(v, 1, "–")} (${fmtInt(r.yellow)})` },
   { title: "An toàn", dataIndex: "green_rate", align: "right", render: (v, r) => `${fmtPercent(v, 1, "–")} (${fmtInt(r.green)})` },
+  { title: "Chưa đủ dữ liệu", dataIndex: "gray_rate", align: "right", render: (v, r) => `${fmtPercent(v, 1, "–")} (${fmtInt(r.gray)})` },
   { title: "Tổng", dataIndex: "total", align: "right", render: fmtInt },
 ];

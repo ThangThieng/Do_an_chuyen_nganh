@@ -179,7 +179,7 @@ export default function AdminOverview() {
   // Số Đỏ/Vàng/Xanh hiện tại cho biểu đồ tròn: cùng nguồn với khu vực III (tổng = lượt ghi danh của phạm vi)
   const riskScope = catId ? selectedItem : school;
   const riskSummary = riskScope
-    ? { red: riskScope.red, yellow: riskScope.yellow, green: riskScope.green, total: riskScope.enrolled } : null;
+    ? { red: riskScope.red, yellow: riskScope.yellow, green: riskScope.green, gray: riskScope.gray, total: riskScope.enrolled } : null;
 
   // Khu vực IV: các giờ đã qua của ngày tham chiếu (cùng cách lọc với KPI "Giờ nhiều hoạt động nhất")
   const dayHours = useMemo(() => hoursUntil(traffic.data?.items, filters?.as_of), [traffic.data, filters?.as_of]);

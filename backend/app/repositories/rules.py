@@ -17,6 +17,9 @@ from datetime import date
 from sqlalchemy import Connection, text
 
 from backend.app.core.db import fetch_all, fetch_one, fetch_value
+from etl.config import (C2_MIN_CLASS, C2_MIN_MEDIAN_DAYS, C2_WEEK_ACTIVE_SHARE, C2_WINDOW_DAYS, ITEM_GRACE_SECONDS,
+                        ITEM_MIN_PEERS, ITEM_MIN_RATE, ITEM_STRONG_RATE, MIN_ATTENDANCE_DAYS, RISK_SCORE_BANDS,
+                        RISK_SCORE_INACTIVE_CAP_DAYS)
 from etl.rules import (BOUNDS, EXTRA_RULE_TYPES, PRESETS, RuleSet, active_rule_sets, default_params, describe_extra,
                        diff_from, effective_params, validate_params)
 from etl.transform.risk_rules import score_student
@@ -47,7 +50,7 @@ def rule_info(conn: Connection, course_id: int) -> dict:
                 thresholds=params["thresholds"], weights=params["weights"], level_rules=params["level_rules"],
                 extra_rules=[{**r, "text": describe_extra(r)} for r in params["extra_rules"]],
                 differs_from_default=diff_from(params, global_rule.params) if rule.scope == "COURSE" else [],
-                default_label=global_rule.label)
+                default_label=global_rule.label, scoring=scoring_payload())
 
 
 def history(conn: Connection, course_id: int) -> list[dict]:
@@ -174,6 +177,19 @@ def bounds_payload() -> dict:
                 extra_rule_types={k: dict(field=v["field"], min=v["lo"], max=v["hi"], label=v["label"])
                                   for k, v in EXTRA_RULE_TYPES.items()},
                 max_extra_rules=5)
+
+
+def scoring_payload() -> dict:
+    """Hằng số cấu hình trường của luật v2 (không chỉnh theo môn) – để trang luật in đúng công thức, không viết cứng."""
+    return dict(
+        bands={lv: dict(low=low, high=low + width) for lv, (low, width) in RISK_SCORE_BANDS.items()},
+        inactive_cap_days=RISK_SCORE_INACTIVE_CAP_DAYS,
+        c2=dict(window_days=C2_WINDOW_DAYS, min_class=C2_MIN_CLASS, week_active_share=C2_WEEK_ACTIVE_SHARE,
+                min_median_days=C2_MIN_MEDIAN_DAYS),
+        items=dict(strong_rate=ITEM_STRONG_RATE, min_rate=ITEM_MIN_RATE, min_peers=ITEM_MIN_PEERS,
+                   grace_hours=ITEM_GRACE_SECONDS // 3600),
+        min_attendance_days=MIN_ATTENDANCE_DAYS,
+    )
 
 
 def is_editing_teacher(conn: Connection, course_id: int, user_id: int, today: date) -> bool:

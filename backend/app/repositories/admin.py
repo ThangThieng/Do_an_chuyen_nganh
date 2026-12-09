@@ -57,6 +57,7 @@ def overview_kpis(conn: Connection, academic_year: str, semester: int, faculty_i
                COALESCE(SUM(red_count), 0)                  AS red_students,
                COALESCE(SUM(yellow_count), 0)               AS yellow_students,
                COALESCE(SUM(green_count), 0)                AS green_students,
+               COALESCE(SUM(gray_count), 0)                 AS gray_students,
                MAX(stat_date)                               AS stat_date
         FROM latest""", params)
 
@@ -88,7 +89,7 @@ def overview_kpis(conn: Connection, academic_year: str, semester: int, faculty_i
         total_active=int(courses["total_active"]),
         active_rate=round(100 * int(courses["total_active"]) / enrolled, 2) if enrolled else 0.0,
         red_students=int(courses["red_students"]), yellow_students=int(courses["yellow_students"]),
-        green_students=int(courses["green_students"]),
+        green_students=int(courses["green_students"]), gray_students=int(courses["gray_students"]),
         red_rate=round(100 * int(courses["red_students"]) / enrolled, 2) if enrolled else 0.0,
         peak_requests_today=(dict(hour=peak["stat_hour"].strftime("%H:%M"), stat_hour=peak["stat_hour"],
                                   value=int(peak["total_requests"])) if peak else None),
@@ -112,7 +113,8 @@ def enrollment_by_faculty(conn: Connection, academic_year: str, semester: int, t
                SUM(total_active_students)      AS active,
                SUM(red_count)                  AS red_count,
                SUM(yellow_count)               AS yellow_count,
-               SUM(green_count)                AS green_count
+               SUM(green_count)                AS green_count,
+               SUM(gray_count)                 AS gray_count
         FROM latest
         GROUP BY faculty_id, faculty_name
         ORDER BY enrolled DESC, faculty_name""", {"ay": academic_year, "sem": semester, "today": today})
@@ -144,10 +146,11 @@ def faculty_courses(conn: Connection, faculty_id: int, academic_year: str, semes
                total_active_students   AS active,
                total_enrolled_students - total_active_students AS inactive,
                COALESCE({ACTIVE_RATE}, 0) AS active_rate,
-               red_count, yellow_count, green_count,
+               red_count, yellow_count, green_count, gray_count,
                ROUND(100.0 * red_count / NULLIF(total_enrolled_students, 0), 2)    AS red_rate,
                ROUND(100.0 * yellow_count / NULLIF(total_enrolled_students, 0), 2) AS yellow_rate,
                ROUND(100.0 * green_count / NULLIF(total_enrolled_students, 0), 2)  AS green_rate,
+               ROUND(100.0 * gray_count / NULLIF(total_enrolled_students, 0), 2)   AS gray_rate,
                avg_completion_rate, assignment_submission_rate, attendance_rate,
                rule_scope, rule_label
         FROM latest
@@ -267,6 +270,7 @@ FACULTY_AGG = f"""
                SUM(red_count)                               AS red,
                SUM(yellow_count)                            AS yellow,
                SUM(green_count)                             AS green,
+               SUM(gray_count)                              AS gray,
                ROUND(SUM(assignment_submission_rate * total_enrolled_students)
                      / NULLIF(SUM(total_enrolled_students) FILTER (WHERE assignment_submission_rate IS NOT NULL), 0), 2)
                                                             AS avg_submission_rate,
@@ -315,8 +319,9 @@ def compare_faculties(conn: Connection, academic_year: str, semester: int, today
             enrolled=enrolled, unique_students=uniques.get(int(r["group_id"]), 0),
             active=int(r["active"]), inactive=enrolled - int(r["active"]), active_rate=_pct(r["active"], enrolled),
             avg_submission_rate=r["avg_submission_rate"], avg_attendance_rate=r["avg_attendance_rate"],
-            red=int(r["red"]), yellow=int(r["yellow"]), green=int(r["green"]),
+            red=int(r["red"]), yellow=int(r["yellow"]), green=int(r["green"]), gray=int(r["gray"]),
             red_rate=red_rate, yellow_rate=_pct(r["yellow"], enrolled), green_rate=_pct(r["green"], enrolled),
+            gray_rate=_pct(r["gray"], enrolled),
             red_rate_delta_week=(round(red_rate - prev_rate, 2)
                                  if red_rate is not None and prev_rate is not None else None),
             custom_rule_courses=int(r["custom_rule_courses"]),
@@ -326,9 +331,11 @@ def compare_faculties(conn: Connection, academic_year: str, semester: int, today
         enrolled=total, unique_students=unique_students(conn, academic_year, semester, today),
         active=sum(i["active"] for i in items), course_count=sum(i["course_count"] for i in items),
         red=sum(i["red"] for i in items), yellow=sum(i["yellow"] for i in items), green=sum(i["green"] for i in items),
+        gray=sum(i["gray"] for i in items),
     )
     school.update(active_rate=_pct(school["active"], total), red_rate=_pct(school["red"], total),
-                  yellow_rate=_pct(school["yellow"], total), green_rate=_pct(school["green"], total))
+                  yellow_rate=_pct(school["yellow"], total), green_rate=_pct(school["green"], total),
+                  gray_rate=_pct(school["gray"], total))
     # Nộp bài / chuyên cần toàn trường: trung bình theo lượt ghi danh trên mọi môn có dữ liệu (cùng cách tính với khoa)
     school.update(fetch_one(conn, f"""
         WITH {latest_courses_cte()}
@@ -364,7 +371,7 @@ def faculty_summary(conn: Connection, faculty_id: int, academic_year: str, semes
                 enrolled=item["enrolled"], unique_students=item["unique_students"], active=item["active"],
                 avg_active_rate=item["active_rate"], avg_submission_rate=item["avg_submission_rate"],
                 avg_attendance_rate=item["avg_attendance_rate"], red=item["red"], yellow=item["yellow"],
-                green=item["green"], red_rate=item["red_rate"], red_rate_delta_week=item["red_rate_delta_week"],
+                green=item["green"], gray=item["gray"], red_rate=item["red_rate"], red_rate_delta_week=item["red_rate_delta_week"],
                 custom_rule_courses=item["custom_rule_courses"],
                 school_enrolled=data["school"]["enrolled"],
                 school_active_rate=data["school"]["active_rate"], school_red_rate=data["school"]["red_rate"],

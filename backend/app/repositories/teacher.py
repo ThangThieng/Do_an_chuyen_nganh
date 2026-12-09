@@ -34,7 +34,7 @@ def teacher_courses(conn: Connection, teacher_id: int, today: date, academic_yea
         SELECT course_id, course_shortname AS shortname, course_fullname AS fullname, faculty_name, category_name,
                academic_year, semester, stat_date,
                total_enrolled_students AS enrolled, total_active_students AS active,
-               red_count AS red, yellow_count AS yellow, green_count AS green,
+               red_count AS red, yellow_count AS yellow, green_count AS green, gray_count AS gray,
                avg_completion_rate, assignment_submission_rate, attendance_rate
         FROM latest
         ORDER BY academic_year DESC, semester DESC, course_shortname""",
@@ -63,6 +63,7 @@ def risk_summary(conn: Connection, course_id: int, teacher_id: int | None, snaps
                COUNT(*) FILTER (WHERE risk_level = 'RED')          AS red,
                COUNT(*) FILTER (WHERE risk_level = 'YELLOW')       AS yellow,
                COUNT(*) FILTER (WHERE risk_level = 'GREEN')        AS green,
+               COUNT(*) FILTER (WHERE risk_level = 'GRAY')         AS gray,
                COUNT(*) FILTER (WHERE score_attendance > 0)        AS attendance,
                COUNT(*) FILTER (WHERE score_inactivity > 0)        AS inactivity,
                COUNT(*) FILTER (WHERE score_assignment > 0)        AS assignment,
@@ -173,7 +174,7 @@ def create_intervention(conn: Connection, course_id: int, user_id: int, teacher_
 PROGRESS_METRICS = """total_enrolled_students AS enrolled, active_students_day, active_students_7d,
        total_active_students, total_views_day, total_actions_day, submissions_day, total_assignments,
        avg_completion_rate, assignment_submission_rate, attendance_rate, avg_access_per_student,
-       red_count, yellow_count, green_count"""
+       red_count, yellow_count, green_count, gray_count"""
 
 
 def progress_latest(conn: Connection, course_id: int, teacher_id: int, today: date) -> dict | None:
@@ -210,7 +211,7 @@ def progress_weekly(conn: Connection, course_id: int, teacher_id: int, today: da
                SUM(total_actions_day) OVER w                                   AS total_actions_day,
                SUM(submissions_day) OVER w                                     AS submissions_day,
                total_assignments, avg_completion_rate, assignment_submission_rate, attendance_rate,
-               avg_access_per_student, red_count, yellow_count, green_count
+               avg_access_per_student, red_count, yellow_count, green_count, gray_count
         FROM analytics.fact_course_progress_daily
         WHERE course_id = :course_id AND stat_date <= :today AND {TEACHER_FILTER}
         WINDOW w AS (PARTITION BY date_trunc('week', stat_date))
@@ -277,7 +278,8 @@ def counts_at(conn: Connection, course_id: int, teacher_id: int | None, day: dat
     row = fetch_one(conn, f"""
         SELECT COUNT(*) AS total, COUNT(*) FILTER (WHERE risk_level = 'RED') AS red,
                COUNT(*) FILTER (WHERE risk_level = 'YELLOW') AS yellow,
-               COUNT(*) FILTER (WHERE risk_level = 'GREEN') AS green
+               COUNT(*) FILTER (WHERE risk_level = 'GREEN') AS green,
+               COUNT(*) FILTER (WHERE risk_level = 'GRAY') AS gray
         FROM analytics.fact_student_risk_summary
         WHERE course_id = :course_id AND snapshot_date = :d AND {tf(teacher_id)}""",
         {"course_id": course_id, "d": snap, "teacher_id": teacher_id})

@@ -62,36 +62,42 @@ METRICS: tuple[Metric, ...] = (
            "%", ATTENDANCE_TABLES, "fact_course_progress_daily", "course_progress"),
     Metric("c1_attendance", "C1 – Vắng học",
            "Mức vắng học của sinh viên trong môn",
-           "Tỷ lệ vắng = buổi vắng ÷ buổi đã điểm danh; so với hai ngưỡng của luật đang áp dụng → 0, 1 hoặc 2 điểm",
+           "Theo buổi: tỷ lệ vắng = buổi vắng ÷ buổi biết rõ (vắng có phép không tính); 2 điểm khi từ ngưỡng cao và ít nhất "
+           "2 buổi vắng, 1 điểm khi từ ngưỡng thấp. Theo sổ điểm (proxy): điểm chuyên cần ≤ 50/100 → 2, ≤ 80/100 → 1. "
+           "Môn chưa có điểm danh: không áp dụng",
            "điểm 0–2", ATTENDANCE_TABLES, "fact_student_risk_summary", "student_risk"),
     Metric("c2_inactivity", "C2 – Không tương tác",
            "Mức không tương tác với môn học trên Moodle",
            "Số ngày tính từ hoạt động cuối = lần muộn nhất trong nhật ký, lần nộp bài và lần làm bài kiểm tra. "
-           "2 điểm: không có hoạt động nào hoặc quá ngưỡng ngày (mức cao); 1 điểm: quá ngưỡng ngày (mức thấp) hoặc lượt truy cập "
-           "14 ngày dưới tỷ lệ so với trung vị lớp; còn lại 0 điểm",
+           "2 điểm (ưu tiên cao, không làm Nguy cơ cao): không có hoạt động nào hoặc quá ngưỡng ngày cao; 1 điểm: quá ngưỡng "
+           "ngày thấp hoặc số ngày hoạt động 14 ngày dưới tỷ lệ so với trung vị lớp; còn lại 0 điểm. Chỉ chấm khi lớp dùng "
+           "Moodle đều (≥ 11 SV, ≥ 60% lớp hoạt động mỗi tuần, trung vị ≥ 2 ngày) và SV được theo dõi đủ 14 ngày",
            "điểm 0–2", ("mdl_logstore_standard_log", "mdl_assign_submission", "mdl_quiz_attempts"),
            "fact_student_risk_summary", "student_risk"),
     Metric("c3_assignment", "C3 – Thiếu bài tập",
            "Mức thiếu bài tập đã tới hạn",
-           "Tỷ lệ thiếu = bài thiếu ÷ bài đã tới hạn; so với hai ngưỡng của luật đang áp dụng → 0, 1 hoặc 2 điểm. "
+           "1 điểm: thiếu ≥ 1 bài và từ ngưỡng thấp số bài được tính đã tới hạn (sau 24 giờ ân hạn). 2 điểm: thiếu ≥ 2 bài "
+           "mạnh (≥ 60% lớp đã nộp) ở ≥ 2 ngày hạn khác nhau, và từ ngưỡng cao số bài mạnh hoặc bỏ 3 lần nộp gần nhất. "
+           "Bỏ bài < 30% lớp nộp, bài hạn cũ, bài nhóm nộp hộ, bài có hạn trước ngày SV vào lớp. "
            "Bài / bài kiểm tra chỉ giao cho một nhóm thì chỉ tính cho SV trong nhóm; mục đã tới hạn mà cả lớp không ai "
            "nộp (vd tài liệu đăng bằng hoạt động Bài tập) không tính",
            "điểm 0–2", ASSIGN_TABLES, "fact_student_risk_summary", "student_risk"),
     Metric("risk_score", "Điểm rủi ro",
-           "Điểm tổng hợp 0–100 từ 3 tiêu chí theo trọng số của luật đang áp dụng",
-           "round(100 × (wC1·C1 + wC2·C2 + wC3·C3) ÷ 2); tiêu chí không có dữ liệu (môn không có điểm danh, chưa có "
-           "bài tới hạn) không tính, trọng số chia lại cho các tiêu chí còn lại",
+           "Điểm ưu tiên 0–100 để xếp thứ tự sinh viên TRONG cùng một mức (không quyết định mức)",
+           "Đầu dải của mức + round(độ rộng dải × E); dải: Nguy cơ cao 70–100, Cần lưu ý 30–69, An toàn 0–29, Chưa đủ dữ "
+           "liệu không có điểm. E = (wC1·x1 + wC2·x2 + wC3·x3) ÷ tổng trọng số của tiêu chí được áp dụng; x1 = tỷ lệ vắng, "
+           "x2 = min(số ngày không hoạt động, 30) ÷ 30, x3 = bài thiếu ÷ bài được tính",
            "điểm 0–100", ATTENDANCE_TABLES + ("mdl_logstore_standard_log",) + ASSIGN_TABLES,
            "fact_student_risk_summary", "student_risk"),
     Metric("risk_level", "Mức rủi ro",
-           "Đèn giao thông: Nguy cơ cao / Cần lưu ý / An toàn",
-           "Nguy cơ cao khi C2 = 2, hoặc ≥ 2 tiêu chí đạt 2 điểm, hoặc tổng điểm ≥ 4 (chỉ 2 tiêu chí có dữ liệu: ≥ 3), "
-           "hoặc khớp luật bổ sung mức đỏ "
-           "của môn; Cần lưu ý khi tổng ≥ 1 hoặc khớp luật bổ sung mức vàng; còn lại An toàn",
+           "Nguy cơ cao / Cần lưu ý / An toàn / Chưa đủ dữ liệu",
+           "Xét theo thứ tự, không cộng điểm: Nguy cơ cao khi C1 = 2 hoặc C3 = 2 (hoặc khớp luật bổ sung mức đỏ của môn); "
+           "Cần lưu ý khi còn tiêu chí ≥ 1 (kể cả C2 = 2) hoặc khớp luật bổ sung mức vàng; An toàn khi không có dấu hiệu "
+           "và có căn cứ (có điểm danh hoặc ≥ 2 bài tới hạn); còn lại Chưa đủ dữ liệu",
            "mức", ATTENDANCE_TABLES + ("mdl_logstore_standard_log",) + ASSIGN_TABLES,
            "fact_student_risk_summary", "student_risk"),
     Metric("risk_trend", "Xu hướng mức rủi ro",
-           "Tỷ lệ Đỏ/Vàng/Xanh của phạm vi theo thời gian",
+           "Tỷ lệ Đỏ/Vàng/Xanh/Xám của phạm vi theo thời gian",
            "Tại ngày cuối mỗi tuần (tuần hiện tại: hôm nay): số lượt ghi danh mỗi mức ÷ tổng lượt ghi danh × 100",
            "%", (), "fact_course_progress_daily", "course_progress"),
     Metric("max_consecutive_missing", "Bỏ nộp liên tiếp",

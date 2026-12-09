@@ -80,6 +80,7 @@ def risk_summary(access: CourseAccess = Depends(course_access), conn: Connection
     return {
         "course_id": access.course_id, "snapshot_date": snapshot,
         "total": row["total"], "red": row["red"], "yellow": row["yellow"], "green": row["green"],
+        "gray": row["gray"],
         "by_criterion": {k: row[k] for k in ("attendance", "inactivity", "assignment")},
         "by_criterion_red": {k: row[f"{k}_red"] for k in ("attendance", "inactivity", "assignment")},
         "attendance_no_data": row["attendance_no_data"], "data_updated_at": stamp(conn),
@@ -158,6 +159,7 @@ def progress(access: CourseAccess = Depends(course_access), granularity: Literal
         "attendance_days": latest["attendance_days"],
         "avg_access_per_student": latest["avg_access_per_student"],
         "red": latest["red_count"], "yellow": latest["yellow_count"], "green": latest["green_count"],
+        "gray": latest["gray_count"],
     }
     series = loader(conn, access.course_id, access.teacher_id, today())
     # Như đồ thị xu hướng rủi ro: bỏ các ngày / tuần kết thúc trước khi đủ 7 ngày nhật ký (SV hoạt động 7 ngày, tỷ lệ…

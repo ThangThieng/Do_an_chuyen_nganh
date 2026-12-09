@@ -243,7 +243,7 @@ export default function StudentDetailModal({ courseId, userId, onClose, readOnly
           <span>{s.student_code || "chưa rõ MSSV"}</span>
         </Tooltip> · {s.email ?? "không có email"}
       </span>
-      <Tooltip title="Xem bảng phân tích điểm bên dưới"><Tag>Điểm rủi ro {s.risk_score}</Tag></Tooltip>
+      <Tooltip title="Xem bảng phân tích điểm bên dưới"><Tag>Điểm rủi ro {s.risk_score ?? "–"}</Tag></Tooltip>
     </Space>
   ) : "Chi tiết sinh viên";
 
@@ -260,7 +260,7 @@ export default function StudentDetailModal({ courseId, userId, onClose, readOnly
         </div>
       </div>
       <Tooltip title="Xem bảng phân tích điểm rủi ro bên dưới">
-        <span className="sd-score" style={{ background: RISK[s.risk_level]?.color }}><Svg name={s.risk_level === "GREEN" ? "check" : "warn"} size={17} />Điểm rủi ro: {s.risk_score}</span>
+        <span className="sd-score" style={{ background: RISK[s.risk_level]?.color }}><Svg name={s.risk_level === "GREEN" ? "check" : "warn"} size={17} />Điểm rủi ro: {s.risk_score ?? "–"}</span>
       </Tooltip>
     </div>
   ) : "Chi tiết sinh viên";

@@ -1,7 +1,7 @@
 /**
  * Trang Khoa / Bộ môn – khối "So sánh các môn": mỗi môn một dòng, hai cột thẳng hàng theo cùng thứ tự:
  *   trái  = thanh ngang của chỉ số đang chọn (thang 0–100%), vạch đứt = trung bình của phạm vi (khoa / bộ môn);
- *   phải  = phân bố Đỏ/Vàng/Xanh 100% của môn đó (cùng số liệu red/yellow/green_count với bảng môn học).
+ *   phải  = phân bố Đỏ/Vàng/Xanh/Xám 100% của môn đó (cùng số liệu red/yellow/green/gray_count với bảng môn học).
  * Vẽ bằng HTML (không dùng canvas) để hai cột luôn thẳng hàng từng dòng. Rê chuột xem số tuyệt đối; nhấn dòng -> onSelect.
  * Giá trị null hiện "Chưa có dữ liệu" (không vẽ thanh 0%).
  */
@@ -9,7 +9,7 @@ import { Tooltip } from "antd";
 import { RISK, RISK_LEVELS, SERIES } from "../theme/tokens.js";
 import { fmtInt, fmtPercent } from "../utils/format.js";
 
-const COUNT = { RED: "red_count", YELLOW: "yellow_count", GREEN: "green_count" };
+const COUNT = { RED: "red_count", YELLOW: "yellow_count", GREEN: "green_count", GRAY: "gray_count" };
 
 function riskTip(c) {
   return (

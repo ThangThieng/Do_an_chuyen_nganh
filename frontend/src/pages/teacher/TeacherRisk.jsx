@@ -54,6 +54,8 @@ function weekDelta(level, now, prev) {
   if (prev == null || now == null) return null;
   const d = now - prev;
   if (!d) return "Không đổi so với tuần trước";
+  // Xám (chưa đủ dữ liệu) không tốt cũng không xấu: không tô màu
+  if (level === "GRAY") return <span>{d > 0 ? "+" : "−"}{fmtInt(Math.abs(d))} SV so với tuần trước</span>;
   const better = level === "GREEN" ? d > 0 : d < 0;
   return <span className={better ? "tr-better" : "tr-worse"}>{d > 0 ? "+" : "−"}{fmtInt(Math.abs(d))} SV so với tuần trước</span>;
 }
@@ -137,7 +139,7 @@ export default function TeacherRisk() {
               const red = sum.by_criterion_red[key];
               const noData = key === "attendance" && sum.attendance_no_data === total;
               return (
-                <Tooltip key={key} title={noData ? "Môn chưa điểm danh, hoặc mới điểm danh dưới 3 buổi, nên chưa tính tiêu chí này (trọng số chia lại cho C2, C3)"
+                <Tooltip key={key} title={noData ? "Môn chưa điểm danh, hoặc mới điểm danh dưới 3 buổi, nên tiêu chí này không áp dụng"
                   : <>{fmtInt(red)} SV 2 điểm · {fmtInt(any - red)} SV 1 điểm<br />{thresholdText(key, rule)}<br />Nhấn để lọc bảng theo tiêu chí này</>}>
                   <button type="button" className={`tr-crit-item${table.criterion === key ? " on" : ""}`}
                     aria-pressed={table.criterion === key} onClick={() => showCriterion(key)}>

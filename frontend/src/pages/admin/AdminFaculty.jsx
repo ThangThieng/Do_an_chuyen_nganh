@@ -181,7 +181,7 @@ export default function AdminFaculty() {
           {summary.red_rate_delta_week != null && <> (<Delta value={summary.red_rate_delta_week} />)</>}
         </> : "Phân bố mức rủi ro và xu hướng biến động theo thời gian"} />
       <RiskOverviewPanel title={scopeName} loading={!summary}
-        summary={summary ? { red: summary.red, yellow: summary.yellow, green: summary.green, total: summary.enrolled } : null}
+        summary={summary ? { red: summary.red, yellow: summary.yellow, green: summary.green, gray: summary.gray, total: summary.enrolled } : null}
         trend={{ term, facultyId: Number(facultyId), categoryId: deptId }} focusLevel={focusLevel} onFocusLevel={setFocusLevel}
         ruleNote={summary ? `${summary.custom_rule_courses}/${summary.course_count} môn của ${unit} dùng luật cảnh báo riêng do giảng viên đặt; số Đỏ/Vàng/Xanh của các môn đó được chấm theo luật riêng.` : undefined} />
 

@@ -27,6 +27,7 @@ class KpisOut(Stamped):
     red_students: int
     yellow_students: int
     green_students: int
+    gray_students: int = 0
     red_rate: float
     peak_requests_today: PeakRequests | None
     avg_online_users_today: float
@@ -48,6 +49,7 @@ class FacultyEnrollment(BaseModel):
     red_count: int
     yellow_count: int
     green_count: int
+    gray_count: int = 0
 
 
 class FacultyEnrollmentOut(Stamped):
@@ -70,12 +72,14 @@ class CourseEnrollment(BaseModel):
     red_count: int
     yellow_count: int
     green_count: int
+    gray_count: int = 0
     avg_completion_rate: float | None          # None = chưa có dữ liệu (migration V007)
     assignment_submission_rate: float | None
     attendance_rate: float | None
     red_rate: float | None = None
     yellow_rate: float | None = None
     green_rate: float | None = None
+    gray_rate: float | None = None
     rule_scope: str | None = None              # GLOBAL = luật mặc định, COURSE = luật riêng của môn
     rule_label: str | None = None
 
@@ -95,6 +99,7 @@ class FacultySummary(BaseModel):
     red: int
     yellow: int
     green: int
+    gray: int = 0             # luật v2: chưa đủ dữ liệu
     red_rate: float | None
     red_rate_delta_week: float | None
     custom_rule_courses: int
@@ -213,9 +218,11 @@ class FacultyCompareItem(BaseModel):
     red: int
     yellow: int
     green: int
+    gray: int = 0             # luật v2: chưa đủ dữ liệu
     red_rate: float | None
     yellow_rate: float | None
     green_rate: float | None
+    gray_rate: float | None = None
     red_rate_delta_week: float | None
     custom_rule_courses: int
 
@@ -228,10 +235,12 @@ class SchoolSummary(BaseModel):
     red: int
     yellow: int
     green: int
+    gray: int = 0             # luật v2: chưa đủ dữ liệu
     active_rate: float | None
     red_rate: float | None
     yellow_rate: float | None
     green_rate: float | None
+    gray_rate: float | None = None
     avg_submission_rate: float | None = None
     avg_attendance_rate: float | None = None
 
@@ -252,11 +261,13 @@ class TrendPoint(BaseModel):
     red: int
     yellow: int
     green: int
+    gray: int = 0             # luật v2: chưa đủ dữ liệu
     total: int
     courses: int
     red_rate: float | None
     yellow_rate: float | None
     green_rate: float | None
+    gray_rate: float | None = None
 
 
 class RuleChange(BaseModel):

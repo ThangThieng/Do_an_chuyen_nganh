@@ -57,6 +57,7 @@ def get_rules(access: CourseAccess = Depends(course_access), conn: Connection = 
         "presets": rules_repo.presets_payload(), "bounds": rules_repo.bounds_payload(),
         "attendance_activities": rules_repo.attendance_activities(conn, access.course_id, snapshot),
         "history": rules_repo.history(conn, access.course_id),
+        "scoring": rules_repo.scoring_payload(),
         "can_edit": rules_repo.is_editing_teacher(conn, access.course_id, access.teacher_id, today()),
     }
 

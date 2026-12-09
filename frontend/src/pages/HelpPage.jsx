@@ -223,22 +223,31 @@ function lastCourse() {
 
 const pct = (v) => `${String(Math.round(Number(v) * 1000) / 10).replace(".", ",")}%`;
 
-/** Bảng ngưỡng 3 tiêu chí – câu chữ theo đúng phép so sánh trong etl/transform/risk_rules.py (>= ngưỡng; số ngày: > ngưỡng). */
-function RuleRows({ rule }) {
+/** Câu chữ 2 mức của từng tiêu chí theo luật v2 – đúng phép so sánh trong etl/transform/risk_rules.py. */
+function criteriaText(rule) {
   const t = rule.thresholds;
-  const w = rule.weights;
-  const rows = [
-    ["C1 – Vắng học", `vắng từ ${pct(t.absence_yellow)} (số buổi điểm danh, hoặc theo điểm chuyên cần trong sổ điểm)`,
-      `từ ${pct(t.absence_red)}`, pct(w.attendance)],
-    ["C2 – Không tương tác", `quá ${t.inactive_yellow_days} ngày chưa vào môn, hoặc lượt truy cập 14 ngày qua dưới ${pct(t.low_access_ratio)} trung vị lớp`,
-      `quá ${t.inactive_red_days} ngày, hoặc chưa từng vào môn`, pct(w.inactivity)],
-    ["C3 – Thiếu bài tập, kiểm tra", `thiếu từ ${pct(t.missing_yellow)} số bài đã tới hạn`, `từ ${pct(t.missing_red)}`, pct(w.assignment)],
+  const lr = rule.level_rules ?? {};
+  return [
+    ["C1 – Vắng học",
+      `vắng từ ${pct(t.absence_yellow)} số buổi, hoặc điểm chuyên cần trong sổ điểm ≤ ${lr.proxy_yellow_max ?? 80}/100`,
+      `vắng từ ${pct(t.absence_red)} và ít nhất ${lr.c1_red_min_absent ?? 2} buổi, hoặc điểm chuyên cần ≤ ${lr.proxy_red_max ?? 50}/100`,
+      pct(rule.weights.attendance)],
+    ["C2 – Không tương tác",
+      `quá ${t.inactive_yellow_days} ngày không hoạt động, hoặc số ngày hoạt động trong 14 ngày dưới ${pct(t.low_access_ratio)} trung vị lớp`,
+      `quá ${t.inactive_red_days} ngày (ưu tiên cao, vẫn là Cần lưu ý)`, pct(rule.weights.inactivity)],
+    ["C3 – Thiếu bài tập, kiểm tra",
+      `thiếu ít nhất 1 bài và từ ${pct(t.missing_yellow)} số bài đã tới hạn`,
+      `thiếu ≥ ${lr.c3_red_min_items ?? 2} bài mạnh ở ≥ ${lr.c3_red_min_dates ?? 2} ngày hạn, và từ ${pct(t.missing_red)} bài mạnh hoặc bỏ ${lr.c3_red_trailing_dates ?? 3} lần nộp gần nhất`,
+      pct(rule.weights.assignment)],
   ];
+}
+
+function RuleRows({ rule }) {
   return (
     <div className="help-table-wrap">
       <table className="help-rule-table">
         <thead><tr><th>Tiêu chí</th><th>1 điểm</th><th>2 điểm</th><th>Trọng số</th></tr></thead>
-        <tbody>{rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
+        <tbody>{criteriaText(rule).map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   );
@@ -249,17 +258,22 @@ function Pill({ level }) {
   return <span className="help-pill" style={{ background: r.tint, color: r.ink }}>{r.label}</span>;
 }
 
+/** Thứ tự xếp mức của luật v2 (không cộng điểm các tiêu chí). */
+function levelLines(rule) {
+  const lr = rule.level_rules ?? {};
+  return [
+    ["RED", `C1 = 2 hoặc C3 = 2${rule.extra_rules?.length ? ", hoặc khớp luật bổ sung mức đỏ của môn" : ""}`
+      + (lr.c2_can_red ? "" : " (C2 không bao giờ tự làm Nguy cơ cao)")],
+    ["YELLOW", "không thuộc mức trên, có ít nhất một tiêu chí từ 1 điểm (kể cả C2 = 2)"],
+    ["GREEN", `không tiêu chí nào từ 1 điểm và có căn cứ: có điểm danh, hoặc từ ${lr.green_min_items ?? 2} bài đã tới hạn`],
+    ["GRAY", "các trường hợp còn lại: chưa có căn cứ để xét (không có điểm rủi ro)"],
+  ];
+}
+
 function LevelLines({ rule }) {
-  const lr = rule.level_rules;
-  const two = Math.ceil((lr.red_min_total * 2) / 3);
-  const one = Math.ceil(lr.red_min_total / 3);
   return (
     <div className="help-levels">
-      <div><Pill level="RED" /> khi{lr.red_if_inactivity_red ? " C2 = 2, hoặc" : ""} có từ {lr.red_min_red_criteria} tiêu chí đạt
-        2 điểm, hoặc tổng điểm từ {lr.red_min_total} (từ {two} khi chỉ 2 tiêu chí có dữ liệu, từ {one} khi chỉ còn C2)
-        {rule.extra_rules?.length ? ", hoặc khớp một luật bổ sung mức đỏ của môn" : ""}</div>
-      <div><Pill level="YELLOW" /> khi tổng điểm từ 1 và không thuộc mức đỏ</div>
-      <div><Pill level="GREEN" /> khi tổng điểm bằng 0</div>
+      {levelLines(rule).map(([lv, text]) => <div key={lv}><Pill level={lv} /> khi {text}</div>)}
     </div>
   );
 }
@@ -275,32 +289,25 @@ const Chevron = ({ down = false }) => (
 
 const TEAM = [["Nguyễn Thăng Thiêng", "2312755"], ["Nguyễn Ngọc Bảo Thịnh", "2312757"], ["Chung Thiện Ý", "2312804"]];
 
-/** Công thức với trọng số thật của luật đang áp dụng (thay wC1/wC2/wC3 trong score_formula của API). */
+/** Câu công thức điểm ưu tiên với dải và trọng số thật của luật đang áp dụng. */
 function formulaWithWeights(rule) {
+  const b = rule.scoring?.bands;
   const w = rule.weights;
-  const f = rule.score_formula.replace("wC1", pct(w.attendance)).replace("wC2", pct(w.inactivity)).replace("wC3", pct(w.assignment));
-  return `Điểm (0–100) = ${f}`;
+  const bands = b ? ` · dải: Nguy cơ cao ${b.RED.low}–${b.RED.high}, Cần lưu ý ${b.YELLOW.low}–${b.YELLOW.high}, An toàn ${b.GREEN.low}–${b.GREEN.high}` : "";
+  return `Điểm rủi ro (0–100) = đầu dải của mức + round(độ rộng dải × E); E = (${pct(w.attendance)}·x₁ + ${pct(w.inactivity)}·x₂ + ${pct(w.assignment)}·x₃) ÷ tổng trọng số của tiêu chí được áp dụng${bands}`;
 }
 
-/** Bảng ngưỡng gọn (hình tham chiếu GV); phép so sánh đúng như etl/transform/risk_rules.py của luật đang áp dụng. */
+/** Bảng ngưỡng gọn (hình tham chiếu GV). */
 function CompactRuleRows({ rule }) {
-  const t = rule.thresholds;
-  const w = rule.weights;
-  const rows = [
-    ["C1 – Vắng học", `≥ ${pct(t.absence_yellow)}`, `≥ ${pct(t.absence_red)}`, pct(w.attendance),
-      "Tỷ lệ buổi vắng; môn không điểm danh trên Moodle thì quy đổi từ điểm chuyên cần trong sổ điểm"],
-    ["C2 – Không tương tác", `> ${t.inactive_yellow_days} ngày hoặc < ${pct(t.low_access_ratio)} TV lớp`,
-      `> ${t.inactive_red_days} ngày hoặc chưa vào môn`, pct(w.inactivity),
-      "Số ngày chưa vào môn; TV lớp = trung vị lượt truy cập 14 ngày qua của lớp"],
-    ["C3 – Thiếu bài tập, kiểm tra", `≥ ${pct(t.missing_yellow)}`, `≥ ${pct(t.missing_red)}`, pct(w.assignment),
-      "Tỷ lệ bài chưa nộp trên số bài đã tới hạn"],
-  ];
+  const tips = ["Môn không điểm danh trên Moodle thì dùng điểm chuyên cần trong sổ điểm",
+    "Chỉ chấm khi lớp dùng Moodle đều và sinh viên được theo dõi đủ 14 ngày",
+    "Bài mạnh: phần lớn lớp (từ 60%) đã nộp; bài chỉ tính đã tới hạn sau 24 giờ"];
   return (
     <div className="help-table-wrap">
       <table className="help-rule-table help-rule-compact">
         <thead><tr><th>Tiêu chí</th><th>1 điểm</th><th>2 điểm</th><th>Trọng số</th></tr></thead>
-        <tbody>{rows.map(([name, one, two, weight, tip]) => (
-          <tr key={name}><td><Tooltip title={tip}><span className="has-tip">{name}</span></Tooltip></td><td>{one}</td><td>{two}</td><td>{weight}</td></tr>
+        <tbody>{criteriaText(rule).map(([name, one, two, weight], i) => (
+          <tr key={name}><td><Tooltip title={tips[i]}><span className="has-tip">{name}</span></Tooltip></td><td>{one}</td><td>{two}</td><td>{weight}</td></tr>
         ))}</tbody>
       </table>
     </div>
@@ -308,37 +315,21 @@ function CompactRuleRows({ rule }) {
 }
 
 function CompactLevels({ rule }) {
-  const lr = rule.level_rules;
-  const two = Math.ceil((lr.red_min_total * 2) / 3);
-  const one = Math.ceil(lr.red_min_total / 3);
   return (
     <div className="help-levels compact">
-      <div><Pill level="RED" />
-        <span>{lr.red_if_inactivity_red ? "C2 = 2, hoặc " : ""}≥ {lr.red_min_red_criteria} tiêu chí đạt 2 điểm, hoặc tổng ≥ {lr.red_min_total}
-          <Tooltip title={`Khi chỉ 2 tiêu chí có dữ liệu thì tổng ≥ ${two}; khi chỉ còn C2 thì ≥ ${one}`}>
-            <span className="help-more" aria-label="Chi tiết"> ⓘ</span></Tooltip>
-          {rule.extra_rules?.length ? ", hoặc khớp luật bổ sung của môn" : ""}</span></div>
-      <div><Pill level="YELLOW" /><span>Tổng ≥ 1 điểm (chưa ở mức cao)</span></div>
-      <div><Pill level="GREEN" /><span>Tổng = 0 điểm</span></div>
+      {levelLines(rule).map(([lv, text]) => <div key={lv}><Pill level={lv} /><span>{text}</span></div>)}
     </div>
   );
 }
 
-/** Trọng số thật của môn đang chọn khi tiêu chí C1 thiếu dữ liệu (ETL chia lại trọng số cho các tiêu chí còn lại). */
-function CourseWeightNote({ rule, summary }) {
+/** Số sinh viên của môn đang chọn mà C1 không áp dụng (môn chưa có điểm danh). */
+function CourseWeightNote({ summary }) {
   if (!summary || !summary.total || !summary.attendance_no_data) return null;
-  const w = rule.weights;
-  const rest = w.inactivity + w.assignment;
-  const c2 = pct(w.inactivity / rest);
-  const c3 = pct(w.assignment / rest);
   const all = summary.attendance_no_data === summary.total;
   return (
     <div className="help-course-note">
-      {all
-        ? <>Môn đang chọn chưa có dữ liệu điểm danh nên <b>không tính C1</b>; trọng số thật: C2 {c2}, C3 {c3}
-            {" "}(Điểm = round(100 × ({c2}·C2 + {c3}·C3) ÷ 2)); ngưỡng tổng của Nguy cơ cao còn ≥ {Math.ceil((rule.level_rules.red_min_total * 2) / 3)}.</>
-        : <>Môn đang chọn có {summary.attendance_no_data}/{summary.total} sinh viên chưa có dữ liệu điểm danh; với các sinh viên này
-            không tính C1, trọng số thật: C2 {c2}, C3 {c3}.</>}
+      {all ? <>Môn đang chọn chưa có dữ liệu điểm danh nên <b>C1 không áp dụng</b>: mức xét theo C2, C3; điểm rủi ro tính E trên C2, C3.</>
+        : <>Môn đang chọn có {summary.attendance_no_data}/{summary.total} sinh viên chưa có dữ liệu điểm danh; với các sinh viên này C1 không áp dụng.</>}
     </div>
   );
 }
@@ -367,13 +358,13 @@ function TeacherHelp({ rule, filters, summary }) {
             {!r ? <Skeleton active /> : (
               <>
                 <div className="help-formula2"><code>{formulaWithWeights(r)}</code></div>
-                <CourseWeightNote rule={r} summary={summary} />
+                <CourseWeightNote summary={summary} />
                 <CompactRuleRows rule={r} />
                 <CompactLevels rule={r} />
                 {r.extra_rules?.length > 0 && <p style={{ marginTop: 10 }}>Luật bổ sung của môn: {r.extra_rules.map((x) => x.text).join("; ")}.</p>}
-                <p className="help-note">Tiêu chí chưa có dữ liệu (môn chưa điểm danh hoặc mới điểm danh dưới 3 buổi, chưa có bài tới
-                  hạn) không được tính; trọng số chia lại cho các tiêu chí còn lại. Mức rủi ro là tín hiệu để chú ý, không phải kết
-                  luận về kết quả học tập.</p>
+                <p className="help-note">Mức xét theo thứ tự cố định, không cộng điểm các tiêu chí; trọng số chỉ dùng cho điểm rủi
+                  ro để xếp thứ tự trong cùng mức. Tiêu chí chưa có dữ liệu thì không áp dụng. Mức rủi ro là tín hiệu để chú ý,
+                  không phải kết luận về kết quả học tập.</p>
               </>
             )}
           </div>
@@ -448,12 +439,12 @@ export default function HelpPage() {
                 <>
                   <div className="help-formula">
                     {r.scope === "COURSE" ? `Luật riêng của môn [${r.label}]` : `Luật mặc định của trường [${r.label}]`}
-                    {" · "}<code>Điểm rủi ro (0–100) = {r.score_formula}</code>
+                    {" · "}<code>{formulaWithWeights(r)}</code>
                   </div>
                   <p>
-                    Mỗi sinh viên trong mỗi môn được chấm 0, 1 hoặc 2 điểm cho từng tiêu chí. Tiêu chí chưa có dữ liệu (môn chưa
-                    điểm danh hoặc mới điểm danh dưới 3 ngày, chưa có bài tới hạn) không được tính; trọng số được chia lại cho các
-                    tiêu chí còn lại.
+                    Mỗi sinh viên trong mỗi môn được chấm 0, 1 hoặc 2 điểm cho từng tiêu chí, hoặc “không áp dụng” khi chưa có dữ
+                    liệu (môn chưa điểm danh hoặc mới điểm danh dưới 3 ngày, chưa có bài tới hạn, lớp ít dùng Moodle). Mức xét theo
+                    thứ tự bên dưới, không cộng điểm; điểm rủi ro 0–100 chỉ để xếp thứ tự trong cùng mức.
                   </p>
                   <RuleRows rule={r} />
                   <LevelLines rule={r} />

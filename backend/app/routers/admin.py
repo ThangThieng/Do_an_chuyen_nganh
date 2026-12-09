@@ -137,6 +137,7 @@ def course_risk_summary(course_id: int = Path(ge=1), conn: Connection = Depends(
     return {
         "course_id": course_id, "snapshot_date": snapshot,
         "total": row["total"], "red": row["red"], "yellow": row["yellow"], "green": row["green"],
+        "gray": row["gray"],
         "by_criterion": {k: row[k] for k in ("attendance", "inactivity", "assignment")},
         "by_criterion_red": {k: row[f"{k}_red"] for k in ("attendance", "inactivity", "assignment")},
         "attendance_no_data": row["attendance_no_data"], "data_updated_at": stamp(conn),

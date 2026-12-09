@@ -203,8 +203,8 @@ export function VolumeColumns({ items, labelKey, orientation = "auto", onSelect,
     role="img" aria-label={`Biểu đồ quy mô lượt ghi danh: ${activeLabel.toLowerCase()} và ${inactiveLabel.toLowerCase()}`} />;
 }
 
-const RATE_KEY = { RED: "red_rate", YELLOW: "yellow_rate", GREEN: "green_rate" };
-const COUNT_KEY = { RED: "red", YELLOW: "yellow", GREEN: "green" };
+const RATE_KEY = { RED: "red_rate", YELLOW: "yellow_rate", GREEN: "green_rate", GRAY: "gray_rate" };
+const COUNT_KEY = { RED: "red", YELLOW: "yellow", GREEN: "green", GRAY: "gray" };
 
 export function RiskShareBars({ items, labelKey, orientation = "auto", onSelect, countKeys = COUNT_KEY, highlight,
   highlightNote }) {
@@ -217,7 +217,7 @@ export function RiskShareBars({ items, labelKey, orientation = "auto", onSelect,
         label: RISK[lv].label,
         data: items.map((i) => (i[RATE_KEY[lv]] == null ? 0 : Number(i[RATE_KEY[lv]]))),
         backgroundColor: colorsFor(items, RISK[lv].color, highlight), maxBarThickness: horizontal ? 18 : 40,
-        borderColor: CHROME.surface, borderWidth: k < 2 ? (horizontal ? { right: 2 } : { top: 2 }) : 0,
+        borderColor: CHROME.surface, borderWidth: k < RISK_LEVELS.length - 1 ? (horizontal ? { right: 2 } : { top: 2 }) : 0,
       })),
     },
     options: {

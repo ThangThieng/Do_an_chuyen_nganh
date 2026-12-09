@@ -20,7 +20,7 @@ function thresholdHint(key, rule) {
 export default function RiskDoughnut({ summary, selectedLevels = [], onToggleLevel, criterion, onCriterion, rule,
   centerLabel = "sinh viên" }) {
   const ref = useRef(null);
-  const counts = RISK_LEVELS.map((l) => summary[l.toLowerCase()]);
+  const counts = RISK_LEVELS.map((l) => summary[l.toLowerCase()] ?? 0);
   const { total } = summary;
 
   const { data, options } = useMemo(() => ({

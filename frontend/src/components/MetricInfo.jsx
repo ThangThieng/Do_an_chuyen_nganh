@@ -32,14 +32,18 @@ function normalize(metric) {
 export function RuleTable({ rule }) {
   const t = rule.thresholds;
   const w = rule.weights;
+  const lr = rule.level_rules ?? {};
   const rows = [
-    { key: "c1", name: "C1 – Vắng học", one: `vắng từ ${pct(t.absence_yellow)} số buổi`, two: `từ ${pct(t.absence_red)}`,
+    { key: "c1", name: "C1 – Vắng học",
+      one: `vắng từ ${pct(t.absence_yellow)} số buổi, hoặc điểm chuyên cần sổ điểm ≤ ${lr.proxy_yellow_max ?? 80}/100`,
+      two: `vắng từ ${pct(t.absence_red)} và ít nhất ${lr.c1_red_min_absent ?? 2} buổi, hoặc điểm chuyên cần ≤ ${lr.proxy_red_max ?? 50}/100`,
       weight: pct(w.attendance) },
     { key: "c2", name: "C2 – Không tương tác",
-      one: `quá ${t.inactive_yellow_days} ngày chưa vào, hoặc truy cập 14 ngày dưới ${pct(t.low_access_ratio)} trung vị lớp`,
-      two: `quá ${t.inactive_red_days} ngày hoặc không có hoạt động nào`, weight: pct(w.inactivity) },
-    { key: "c3", name: "C3 – Thiếu bài tập, kiểm tra", one: `thiếu từ ${pct(t.missing_yellow)} số bài đã tới hạn`,
-      two: `từ ${pct(t.missing_red)}`, weight: pct(w.assignment) },
+      one: `quá ${t.inactive_yellow_days} ngày không hoạt động, hoặc số ngày hoạt động 14 ngày dưới ${pct(t.low_access_ratio)} trung vị lớp`,
+      two: `quá ${t.inactive_red_days} ngày (ưu tiên cao, vẫn là Cần lưu ý); chỉ chấm khi lớp dùng Moodle đều`, weight: pct(w.inactivity) },
+    { key: "c3", name: "C3 – Thiếu bài tập, kiểm tra", one: `thiếu ít nhất 1 bài và từ ${pct(t.missing_yellow)} số bài đã tới hạn`,
+      two: `thiếu ≥ ${lr.c3_red_min_items ?? 2} bài mạnh ở ≥ ${lr.c3_red_min_dates ?? 2} ngày hạn, và từ ${pct(t.missing_red)} bài mạnh hoặc bỏ ${lr.c3_red_trailing_dates ?? 3} lần nộp gần nhất`,
+      weight: pct(w.assignment) },
   ];
   return (
     <Table size="small" pagination={false} rowKey="key" dataSource={rows}
@@ -56,12 +60,12 @@ export function LevelRules({ rule }) {
   const lr = rule.level_rules;
   return (
     <ul style={{ paddingLeft: 18, margin: "8px 0" }}>
-      <li><b style={{ color: RISK.RED.ink }}>Nguy cơ cao</b> khi
-        {lr.red_if_inactivity_red ? " C2 = 2, hoặc" : ""} có từ {lr.red_min_red_criteria} tiêu chí đạt 2 điểm, hoặc tổng điểm
-        từ {lr.red_min_total} (từ {Math.ceil((lr.red_min_total * 2) / 3)} khi chỉ 2 tiêu chí có dữ liệu)
-        {rule.extra_rules?.length ? ", hoặc khớp một luật bổ sung mức đỏ của môn" : ""}</li>
-      <li><b style={{ color: RISK.YELLOW.ink }}>Cần lưu ý</b> khi tổng điểm từ 1 và không thuộc mức đỏ</li>
-      <li><b style={{ color: RISK.GREEN.ink }}>An toàn</b> khi tổng điểm bằng 0</li>
+      <li><b style={{ color: RISK.RED.ink }}>Nguy cơ cao</b> khi C1 = 2 hoặc C3 = 2
+        {rule.extra_rules?.length ? ", hoặc khớp một luật bổ sung mức đỏ của môn" : ""}
+        {lr.c2_can_red ? "" : " (không hoạt động trên Moodle – C2 – không bao giờ tự làm Nguy cơ cao)"}</li>
+      <li><b style={{ color: RISK.YELLOW.ink }}>Cần lưu ý</b> khi không thuộc mức trên và có ít nhất một tiêu chí từ 1 điểm (kể cả C2 = 2)</li>
+      <li><b style={{ color: RISK.GREEN.ink }}>An toàn</b> khi không tiêu chí nào từ 1 điểm và có căn cứ: có điểm danh, hoặc từ {lr.green_min_items ?? 2} bài đã tới hạn</li>
+      <li><b style={{ color: RISK.GRAY.ink }}>Chưa đủ dữ liệu</b> khi chưa có căn cứ để xét (không có điểm rủi ro)</li>
     </ul>
   );
 }
@@ -109,7 +113,7 @@ function MetricDrawer({ keys, courseId, note, onClose }) {
                   : undefined} />
               {note && <Alert type="info" showIcon={false} style={{ marginBottom: 10 }} message={note} />}
               <RuleTable rule={r} />
-              <div style={{ marginTop: 10 }}>Điểm rủi ro = <code>{r.score_formula}</code>, từ 0 đến 100.</div>
+              <div style={{ marginTop: 10 }}>Điểm rủi ro (0–100, chỉ để xếp thứ tự trong cùng mức): <code>{r.score_formula}</code>. Trọng số chỉ dùng cho điểm này, không quyết định mức.</div>
               <LevelRules rule={r} />
               {r.extra_rules?.length > 0 && (
                 <div>Luật bổ sung của môn (chỉ nâng mức, không hạ):

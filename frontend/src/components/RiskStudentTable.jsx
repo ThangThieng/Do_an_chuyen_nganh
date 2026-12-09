@@ -14,11 +14,15 @@ const SORT_FIELDS = {
   days_since_last_access: "days_since_last_access", assignments: "missing_assignments",
 };
 
+/** Câu giải thích cột "Điểm rủi ro" theo luật v2: điểm chỉ xếp thứ tự TRONG cùng mức, không quyết định mức. */
 export function formulaText(rule) {
-  if (!rule) return "Điểm = 100 × (wC1·C1 + wC2·C2 + wC3·C3) ÷ 2; mỗi tiêu chí 0/1/2 điểm";
-  const w = rule.weights;
-  const p = (x) => String(Math.round(x * 100) / 100).replace(".", ",");
-  return `Điểm = 100 × (${p(w.attendance)}·C1 + ${p(w.inactivity)}·C2 + ${p(w.assignment)}·C3) ÷ 2; mỗi tiêu chí 0/1/2 điểm`;
+  const b = rule?.scoring?.bands ?? { RED: { low: 70, high: 100 }, YELLOW: { low: 30, high: 69 }, GREEN: { low: 0, high: 29 } };
+  const w = rule?.weights;
+  const p = (x) => `${Math.round(x * 100)}%`;
+  const weights = w ? ` (trọng số C1 ${p(w.attendance)}, C2 ${p(w.inactivity)}, C3 ${p(w.assignment)})` : "";
+  return `Điểm ưu tiên trong cùng mức: Nguy cơ cao ${b.RED.low}–${b.RED.high}, Cần lưu ý ${b.YELLOW.low}–${b.YELLOW.high}, `
+    + `An toàn ${b.GREEN.low}–${b.GREEN.high}; Chưa đủ dữ liệu không có điểm. Vị trí trong dải theo mức độ vắng, `
+    + `không hoạt động, thiếu bài${weights}. Ngoặc: điểm từng tiêu chí 0/1/2, “–” = không áp dụng`;
 }
 
 /** Cột gọn theo hình tham chiếu trang Môn học của quản trị viên (variant="admin"); cùng dữ liệu, cùng cách sắp xếp. */
@@ -41,7 +45,7 @@ function adminColumns(rule, sortOrder) {
       render: (_, r) => (r.total_assignments ? <span className="tabular">{r.submitted_assignments}/{r.total_assignments} nộp</span> : <span className="muted">chưa tới hạn</span>) },
     { title: <Tooltip title={formulaText(rule)}><span className="has-tip">Điểm</span></Tooltip>,
       key: "risk_score", dataIndex: "risk_score", sorter: true, sortOrder: sortOrder("risk_score"),
-      render: (v) => <span className="tabular">{v} / 100</span> },
+      render: (v) => (v == null ? <span className="muted">–</span> : <span className="tabular">{v} / 100</span>) },
     { title: <Tooltip title="Điểm từng tiêu chí (0/1/2): C1 vắng học · C2 không tương tác · C3 thiếu bài tập; chỉ hiện tiêu chí trên 0"><span className="has-tip">Tiêu chí</span></Tooltip>,
       key: "scores", render: (_, r) => (chips(r).length ? (
         <span className="score-chips">{chips(r).map(([k, v]) => <span key={k} className={`score-chip s${v}`}>{k}:{v}</span>)}</span>
@@ -69,7 +73,7 @@ function teacherColumns(rule, sortOrder) {
       render: (_, r) => (r.total_sessions
         ? <Tooltip title={isGradebookAttendance(r) ? `Theo điểm chuyên cần trong sổ điểm: chuyên cần ${r.total_sessions - r.absent_sessions}%`
           : `Vắng ${r.absent_sessions}/${r.total_sessions} buổi`}>
-          <span className="tabular">{fmtPercent(r.absence_rate, 0)} <span className="muted">({r.score_attendance} điểm)</span></span>
+          <span className="tabular">{fmtPercent(r.absence_rate, 0)} <span className="muted">({r.score_attendance == null ? "không áp dụng" : `${r.score_attendance} điểm`})</span></span>
         </Tooltip>
         : fewAttendanceDays(r) ? <span className="muted" title="Môn điểm danh dưới 3 buổi: chưa tính chuyên cần">Mới điểm danh {r.attendance_days} buổi</span>
           : <span className="muted">Chưa có dữ liệu</span>) },
@@ -86,10 +90,8 @@ function teacherColumns(rule, sortOrder) {
     { title: <Tooltip title={formulaText(rule)}><span className="has-tip">Điểm rủi ro</span></Tooltip>,
       key: "risk_score", dataIndex: "risk_score", sorter: true, sortOrder: sortOrder("risk_score"),
       render: (v, r) => (
-        <span className="tabular">{v} <span className="muted">({CRIT_SHORT.map(([k, f], i) => {
-          const noData = (k === "C1" && !r.total_sessions) || (k === "C3" && !r.total_assignments);
-          return <span key={k}>{i ? " " : ""}{k}:{noData ? "–" : r[f]}</span>;
-        })})</span></span>) },
+        <span className="tabular">{v ?? "–"} <span className="muted">({CRIT_SHORT.map(([k, f], i) => (
+          <span key={k}>{i ? " " : ""}{k}:{r[f] == null ? "–" : r[f]}</span>))})</span></span>) },
     { title: "Lý do cảnh báo", dataIndex: "risk_reasons",
       render: (reasons) => (reasons.length
         ? <Space size={[4, 4]} wrap>{reasons.map((x) => (
