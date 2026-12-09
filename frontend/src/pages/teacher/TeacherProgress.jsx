@@ -118,9 +118,9 @@ export default function TeacherProgress() {
 
   return (
     <Row gutter={[16, 16]}>
-      <Col xs={24} sm={8}><KpiCard label="SV đang học" loading={!s} value={fmtInt(s?.enrolled)} hint={s && `Số liệu ngày ${fmtDate(s.stat_date)}`} /></Col>
-      <Col xs={24} sm={8}><KpiCard label="SV hoạt động 7 ngày qua" loading={!s} value={fmtInt(s?.active_students_7d)} hint={s && `${fmtPercent(s.enrolled ? (100 * s.active_students_7d) / s.enrolled : null)} lớp`} /></Col>
-      <Col xs={24} sm={8}><KpiCard label="Bài tập, kiểm tra đã tới hạn" loading={!s} value={fmtInt(s?.total_assignments)} /></Col>
+      <Col xs={24} sm={8}><KpiCard label="SV đang học" info="enrolled" loading={!s} value={fmtInt(s?.enrolled)} hint={s && `Số liệu ngày ${fmtDate(s.stat_date)}`} /></Col>
+      <Col xs={24} sm={8}><KpiCard label="SV hoạt động 7 ngày qua" info="active_rate" loading={!s} value={fmtInt(s?.active_students_7d)} hint={s && `${fmtPercent(s.enrolled ? (100 * s.active_students_7d) / s.enrolled : null)} lớp`} /></Col>
+      <Col xs={24} sm={8}><KpiCard label="Bài tập, kiểm tra đã tới hạn" info="submission_rate" loading={!s} value={fmtInt(s?.total_assignments)} /></Col>
 
       <Col xs={24} lg={10}>
         <Card title="Tiến độ lớp" loading={!s} style={{ height: "100%" }}>
@@ -154,14 +154,14 @@ export default function TeacherProgress() {
       </Col>
 
       <Col xs={24} xl={12}>
-        <ChartCard title="Sinh viên hoạt động" subtitle={granularity === "week" ? "Số SV có truy cập trong mỗi tuần" : "Số SV có truy cập trong mỗi ngày"}
+        <ChartCard title="Sinh viên hoạt động" info={{ keys: ["active_rate"], courseId }} subtitle={granularity === "week" ? "Số SV có truy cập trong mỗi tuần" : "Số SV có truy cập trong mỗi ngày"}
           extra={granularityControl} loading={progress.isLoading} error={progress.error} fetching={progress.isFetching}
           table={{ rowKey: "period", dataSource: d?.series ?? [], columns: tableColumns }}>
           {activeChart && <Line data={activeChart.data} options={activeChart.options} plugins={[crosshair]} role="img" aria-label="Sinh viên hoạt động theo thời gian" />}
         </ChartCard>
       </Col>
       <Col xs={24} xl={12}>
-        <ChartCard title="Tỷ lệ tiến độ theo thời gian"
+        <ChartCard title="Tỷ lệ tiến độ theo thời gian" info={{ keys: ["active_rate", "submission_rate", "attendance_rate"], courseId }}
           subtitle={`Khoảng trống trên đường = chưa có dữ liệu để tính${d?.attendance_from_gradebook ? ". Chuyên cần lấy từ sổ điểm không có lịch sử nên không vẽ theo thời gian"
             : d && !d.series.some((p) => p.attendance_rate != null) ? ". Môn chưa có buổi điểm danh nên không có đường chuyên cần" : ""}`}
           extra={granularityControl} loading={progress.isLoading} error={progress.error} fetching={progress.isFetching}

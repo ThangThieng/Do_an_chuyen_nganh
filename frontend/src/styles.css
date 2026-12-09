@@ -47,14 +47,12 @@ body {
 }
 
 .app-logo-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  background: #2a78d6;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
+  width: 34px;
+  height: 34px;
+  flex: none;
 }
+.app-logo-text { font-weight: 500; letter-spacing: 0.01em; }
+.app-logo-text b { font-weight: 700; color: #e7c873; }
 
 .app-nav {
   display: flex;
@@ -247,7 +245,8 @@ body {
     font-size: 0;
   }
   .app-logo-mark {
-    font-size: 13px;
+    width: 30px;
+    height: 30px;
   }
   .app-nav {
     order: 3;
@@ -326,9 +325,13 @@ body {
 .chip-hint { color: var(--muted); }
 .chip.on .chip-hint { color: #d1d5db; }
 
-.delta { color: var(--secondary); font-weight: 600; }
+.delta { color: var(--secondary); font-weight: 600; white-space: nowrap; }
 .delta.bad { color: #9b2c2c; }
 .delta.good { color: #1e6b3e; }
+.delta.flat { color: var(--secondary); font-weight: 500; }
+.delta-verdict { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 10px; font-size: 12px; font-weight: 600; line-height: 18px; }
+.delta.bad .delta-verdict { background: #fff; border: 1px solid #f3c4c4; }
+.delta.good .delta-verdict { background: #fff; border: 1px solid #b9dfc5; }
 
 .info-link.ant-btn { padding: 0 4px; height: auto; font-size: 12.5px; }
 .info-link.compact.ant-btn { font-size: 12px; font-weight: 400; margin-left: 4px; }
@@ -612,3 +615,8 @@ body {
 .level-bar-fill { display: block; padding: 6px 4px; color: #fff; font-weight: 600; border-radius: 3px; white-space: nowrap; }
 .level-bar-label { margin-top: 4px; font-size: 12.5px; color: var(--secondary); }
 .impact-summary { margin: 12px 0 8px; color: var(--secondary); }
+
+/* Thẻ KPI nhấn được (mở nguồn dữ liệu & cách tính) */
+.kpi-card.clickable { cursor: pointer; border-radius: 10px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); transition: border-color .15s, box-shadow .15s; }
+.kpi-card.clickable:hover { border-color: #8495aa; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10); }
+.kpi-card.clickable:focus-visible { outline: 2px solid #256abf; outline-offset: 2px; }

@@ -58,7 +58,7 @@ test("Admin – trang Khoa, trang Môn học, Kênh gửi tin", async ({ page },
   await expect(page.getByText(/luật cảnh báo: /)).toBeVisible();
   await waitForCharts(page, 2);
   await audit(page, testInfo, "admin-course");
-  await page.getByRole("button", { name: /Nguồn & cách tính/ }).first().click();
+  await page.getByRole("button", { name: /Xem thêm/ }).first().click();
   await expect(page.locator(".ant-drawer-open").getByText(/mdl_/).first()).toBeVisible();
   await audit(page, testInfo, "metric-drawer");
   await page.goto("/admin/channels");

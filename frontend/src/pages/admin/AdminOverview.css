@@ -48,3 +48,12 @@
 .ov-panel { min-width: 0; }
 .ov-summary-table-wrap { overflow-x: auto; }
 .ov-section-tools { display: inline-flex; align-items: center; gap: 12px; flex-wrap: wrap; max-width: 100%; }
+
+/* Ô số liệu nhấn được (mở nguồn dữ liệu & cách tính) – cùng kiểu thẻ bo góc, bóng nhẹ như trang giảng viên */
+.ov-kpi.clickable { cursor: pointer; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06); transition: border-color .15s, box-shadow .15s; }
+.ov-kpi.clickable:hover { border-color: #8495aa; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10); }
+.ov-kpi.clickable:focus-visible { outline: 2px solid #256abf; outline-offset: 2px; }
+.ov-chart-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 26px; }
+
+.ov-compare-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+@media (max-width: 900px) { .ov-compare-charts { grid-template-columns: minmax(0, 1fr); } }

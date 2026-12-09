@@ -158,49 +158,45 @@ export function ComparisonColumns({ items, labelKey, valueKey, label, format = (
     style={{ cursor: onSelect ? "pointer" : "default" }} role="img" aria-label={ariaLabel ?? label} />;
 }
 
-export function VolumeColumns({ items, labelKey, orientation = "auto", onSelect, highlight, highlightNote,
-  activeLabel = "Có tương tác", inactiveLabel = "Không tương tác" }) {
+export function VolumeColumns({ items, labelKey, orientation = "auto", onSelect, highlight, highlightNote }) {
   const [ref, onClick] = useClick(items, onSelect);
   const horizontal = isHorizontal(orientation, items.length);
   const { data, options } = useMemo(() => ({
     data: {
       labels: items.map((i) => axisLabel(i[labelKey], horizontal)),
       datasets: [
-        { label: activeLabel, data: items.map((i) => i.active), backgroundColor: colorsFor(items, SERIES.blue, highlight),
-          borderColor: CHROME.surface, borderWidth: horizontal ? { right: 2 } : { top: 2 }, maxBarThickness: horizontal ? 18 : 40 },
-        { label: inactiveLabel, data: items.map((i) => i.inactive), backgroundColor: colorsFor(items, CHROME.neutral, highlight),
-          borderRadius: 4, borderSkipped: "start", maxBarThickness: horizontal ? 18 : 40 },
+        { label: "Lượt ghi danh", data: items.map((i) => i.enrolled), backgroundColor: colorsFor(items, SERIES.blue, highlight),
+          borderRadius: 4, maxBarThickness: horizontal ? 18 : 40 },
       ],
     },
     options: {
       indexAxis: horizontal ? "y" : "x",
-      interaction: { mode: "index", intersect: false },
       plugins: {
-        legend: { position: "top", align: "start", labels: { usePointStyle: false, boxWidth: 12, boxHeight: 12 } },
+        legend: { display: false },
         tooltip: {
           callbacks: {
             title: fullTitle(items, labelKey),
-            label: (ctx) => ` ${ctx.dataset.label}: ${ctx.raw == null ? "Chưa có dữ liệu" : `${fmtInt(ctx.raw)} lượt`}`,
+            label: (ctx) => ` Lượt ghi danh: ${ctx.raw == null ? "Chưa có dữ liệu" : `${fmtInt(ctx.raw)} lượt`}`,
             footer: (ctx) => {
               const it = items[ctx[0].dataIndex];
               const note = highlightFooter(items, highlight, highlightNote)(ctx);
-              return [`Tổng: ${fmtInt(it.enrolled)} lượt ghi danh${it.unique_students ? ` · ${fmtInt(it.unique_students)} sinh viên` : ""}`,
+              return [...(it.unique_students ? [`${fmtInt(it.unique_students)} sinh viên · ${fmtInt(it.course_count)} môn`] : []),
                 ...(note ? [note] : [])];
             },
           },
         },
       },
       scales: horizontal ? {
-        x: axis({ stacked: true, beginAtZero: true, ticks: { callback: vnNumber } }),
-        y: axis({ stacked: true, grid: { display: false }, ticks: { color: CHROME.ink, autoSkip: false } }),
+        x: axis({ beginAtZero: true, title: { display: true, text: "Số lượt ghi danh", color: CHROME.secondary }, ticks: { callback: vnNumber } }),
+        y: axis({ grid: { display: false }, ticks: { color: CHROME.ink, autoSkip: false } }),
       } : {
-        x: axis({ stacked: true, grid: { display: false }, ticks: { color: CHROME.ink, autoSkip: false, maxRotation: 0 } }),
-        y: axis({ stacked: true, beginAtZero: true, ticks: { callback: vnNumber } }),
+        x: axis({ grid: { display: false }, ticks: { color: CHROME.ink, autoSkip: false, maxRotation: 0 } }),
+        y: axis({ beginAtZero: true, title: { display: true, text: "Số lượt ghi danh", color: CHROME.secondary }, ticks: { callback: vnNumber } }),
       },
     },
-  }), [items, labelKey, horizontal, highlight, highlightNote, activeLabel, inactiveLabel]);
+  }), [items, labelKey, horizontal, highlight, highlightNote]);
   return <Bar ref={ref} data={data} options={options} onClick={onClick} style={{ cursor: onSelect ? "pointer" : "default" }}
-    role="img" aria-label={`Biểu đồ quy mô lượt ghi danh: ${activeLabel.toLowerCase()} và ${inactiveLabel.toLowerCase()}`} />;
+    role="img" aria-label="Biểu đồ quy mô: số lượt ghi danh theo từng nhóm" />;
 }
 
 const RATE_KEY = { RED: "red_rate", YELLOW: "yellow_rate", GREEN: "green_rate", GRAY: "gray_rate" };
@@ -231,19 +227,23 @@ export function RiskShareBars({ items, labelKey, orientation = "auto", onSelect,
             label: (ctx) => {
               const it = items[ctx.dataIndex];
               const lv = RISK_LEVELS[ctx.datasetIndex];
-              return ` ${RISK[lv].label}: ${fmtPercent(ctx.raw, 1)} (${fmtInt(it[countKeys[lv]])})`;
+              return ` ${RISK[lv].label}: ${fmtPercent(ctx.raw, 1)} – ${fmtInt(it[countKeys[lv]])}/${fmtInt(it.enrolled)} lượt (sinh viên, môn)`;
             },
             afterBody: highlightFooter(items, highlight, highlightNote),
-            footer: () => (onSelect ? "Nhấn để xem chi tiết" : ""),
+            footer: (ctx) => {
+              const it = items[ctx[0].dataIndex];
+              return [`Mỗi sinh viên được chấm riêng trong từng môn: ${fmtInt(it.enrolled)} lượt (sinh viên, môn)`
+                + `${it.unique_students ? ` của ${fmtInt(it.unique_students)} sinh viên` : ""}`, ...(onSelect ? ["Nhấn để xem chi tiết"] : [])];
+            },
           },
         },
       },
       scales: horizontal ? {
-        x: axis({ stacked: true, min: 0, max: 100, ticks: { callback: (v) => `${v}%` } }),
+        x: axis({ stacked: true, min: 0, max: 100, title: { display: true, text: "% sinh viên – môn", color: CHROME.secondary }, ticks: { callback: (v) => `${v}%` } }),
         y: axis({ stacked: true, grid: { display: false }, ticks: { color: CHROME.ink, autoSkip: false } }),
       } : {
         x: axis({ stacked: true, grid: { display: false }, ticks: { color: CHROME.ink, autoSkip: false, maxRotation: 0 } }),
-        y: axis({ stacked: true, min: 0, max: 100, ticks: { callback: (v) => `${v}%` } }),
+        y: axis({ stacked: true, min: 0, max: 100, title: { display: true, text: "% sinh viên – môn", color: CHROME.secondary }, ticks: { callback: (v) => `${v}%` } }),
       },
     },
   }), [items, labelKey, horizontal, onSelect, countKeys, highlight, highlightNote]);

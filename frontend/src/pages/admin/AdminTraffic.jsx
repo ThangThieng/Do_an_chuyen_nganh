@@ -61,27 +61,27 @@ export default function AdminTraffic() {
 
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} xl={6}>
-          <KpiCard label="Online hiện tại" loading={!rt} value={fmtInt(rt?.current_online)}
+          <KpiCard info="traffic" label="Online hiện tại" loading={!rt} value={fmtInt(rt?.current_online)}
             hint={rt?.current_online_at ? `lúc ${fmtHour(rt.current_online_at)}${rt.current_online_source === "LOGSTORE" ? " · ước tính từ nhật ký" : ""}` : "Chưa có mẫu"}
             detail="Số người dùng có hoạt động trong 5 phút gần nhất; tự làm mới mỗi 60 giây" />
         </Col>
         <Col xs={24} sm={12} xl={6}>
-          <KpiCard label="Lượt hoạt động hôm nay" loading={!rt} value={fmtInt(rt?.requests_so_far)} hint={rt ? `giờ này ${fmtInt(rt.requests_current_hour)}` : undefined}
+          <KpiCard info="traffic" label="Lượt hoạt động hôm nay" loading={!rt} value={fmtInt(rt?.requests_so_far)} hint={rt ? `giờ này ${fmtInt(rt.requests_current_hour)}` : undefined}
             detail={rt ? `Số sự kiện trong nhật ký Moodle từ 00:00 tới hiện tại; riêng giờ ${fmtHour(rt.current_hour)} có ${fmtInt(rt.requests_current_hour)} lượt` : undefined} />
         </Col>
         <Col xs={24} sm={12} xl={6}>
-          <KpiCard label="Giờ đông người nhất trong khoảng" loading={!stats && hourly.isLoading}
+          <KpiCard info="traffic" label="Giờ đông người nhất trong khoảng" loading={!stats && hourly.isLoading}
             value={stats ? `${fmtInt(stats.peak.peak_online_users)} người online` : "–"}
             hint={stats ? `lúc ${fmtDateTime(stats.peak.stat_hour)} · ${fmtInt(stats.peak.total_requests)} lượt hoạt động` : undefined} />
         </Col>
         <Col xs={24} sm={12} xl={6}>
-          <KpiCard label="Online trung bình trong khoảng" loading={!stats && hourly.isLoading}
+          <KpiCard info="traffic" label="Online trung bình trong khoảng" loading={!stats && hourly.isLoading}
             value={stats ? fmtDecimal(stats.avgOnline, 1) : "–"} hint={stats ? `Tổng ${fmtInt(stats.total)} lượt hoạt động` : undefined} />
         </Col>
 
         <Col span={24}>
           <ChartCard
-            title="Lưu lượng truy cập theo giờ"
+            title="Lưu lượng truy cập theo giờ" info="traffic"
             subtitle={<>Lượt hoạt động = số sự kiện trong nhật ký Moodle (các môn học), không phải số lượt tải trang <PeakLegend inline /></>}
             loading={hourly.isLoading} error={hourly.error} fetching={hourly.isFetching} height={360}
             table={{ rowKey: "stat_hour", dataSource: items ?? [], columns: trafficColumnsFor(items) }}
@@ -105,7 +105,7 @@ export default function AdminTraffic() {
         </Col>
         <Col xs={24} xl={15}>
           <ChartCard
-            title="Giờ đông / giờ vắng"
+            title="Giờ đông / giờ vắng" info="traffic"
             subtitle={heatmapRange(heatmap.data, dayjs)}
             extra={(
               <Select size="small" value={weeks} onChange={setWeeks} aria-label="Số tuần" style={{ width: 110 }}

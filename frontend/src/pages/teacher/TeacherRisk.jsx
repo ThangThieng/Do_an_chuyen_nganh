@@ -165,7 +165,7 @@ export default function TeacherRisk() {
           extra={<MetricInfo metric={{ keys: ["risk_level", "risk_score"], courseId }} label="Xem thêm ›" bordered />}>
           {sum && <RiskDoughnut summary={sum} selectedLevels={table.levels} onToggleLevel={toggleLevel} />}
         </Card>
-        <ChartCard title="Diễn biến mức rủi ro" info={{ keys: ["risk_trend", "risk_level"], courseId }} infoLabel="Xem thêm ›"
+        <ChartCard title="Diễn biến mức rủi ro" info={{ keys: ["risk_trend", "risk_level"], courseId }}
           extra={<Segmented size="small" value={granularity} onChange={setGranularity}
             options={[{ label: "Theo tuần", value: "week" }, { label: "Theo ngày", value: "day" }]} />}
           subtitle={trend.data?.hidden_before ? `Bắt đầu từ ${fmtDate(trend.data.hidden_before)}: tuần đầu tiên có nhật ký chưa đủ dữ liệu để đánh giá mức tương tác` : undefined}

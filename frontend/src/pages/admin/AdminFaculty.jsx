@@ -20,7 +20,7 @@ import { ENG_KEYS, ENG_METRICS, MetricCell, QUADRANTS, QuadrantChart, WindowPick
 import MetricInfo from "../../components/MetricInfo.jsx";
 import RiskOverviewPanel from "../../components/RiskOverviewPanel.jsx";
 import TermFilterBar, { isSingleFaculty } from "../../components/TermFilterBar.jsx";
-import { RISK, SERIES } from "../../theme/tokens.js";
+import { RISK } from "../../theme/tokens.js";
 import { fmtDate, fmtInt, fmtPercent } from "../../utils/format.js";
 import useTerm from "../../utils/useTerm.js";
 import "./AdminOverview.css";
@@ -28,7 +28,6 @@ import "./AdminFaculty.css";
 
 // Khối II: 4 chỉ số tương tác (so với trung vị khoa, theo khoảng đã chọn) + chuyên cần (từ đầu kỳ, so với TB)
 const METRICS = {
-  eng_reach: { label: "Độ phủ", eng: "reach" },
   eng_material: { label: "Xem tài liệu", eng: "material" },
   eng_ontime: { label: "Nộp đúng hạn", eng: "ontime" },
   eng_skip: { label: "Bỏ qua bài", eng: "skip" },
@@ -67,7 +66,7 @@ export default function AdminFaculty() {
   const { message } = App.useApp();
   const { term, setTerm, search, filters } = useTerm();
   const [params, setParams] = useSearchParams();
-  const [metric, setMetric] = useState("eng_reach");
+  const [metric, setMetric] = useState("eng_ontime");
   const [win, setWin] = useEngWindow();
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
@@ -121,9 +120,6 @@ export default function AdminFaculty() {
   const scopeName = dept ?? facultyName;
   const m = METRICS[metric];
   const engScope = inScope.map((c) => c.eng).filter(Boolean);
-  const reachNum = engScope.reduce((t, e) => t + (e.metrics.reach.num ?? 0), 0);
-  const reachDen = engScope.reduce((t, e) => t + (e.metrics.reach.den ?? 0), 0);
-  const scopeReach = reachDen ? (100 * reachNum) / reachDen : null;
   const quadItems = engScope;
   const rateKey = focusLevel ? `${focusLevel.toLowerCase()}_rate` : null;
   const scopeRate = focusLevel && summary?.enrolled ? (100 * summary[focusLevel.toLowerCase()]) / summary.enrolled : null;
@@ -176,9 +172,8 @@ export default function AdminFaculty() {
       <Section no="I" title={dept ? `Mức độ rủi ro bộ môn – ${dept}` : `Mức độ rủi ro – ${facultyName}`}
         sub={summary ? <>
           Phân bố mức rủi ro và xu hướng biến động theo thời gian · {fmtInt(summary.course_count)} môn ·{" "}
-          {fmtInt(summary.enrolled)} lượt ghi danh ({fmtInt(summary.unique_students)} sinh viên) · độ phủ {windowLabel(win)}{" "}
-          {fmtPercent(scopeReach)} · nguy cơ cao {fmtPercent(summary.red_rate)}
-          {summary.red_rate_delta_week != null && <> (<Delta value={summary.red_rate_delta_week} />)</>}
+          {fmtInt(summary.enrolled)} lượt ghi danh ({fmtInt(summary.unique_students)} sinh viên) · nguy cơ cao {fmtPercent(summary.red_rate)}
+          {summary.red_rate_delta_week != null && <> (<Delta value={summary.red_rate_delta_week} current={summary.red_rate} />)</>}
         </> : "Phân bố mức rủi ro và xu hướng biến động theo thời gian"} />
       <RiskOverviewPanel title={scopeName} loading={!summary}
         summary={summary ? { red: summary.red, yellow: summary.yellow, green: summary.green, gray: summary.gray, total: summary.enrolled } : null}
@@ -254,11 +249,11 @@ export default function AdminFaculty() {
                 ...(dept ? [] : [{ title: "Bộ môn", dataIndex: "category_name", responsive: ["lg"],
                   sorter: (a, b) => String(a.category_name).localeCompare(String(b.category_name), "vi") }]),
                 { title: "SV", dataIndex: "enrolled", align: "right", sorter: num("enrolled"), render: fmtInt },
-                ...ENG_KEYS.map((k) => ({
+                ...ENG_KEYS.filter((k) => k !== "reach").map((k) => ({
                   title: <Tooltip title={ENG_METRICS[k].desc}><span className="has-tip">{ENG_METRICS[k].short}</span></Tooltip>,
                   key: k, align: "right",
                   sorter: (a, b) => (a.metrics[k].value == null) - (b.metrics[k].value == null) || Number(a.metrics[k].value ?? 0) - Number(b.metrics[k].value ?? 0),
-                  defaultSortOrder: k === "reach" ? "ascend" : undefined,
+                  defaultSortOrder: k === "ontime" ? "ascend" : undefined,
                   render: (_, c) => <MetricCell metricKey={k} m={c.metrics[k]} win={win} />,
                 })),
                 { title: "Nhóm", key: "quadrant", sorter: (a, b) => String(a.quadrant ?? "z").localeCompare(String(b.quadrant ?? "z")),
@@ -270,7 +265,7 @@ export default function AdminFaculty() {
                 <span><i style={{ background: RISK.GREEN.tint }} />Tốt hơn rõ so với trung vị khoa</span>
                 <span><i style={{ background: RISK.YELLOW.tint }} />Tương đương</span>
                 <span><i style={{ background: RISK.RED.tint }} />Kém hơn rõ</span>
-                <span>Trung vị khoa: {ENG_KEYS.map((k) => `${ENG_METRICS[k].short} ${fmtMetric(k, medians[k])}`).join(" · ")}</span>
+                <span>Trung vị khoa: {ENG_KEYS.filter((k) => k !== "reach").map((k) => `${ENG_METRICS[k].short} ${fmtMetric(k, medians[k])}`).join(" · ")}</span>
               </div>
             )}
           </>
@@ -279,7 +274,7 @@ export default function AdminFaculty() {
 
       {/* ------------------------------------------------------------------ IV */}
       <Section no="IV" title={`Bảng môn học – ${scopeName} (${fmtInt(inScope.length)} môn)`}
-        sub={`Danh sách môn học, độ phủ ${windowLabel(win)} và mức rủi ro${courses.data?.items?.[0]?.stat_date ? ` · số liệu ngày ${fmtDate(courses.data.items[0].stat_date)}` : ""}`} />
+        sub={`Danh sách môn học và mức rủi ro${courses.data?.items?.[0]?.stat_date ? ` · số liệu ngày ${fmtDate(courses.data.items[0].stat_date)}` : ""}`} />
       <div className="ov-panel" style={{ padding: 0, overflow: "hidden" }}>
         <Table rowKey="course_id" size="middle" loading={courses.isFetching && !courses.data} dataSource={filtered}
           pagination={filtered.length > 50 ? { pageSize: 50, showSizeChanger: false, showTotal: pageRange("môn") } : false} scroll={{ x: "max-content" }}
@@ -292,17 +287,6 @@ export default function AdminFaculty() {
               sorter: (a, b) => String(a.category_name).localeCompare(String(b.category_name), "vi") }]),
             { title: "Đăng ký", dataIndex: "enrolled", align: "right", sorter: num("enrolled"),
               render: (v) => `${fmtInt(v)} SV` },
-            { title: `Độ phủ ${windowLabel(win)}`, dataIndex: "eng_reach", sorter: num("eng_reach"), defaultSortOrder: "descend",
-              render: (v, c) => v == null ? "–" : (
-                <Tooltip title={`${fmtInt(c.eng?.metrics.reach.num)}/${fmtInt(c.eng?.metrics.reach.den)} sinh viên có hoạt động trong ${windowPhrase(win)}`}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 10, minWidth: 210 }}>
-                    <span className="tabular" style={{ width: 52, textAlign: "right" }}>{fmtPercent(v)}</span>
-                    <span className="ov-progress" style={{ flex: 1 }}>
-                      <span style={{ width: `${Math.min(100, Number(v ?? 0))}%`, background: SERIES.blue }} />
-                    </span>
-                  </span>
-                </Tooltip>
-              ) },
             { title: <Tooltip title="Bài đã nộp / bài đã tới hạn từ đầu kỳ (cùng số liệu với tiêu chí C3 của luật rủi ro)"><span className="has-tip">Nộp bài</span></Tooltip>,
               dataIndex: "assignment_submission_rate", align: "right", sorter: num("assignment_submission_rate"),
               render: (v) => fmtPercent(v, 1, "–") },

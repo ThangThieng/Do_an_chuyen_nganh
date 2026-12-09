@@ -87,7 +87,7 @@ try {
     await page.getByText(/luật cảnh báo: /).waitFor();
     await settle(page, 1200);
     await shot(page, "mh02_cap_mon_hoc", { fullPage: true });
-    await page.getByRole("button", { name: /Nguồn & cách tính/ }).first().click();     // góp ý 4: minh bạch
+    await page.getByRole("button", { name: /Xem thêm/ }).first().click();     // góp ý 4: minh bạch
     await page.locator(".ant-drawer-open").getByText(/mdl_/).first().waitFor();
     await settle(page);
     await shot(page.locator(".ant-drawer-open .ant-drawer-content"), "mh02_nguon_va_cach_tinh");

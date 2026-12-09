@@ -1,36 +1,32 @@
-import { Button, Dropdown, Tooltip } from "antd";
+import { Button, Dropdown } from "antd";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { useEtlStatus, useFilters } from "../api/hooks.js";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { fmtDateTime } from "../utils/format.js";
-import MetricInfo from "./MetricInfo.jsx";
 
 const ROLE_LABEL = { ADMIN: "Quản trị viên", TEACHER: "Giảng viên" };
-const JOB_LABEL = {
-  traffic: "Lưu lượng (5 phút)", course_progress: "Tiến độ môn (mỗi giờ)", student_risk: "Cảnh báo (2 giờ)",
-  nightly: "Chốt số liệu đêm", maintenance: "Bảo trì tuần", backfill: "Nạp lịch sử",
-  auto_prompt: "Nhắc tự động", message_dispatch: "Gửi tin",
-};
 
-function DataFreshness() {
-  const { data: filters } = useFilters();
-  const { data: jobs } = useEtlStatus();
-  const latest = (jobs ?? []).map((j) => j.last_success_at).filter(Boolean).sort().at(-1);
-  const detail = (
-    <div style={{ fontSize: 12 }}>
-      <div>Thời điểm tham chiếu dữ liệu: <b>{fmtDateTime(filters?.as_of)}</b></div>
-      <div>ETL cập nhật gần nhất: <b>{latest ? fmtDateTime(latest) : "–"}</b></div>
-      {(jobs ?? []).map((j) => (
-        <div key={j.job_name}>{JOB_LABEL[j.job_name] ?? j.job_name}: {j.last_success_at ? fmtDateTime(j.last_success_at) : "chưa chạy"}</div>
-      ))}
-    </div>
-  );
+/**
+ * Logo thanh tiêu đề – phỏng theo logo trang đăng nhập (assets/login/logo-dlu-lms.png): quyển sách mở, cây thông
+ * Đà Lạt và mũi tên tăng trưởng; vẽ lại bằng SVG trên ô nền sáng để đọc rõ trên nền tối của thanh tiêu đề.
+ */
+function LogoMark() {
   return (
-    <Tooltip title={detail} placement="bottomRight">
-      <span className="updated" style={{ cursor: "help" }}>
-        Dữ liệu: {fmtDateTime(filters?.as_of)}
-      </span>
-    </Tooltip>
+    <svg className="app-logo-mark" viewBox="0 0 40 40" aria-hidden>
+      <rect width="40" height="40" rx="9" fill="#f8fafc" />
+      {/* sách mở: bìa vàng, trang xanh đậm */}
+      <path d="M4.5 21.5c5-1.4 10.2-.6 15.5 2.6v10.4c-5.3-3.1-10.5-3.9-15.5-2.5z" fill="#d6a63a" />
+      <path d="M35.5 21.5c-5-1.4-10.2-.6-15.5 2.6v10.4c5.3-3.1 10.5-3.9 15.5-2.5z" fill="#c4932a" />
+      <path d="M6.5 20.5c4.5-1 9 0 13.5 2.6v9.2c-4.5-2.6-9-3.4-13.5-2.5z" fill="#1d3f72" />
+      <path d="M33.5 20.5c-4.5-1-9 0-13.5 2.6v9.2c4.5-2.6 9-3.4 13.5-2.5z" fill="#24508f" />
+      {/* cây thông mọc từ gáy sách */}
+      <path d="M20 4 15.6 10.4h2.6l-3.6 5h3.2l-3 4.2h10.4l-3-4.2h3.2l-3.6-5h2.6z" fill="#2f8f5b" />
+      <rect x="19.1" y="19.4" width="1.8" height="3.4" fill="#6b4f2a" />
+      {/* cột biểu đồ + mũi tên tăng trưởng trên trang phải */}
+      <rect x="23.4" y="25.6" width="2.2" height="4" rx=".4" fill="#7fd3a6" />
+      <rect x="26.6" y="23.8" width="2.2" height="5.4" rx=".4" fill="#7fd3a6" />
+      <rect x="29.8" y="21.8" width="2.2" height="7" rx=".4" fill="#7fd3a6" />
+      <path d="M22.8 21.6 27 18l2.4 1.8 5.4-5.6" stroke="#2f8f5b" strokeWidth="1.9" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M31.6 13.8h3.4v3.4" stroke="#2f8f5b" strokeWidth="1.9" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -72,7 +68,7 @@ export default function AppHeader({ links, children }) {
   };
   return (
     <header className="app-header">
-      <div className="app-logo"><span className="app-logo-mark" aria-hidden />LMS Analytics</div>
+      <div className="app-logo"><LogoMark /><span className="app-logo-text">DLU <b>LMS</b> Analytics</span></div>
       {children}
       <nav className="app-nav" aria-label="Điều hướng chính">
         {links.map((link) => (link.children
@@ -82,8 +78,6 @@ export default function AppHeader({ links, children }) {
             {link.label}</NavLink>))}
       </nav>
       <div className="app-header-meta">
-        <DataFreshness />
-        <span className="header-info"><MetricInfo metric={["enrolled", "active_rate", "risk_level", "traffic"]} label="Nguồn dữ liệu" /></span>
         <Dropdown menu={menu} trigger={["click"]}>
           <Button type="text" style={{ color: "#fff" }} aria-label="Tài khoản">{user.full_name ?? user.username}</Button>
         </Dropdown>

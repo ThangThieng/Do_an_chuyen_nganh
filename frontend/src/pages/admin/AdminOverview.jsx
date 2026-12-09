@@ -10,19 +10,18 @@
  * khu vực III vẫn hiện mọi bộ môn để so sánh, bộ môn đang chọn được tô nổi; khu vực IV là lưu lượng toàn hệ thống
  * (nhật ký máy chủ không gắn với bộ môn hay học kỳ) – có ghi chú ngay trên khu vực.
  */
-import { useQueryClient } from "@tanstack/react-query";
-import { Alert, App, Button, Dropdown, Segmented, Skeleton, Table, Tooltip } from "antd";
+import { Alert, Segmented, Skeleton, Table, Tooltip } from "antd";
 import dayjs from "dayjs";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { downloadFile, errorMessage, errorText } from "../../api/client.js";
+import { errorText } from "../../api/client.js";
 import { useEngagementGroups, useFacultyCompare, useKpis, useTrafficHourly } from "../../api/hooks.js";
-import { ComparisonColumns, RiskShareBars, VolumeColumns, chartHeight } from "../../charts/ComparisonCharts.jsx";
+import { RiskShareBars, VolumeColumns, chartHeight } from "../../charts/ComparisonCharts.jsx";
 import HourlyTrafficCombo from "../../charts/HourlyTrafficCombo.jsx";
 import { trafficColumnsFor } from "../../charts/TrafficDualAxisChart.jsx";
 import { Delta, pageRange } from "../../components/common.jsx";
-import { DeltaArrow, WindowPicker, useEngWindow, windowLabel, windowPhrase } from "../../components/Engagement.jsx";
-import MetricInfo from "../../components/MetricInfo.jsx";
+import { DeltaArrow, windowLabel, windowPhrase } from "../../components/Engagement.jsx";
+import MetricInfo, { useMetricInfo } from "../../components/MetricInfo.jsx";
 import RiskOverviewPanel from "../../components/RiskOverviewPanel.jsx";
 import TermFilterBar, { isSingleFaculty } from "../../components/TermFilterBar.jsx";
 import { RISK } from "../../theme/tokens.js";
@@ -34,12 +33,6 @@ import "./AdminOverview.css";
 const MANY_FACULTIES = 8;
 const TOP_FACULTIES = 10;
 
-const EXPORTS = [
-  { key: "enrollment:xlsx", label: "Báo cáo quy mô & tương tác – Excel" },
-  { key: "enrollment:pdf", label: "Báo cáo quy mô & tương tác – PDF" },
-  { key: "risk:xlsx", label: "Báo cáo cảnh báo sinh viên – Excel" },
-  { key: "risk:pdf", label: "Báo cáo cảnh báo sinh viên – PDF" },
-];
 
 // Biểu tượng nét mảnh cho thẻ KPI (SVG nội tuyến, không thêm thư viện)
 const ICON_PATHS = {
@@ -60,16 +53,33 @@ function KpiIcon({ name }) {
   );
 }
 
+/** Ô số liệu tổng hợp: nhấn thẳng vào ô (khi có info) để mở nguồn dữ liệu và cách tính – không cần liên kết riêng. */
 function Kpi({ icon, label, value, hint, detail, loading, info, danger }) {
-  const labelNode = <div className="ov-kpi-label">{label}{info && <MetricInfo metric={info} compact />}</div>;
+  const metric = useMetricInfo(info);
+  const labelNode = <div className="ov-kpi-label">{label}</div>;
+  const props = info ? {
+    role: "button", tabIndex: 0, title: "Nhấn để xem nguồn dữ liệu và cách tính", onClick: metric.open,
+    onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); metric.open(); } },
+  } : {};
   return (
-    <div className={`ov-kpi${danger ? " danger" : ""}`}>
+    <div className={`ov-kpi${danger ? " danger" : ""}${info ? " clickable" : ""}`} {...props}>
       <KpiIcon name={icon} />
       <div className="ov-kpi-body">
         {detail ? <Tooltip title={detail} placement="topLeft">{labelNode}</Tooltip> : labelNode}
         {loading ? <Skeleton.Input active size="small" style={{ marginTop: 6 }} /> : <div className="ov-kpi-value">{value}</div>}
         {!loading && hint && <div className="ov-kpi-hint">{hint}</div>}
       </div>
+      {metric.drawer}
+    </div>
+  );
+}
+
+/** Tiêu đề biểu đồ trong khối, nút "Xem thêm" ở góc phải mở cách tính. */
+function ChartTitle({ children, info }) {
+  return (
+    <div className="ov-chart-head">
+      <div className="ov-panel-title" style={{ margin: 0 }}>{children}</div>
+      {info && <MetricInfo metric={info} />}
     </div>
   );
 }
@@ -91,16 +101,14 @@ function Section({ title, sub, extra }) {
 const sortNum = (key) => (a, b) => (Number(a[key] ?? -1) - Number(b[key] ?? -1));
 
 export default function AdminOverview() {
-  const { message } = App.useApp();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { term, setTerm, search, filters } = useTerm();
-  const [exporting, setExporting] = useState(false);
   const [focusLevel, setFocusLevel] = useState(null);
   const [showAll, setShowAll] = useState(false);
   const [trafficView, setTrafficView] = useState("chart");
-  const [win, setWin] = useEngWindow();
+  // Chỉ số tương tác của bảng so sánh tính từ đầu kỳ (bỏ chọn khoảng thời gian)
+  const win = 0;
 
   const single = isSingleFaculty(filters);
   const catId = single ? Number(params.get("cat")) || undefined : undefined;
@@ -160,20 +168,6 @@ export default function AdminOverview() {
   const openFaculty = (f) => navigate(`/admin/faculties/${f.faculty_id}${search}${
     byDepartment && f.group_name ? `${search ? "&" : "?"}dept=${encodeURIComponent(f.group_name)}` : ""}`);
 
-  async function onExport({ key }) {
-    const [reportType, format] = key.split(":");
-    setExporting(true);
-    try {
-      const name = await downloadFile("/admin/reports/export",
-        { report_type: reportType, format, ...term, ...(catId ? { category_id: catId } : {}) }, `bao_cao.${format}`);
-      message.success(`Đã tải ${name}`);
-    } catch (err) {
-      message.error(await errorMessage(err));
-    } finally {
-      setExporting(false);
-    }
-  }
-
   const redDelta = k?.red_rate_prev_week == null ? null : Number(k.red_rate) - Number(k.red_rate_prev_week);
   const customCourses = allFaculties.reduce((n, f) => n + (f.custom_rule_courses ?? 0), 0);
   // Số Đỏ/Vàng/Xanh hiện tại cho biểu đồ tròn: cùng nguồn với khu vực III (tổng = lượt ghi danh của phạm vi)
@@ -193,21 +187,15 @@ export default function AdminOverview() {
         <TermFilterBar filters={filters} term={term} onTermChange={setTerm} facultyId={undefined}
           onFacultyChange={(id) => id && navigate(`/admin/faculties/${id}${search}`)}
           departmentId={catId} onDepartmentChange={setCategory} />
-        <span className="spacer" />
-        <Button onClick={() => queryClient.invalidateQueries()}>Làm mới</Button>
-        <Dropdown menu={{ items: EXPORTS, onClick: onExport }} disabled={!term}>
-          <Button type="primary" loading={exporting}>Xuất báo cáo</Button>
-        </Dropdown>
       </div>
 
       {headError && <Alert type="error" showIcon style={{ marginBottom: 12 }}
         message="Không tải được số liệu tổng quan" description={errorText(headError)} />}
 
       {/* ------------------------------------------------------------------ I */}
-      <Section title="Tóm tắt số liệu"
-        sub={`Số liệu thống kê cốt lõi – ${department ? `bộ môn ${department.name}` : avgLabel}, năm học ${term?.academic_year ?? ""} · HK${term?.semester ?? ""}${k?.stat_date ? ` · số liệu ngày ${fmtDate(k.stat_date)}` : ""}`} />
+      <Section title="Tóm tắt số liệu" />
       <div className="ov-kpis">
-        <Kpi icon="book" label="Tổng môn học" loading={!k} value={fmtInt(k?.total_courses)}
+        <Kpi icon="book" label="Tổng môn học" loading={!k} value={fmtInt(k?.total_courses)} info="enrolled"
           hint={department ? `Bộ môn: ${department.name}`
             : byDepartment ? `1 khoa · ${fmtInt(allFaculties.length)} bộ môn / chuyên ngành`
               : `${fmtInt((compare.data?.items ?? []).length)} khoa`}
@@ -219,12 +207,12 @@ export default function AdminOverview() {
           detail="Lượt ghi danh có ít nhất một hoạt động trong môn từ đầu học kỳ; tỷ lệ = lượt có tương tác / lượt ghi danh"
           hint={<>{fmtPercent(k?.active_rate)}<span className="ov-progress" aria-hidden>
             <span style={{ width: `${Math.min(100, Number(k?.active_rate ?? 0))}%` }} /></span></>} />
-        <Kpi icon="clock" label="Giờ nhiều hoạt động nhất" loading={!k}
+        <Kpi icon="clock" label="Giờ nhiều hoạt động nhất" loading={!k} info="traffic"
           value={k?.peak_requests_today ? `${fmtInt(k.peak_requests_today.value)} lượt` : "Chưa có dữ liệu"}
           hint={k?.peak_requests_today ? `lúc ${k.peak_requests_today.hour} · ngày ${fmtDate(k.peak_requests_today.stat_hour)}` : undefined}
           detail="Giờ có nhiều lượt hoạt động nhất từ 00:00 tới thời điểm dữ liệu của ngày tham chiếu – toàn hệ thống (nhật ký không gắn với bộ môn)" />
         <Kpi icon="alert" danger label="SV nguy cơ cao" loading={!k} value={fmtInt(k?.red_students)} info="risk_level"
-          hint={<span>{fmtPercent(k?.red_rate)}{redDelta != null && <> · <Delta value={redDelta} /></>}</span>}
+          hint={<span>{fmtPercent(k?.red_rate)} số lượt ghi danh{redDelta != null && <><br />Tuần trước → nay: <Delta value={redDelta} current={k?.red_rate} suffix="" /></>}</span>}
           detail="Lượt ghi danh mức Nguy cơ cao; tỷ lệ tính trên lượt ghi danh; so với số liệu chốt 7 ngày trước" />
       </div>
 
@@ -236,12 +224,8 @@ export default function AdminOverview() {
 
       {/* ------------------------------------------------------------------ III */}
       <Section title={byDepartment ? "So sánh giữa các chuyên ngành" : "So sánh giữa các khoa"}
-        sub={`So sánh quy mô, độ phủ ${windowLabel(win)} và phân bố rủi ro giữa các ${unitLabel}${department ? ` – đang tô nổi ${department.name}` : ""}`}
-        extra={<span className="ov-section-tools">
-          <WindowPicker value={win} onChange={setWin} />
-          <MetricInfo metric={{ keys: ["enrolled", "unique_students", "risk_level"],
-          note: school ? `${customCourses}/${school.course_count} môn dùng luật cảnh báo riêng (cột "Môn dùng luật riêng" trong bảng).` : undefined }} />
-        </span>} />
+        sub={`So sánh quy mô và phân bố rủi ro giữa các ${unitLabel}${department ? ` – đang tô nổi ${department.name}` : ""}`}
+ />
       <div className="ov-panel">
         {(compare.isLoading || (onlyOneFaculty && departments.isLoading)) ? <Skeleton active paragraph={{ rows: 8 }} />
           : !allFaculties.length ? <div className="no-data">Chưa có dữ liệu trong học kỳ đã chọn</div> : (
@@ -252,25 +236,17 @@ export default function AdminOverview() {
                   ({fmtPercent(school?.[rateKey])}). <a role="button" onClick={() => setFocusLevel(null)}>Bỏ chọn</a>
                 </div>
               )}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: 24 }}>
+              <div className="ov-compare-charts">
                 <div>
-                  <div className="ov-panel-title">Quy mô (lượt ghi danh) – có vào môn trong {windowLabel(win)}</div>
+                  <ChartTitle info={["enrolled", "unique_students"]}>Quy mô (lượt ghi danh)</ChartTitle>
                   <div style={{ height: chartHeight(faculties.length, "auto", 220) }}>
                     <VolumeColumns items={faculties} labelKey={labelKey} onSelect={openFaculty}
-                      activeLabel={`Có vào môn (${windowLabel(win)})`} inactiveLabel="Không vào môn"
                       highlight={highlight} highlightNote={highlightNote} />
                   </div>
                 </div>
                 <div>
-                  <div className="ov-panel-title">Độ phủ ({windowLabel(win)}) – % sinh viên có vào môn</div>
-                  <div style={{ height: chartHeight(faculties.length, "auto", 220) }}>
-                    <ComparisonColumns items={faculties} labelKey={labelKey} valueKey="eng_reach" label={`Độ phủ ${windowLabel(win)}`}
-                      reference={engGroups.data?.scope?.metrics?.reach?.value != null ? { value: Number(engGroups.data.scope.metrics.reach.value), label: `${avgLabel} ${fmtPercent(engGroups.data.scope.metrics.reach.value)}` } : undefined}
-                      onSelect={openFaculty} highlight={highlight} highlightNote={highlightNote} />
-                  </div>
-                </div>
-                <div>
-                  <div className="ov-panel-title">Phân bố mức rủi ro</div>
+                  <ChartTitle info={{ keys: ["risk_level"], note: school ? `${customCourses}/${school.course_count} môn dùng luật cảnh báo riêng (cột "Môn dùng luật riêng" trong bảng).` : undefined }}>
+                    Phân bố mức rủi ro</ChartTitle>
                   <div style={{ height: chartHeight(faculties.length, "auto", 220) }}>
                     <RiskShareBars items={faculties} labelKey={labelKey} onSelect={openFaculty}
                       highlight={highlight} highlightNote={highlightNote} />
@@ -288,20 +264,19 @@ export default function AdminOverview() {
                   { title: "Số môn", dataIndex: "course_count", align: "right", sorter: sortNum("course_count") },
                   { title: "Lượt ghi danh", dataIndex: "enrolled", align: "right", render: fmtInt, sorter: sortNum("enrolled") },
                   { title: "SV duy nhất", dataIndex: "unique_students", align: "right", render: fmtInt, sorter: sortNum("unique_students") },
-                  { title: <Tooltip title={`% lượt ghi danh có vào môn trong ${windowPhrase(win)}`}><span className="has-tip">Độ phủ ({windowLabel(win)})</span></Tooltip>,
-                    dataIndex: "eng_reach", align: "right", sorter: sortNum("eng_reach"),
-                    render: (v, r) => (v == null ? "–" : <>{fmtPercent(v)} <DeltaArrow metricKey="reach" delta={r.eng?.reach?.delta} win={win} /></>) },
                   { title: <Tooltip title={`Trong các bài có hạn nộp rơi vào ${windowPhrase(win)}: % (sinh viên, bài) nộp trước hạn`}><span className="has-tip">Nộp đúng hạn</span></Tooltip>,
                     dataIndex: "eng_ontime", align: "right", sorter: sortNum("eng_ontime"),
-                    render: (v, r) => (v == null ? "–" : <>{fmtPercent(v)} <DeltaArrow metricKey="ontime" delta={r.eng?.ontime?.delta} win={win} /></>) },
+                    render: (v, r) => (v == null ? "–" : <>{fmtPercent(v)} <DeltaArrow metricKey="ontime" delta={r.eng?.ontime?.delta} win={win} current={v} /></>) },
                   { title: <Tooltip title="% (sinh viên, bài) đã quá hạn mà sinh viên không mở xem cũng không nộp – càng thấp càng tốt"><span className="has-tip">Bỏ qua bài</span></Tooltip>,
                     dataIndex: "eng_skip", align: "right", sorter: sortNum("eng_skip"),
-                    render: (v, r) => (v == null ? "–" : <>{fmtPercent(v)} <DeltaArrow metricKey="skip" delta={r.eng?.skip?.delta} win={win} /></>) },
+                    render: (v, r) => (v == null ? "–" : <>{fmtPercent(v)} <DeltaArrow metricKey="skip" delta={r.eng?.skip?.delta} win={win} current={v} /></>) },
                   { title: "Chuyên cần", dataIndex: "avg_attendance_rate", align: "right", render: (v) => fmtPercent(v, 1, "–"), sorter: sortNum("avg_attendance_rate") },
                   { title: "% Nguy cơ cao", dataIndex: "red_rate", align: "right", sorter: sortNum("red_rate"),
                     render: (v) => <span style={{ color: RISK.RED.ink }}>{fmtPercent(v)}</span> },
-                  { title: "So với tuần trước", dataIndex: "red_rate_delta_week", align: "right", sorter: sortNum("red_rate_delta_week"),
-                    render: (v) => (v == null ? "–" : <Delta value={v} suffix="" />) },
+                  { title: <Tooltip title="Tỷ lệ sinh viên nguy cơ cao cách đây 7 ngày → hôm nay. Tỷ lệ giảm là tốt lên (ít sinh viên nguy cơ hơn), tăng là xấu đi.">
+                      <span className="has-tip">% Nguy cơ cao: tuần trước → nay</span></Tooltip>,
+                    dataIndex: "red_rate_delta_week", align: "right", sorter: sortNum("red_rate_delta_week"),
+                    render: (v, r) => (v == null ? "–" : <Delta value={v} current={r.red_rate} suffix="" />) },
                   { title: "Môn dùng luật riêng", dataIndex: "custom_rule_courses", align: "right", sorter: sortNum("custom_rule_courses") },
                 ]} />
               {allFaculties.length > MANY_FACULTIES && (
@@ -315,7 +290,6 @@ export default function AdminOverview() {
 
       {/* ------------------------------------------------------------------ IV */}
       <Section title="Tổng quan lưu lượng truy cập"
-        sub={`Hoạt động toàn hệ thống ngày ${asOf ? asOf.format("DD/MM/YYYY") : "–"} (00:00 – ${asOf ? asOf.format("HH:mm") : "–"}) · không phụ thuộc bộ lọc học kỳ / bộ môn`}
         extra={<Link className="ov-detail-link" to={`/admin/traffic${search}`}>Xem chi tiết tại mục Lưu lượng →</Link>} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(420px, 100%), 1fr))", gap: 16 }}>
         <div className="ov-panel">

@@ -83,6 +83,7 @@ function MetricDrawer({ keys, courseId, note, onClose }) {
       styles={{ body: { padding: 0, overflow: "hidden" } }}>
       {/* Vùng cuộn nhận được tiêu điểm: người dùng bàn phím cuộn bằng phím mũi tên (WCAG scrollable-region-focusable) */}
       <div className="drawer-scroll" tabIndex={0} role="region" aria-label="Nội dung nguồn dữ liệu và cách tính">
+      {note && !needsRule && <Alert type="info" showIcon={false} style={{ marginBottom: 12 }} message={note} />}
       {metrics.isLoading ? <Skeleton active /> : items.map((m) => (
         <div key={m.key} style={{ marginBottom: 16 }}>
           <h4 style={{ margin: "0 0 4px" }}>{m.name}</h4>
@@ -148,16 +149,33 @@ function MetricDrawer({ keys, courseId, note, onClose }) {
   );
 }
 
-export default function MetricInfo({ metric, compact = false, label, bordered = false }) {
+/**
+ * Mở ngăn "Nguồn dữ liệu & cách tính" từ một phần tử bất kỳ (vd cả ô số liệu tổng hợp):
+ *   const info = useMetricInfo("enrolled"); <div onClick={info.open}>…</div>{info.drawer}
+ */
+export function useMetricInfo(metric) {
   const [open, setOpen] = useState(false);
-  const { keys, courseId, note } = normalize(metric);
+  const { keys, courseId, note } = normalize(metric ?? []);
+  return {
+    open: () => setOpen(true),
+    // Sự kiện React đi xuyên portal: chặn để nhấn trong ngăn (vd nút đóng) không lan lên ô đã mở nó và mở lại
+    drawer: metric && open ? (
+      <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} style={{ display: "contents" }}>
+        <MetricDrawer keys={keys} courseId={courseId} note={note} onClose={() => setOpen(false)} />
+      </span>) : null,
+  };
+}
+
+/** Nút "Xem thêm" mở ngăn cách tính. compact: dạng chữ nhỏ (trong bảng, hộp thoại); mặc định: nút viền như trang GV. */
+export default function MetricInfo({ metric, compact = false, label }) {
+  const info = useMetricInfo(metric);
   return (
     <>
-      <Button type={bordered ? "default" : "link"} size="small" className={bordered ? "more-btn" : compact ? "info-link compact" : "info-link"}
-        onClick={(e) => { e.stopPropagation(); setOpen(true); }}>
-        {label ?? (compact ? "Cách tính" : "Nguồn & cách tính")}
+      <Button type={compact ? "link" : "default"} size="small" className={compact ? "info-link compact" : "more-btn"}
+        onClick={(e) => { e.stopPropagation(); info.open(); }}>
+        {label ?? (compact ? "Xem thêm" : "Xem thêm ›")}
       </Button>
-      {open && <MetricDrawer keys={keys} courseId={courseId} note={note} onClose={() => setOpen(false)} />}
+      {info.drawer}
     </>
   );
 }

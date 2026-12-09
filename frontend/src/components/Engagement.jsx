@@ -76,16 +76,22 @@ export function toneOf(m) {
 }
 
 /** Mũi tên thay đổi so với khoảng liền trước (màu theo chiều tốt của chỉ số). */
-export function DeltaArrow({ metricKey, delta, win }) {
+export function DeltaArrow({ metricKey, delta, win, current }) {
   if (delta == null || !win) return null;
   const meta = ENG_METRICS[metricKey];
-  const flat = meta.unit === "%" ? Math.abs(delta) < 0.5 : Math.abs(delta) < 0.05;
-  if (flat) return <span className="eng-delta flat" title={`Gần như không đổi so với ${win} ngày trước đó`}>=</span>;
+  const pct = meta.unit === "%";
+  const flat = pct ? Math.abs(delta) < 0.5 : Math.abs(delta) < 0.05;
+  const before = current != null ? Number(current) - Number(delta) : null;
+  const fmtV = (x) => (pct ? fmtPercent(x) : `${fmtDecimal(x, 2)} ngày/tuần`);
+  const change = pct ? `${fmtDecimal(Math.abs(delta), 1)}%` : `${fmtDecimal(Math.abs(delta), 2)} ngày/tuần`;
+  const compare = before != null ? `${win} ngày trước đó ${fmtV(before)} → nay ${fmtV(Number(current))}` : `So với ${win} ngày trước đó`;
+  if (flat) return <span className="eng-delta flat" title={`${compare}: gần như không đổi`}>=</span>;
   const better = meta.lowerBetter ? delta < 0 : delta > 0;
-  const text = meta.unit === "%" ? `${fmtDecimal(Math.abs(delta), 1)} điểm %` : `${fmtDecimal(Math.abs(delta), 2)} ngày/tuần`;
+  const tip = `${compare} (${delta > 0 ? "tăng" : "giảm"} ${change}) → ${better ? "tốt lên" : "kém đi"}`
+    + (meta.lowerBetter ? ". Chỉ số này càng thấp càng tốt." : ".");
   return (
-    <span className={`eng-delta ${better ? "up" : "down"}`} title={`${delta > 0 ? "Tăng" : "Giảm"} ${text} so với ${win} ngày trước đó`}>
-      {delta > 0 ? "▲" : "▼"}{fmtDecimal(Math.abs(delta), meta.unit === "%" ? 0 : 1)}
+    <span className={`eng-delta ${better ? "up" : "down"}`} title={tip}>
+      {delta > 0 ? "▲" : "▼"}{fmtDecimal(Math.abs(delta), pct ? 0 : 1)}
     </span>
   );
 }

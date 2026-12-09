@@ -46,7 +46,7 @@ const ADMIN_GUIDE = [
           điểm rủi ro, so sánh với lớp, hoạt động theo tuần, bài tập.</li>
         <li>Đường dẫn ở đầu trang (Toàn trường › Khoa › Bộ môn › Môn) cho biết đang xem cấp nào; nút Back của trình duyệt và
           F5 giữ đúng cấp, bộ môn và học kỳ.</li>
-        <li>Biểu tượng <b>ⓘ</b> và liên kết <b>Nguồn &amp; cách tính</b> cho biết số liệu lấy từ bảng Moodle nào và tính như thế nào.</li>
+        <li>Nút <b>Xem thêm</b> ở góc phải mỗi biểu đồ, hoặc nhấn thẳng vào ô số liệu tổng hợp, cho biết số liệu lấy từ bảng Moodle nào và tính như thế nào.</li>
       </ol>
     ),
   },
